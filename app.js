@@ -505,7 +505,7 @@
     return `<div class="sousTitre">🔥 L'Atelier</div><p class="small">Quand tes talismans sont forgés, tes matériaux servent encore ici.</p>
       ${A.TRANSMUTATIONS.map(t => `<div class="palier"><span class="ic">${Object.keys(t.en).map(k => A.MATERIAUX[k].emoji).join('')}</span><span><b>${t.nom}</b><br>${cout(t.de)} → ${Object.keys(t.en).map(k => '+' + t.en[k] + ' ' + A.MATERIAUX[k].emoji).join(' ')}</span><button data-transmu="${t.id}">Faire</button></div>`).join('')}
       <div class="palier"><span class="ic">🗡️</span><span><b>Affûter une carte</b> : +${A.AFFUTAGE.doublons} doublons (${reste}/${A.AFFUTAGE.parJour} aujourd'hui)<br>${cout(A.AFFUTAGE.cout)}<br>
-        <select id="affuteSel" class="porterSel">${cartes.map(x => `<option value="${x.id}">${x.c.nom} (niv. ${x.n.niveau}, ${x.n.doublons || 0} doublons)</option>`).join('')}</select></span>
+        <select id="affuteSel" class="porterSel">${cartes.map(x => `<option value="${x.id}">${x.c.nom} · niv. ${x.n.niveau} · ${x.n.doublons || 0}/${(P.coutAmelioration(profil, x.id) || {}).doublons || '?'} doublons</option>`).join('')}</select></span>
         <button id="affuteGo" ${reste > 0 && cartes.length ? '' : 'disabled'}>Affûter</button></div>
       <div id="colisZone"></div>`;
   }
@@ -513,7 +513,8 @@
     const L = $('lexiqueCorps'), d = aujourdhui();
     L.querySelectorAll('[data-transmu]').forEach(b => b.onclick = () => { if (A.transmuter(profil, b.dataset.transmu)) { SON.jouer('evolue'); sauver(); ouvrirForge(); } else toast('Pas assez de matériaux.'); });
     if ($('affuteGo')) $('affuteGo').onclick = () => { const id = $('affuteSel').value;
-      if (A.affuter(profil, d, id)) { SON.jouer('evolue'); sauver(); toast('🗡️ ' + P.carteInfo(id).carte.nom + ' : +' + A.AFFUTAGE.doublons + ' doublons' + (P.peutAmeliorer(profil, id) ? ', prête à monter de niveau dans Cartes !' : '')); ouvrirForge(); }
+      if (A.affuter(profil, d, id)) { SON.jouer('evolue'); sauver(); const cc = profil.cartes[id], ca = P.coutAmelioration(profil, id);
+        toast('🗡️ ' + P.carteInfo(id).carte.nom + ' : +' + A.AFFUTAGE.doublons + ' doublons (' + cc.doublons + '/' + (ca ? ca.doublons : '?') + ')' + (P.peutAmeliorer(profil, id) ? '. Elle peut monter au niveau ' + (cc.niveau + 1) + ' : touche-la dans Cartes, puis « Améliorer ».' : '.')); ouvrirForge(); }
       else toast('Pas assez de matériaux, ou plus d\'affûtage aujourd\'hui.'); };
     autresJoueurs().then(autres => {
       const z = $('colisZone'); if (!z) return;
