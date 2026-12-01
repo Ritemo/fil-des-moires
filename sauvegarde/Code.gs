@@ -8,7 +8,7 @@
  */
 const NOM_FICHIER = 'fil-des-moires-sauvegarde.json';
 
-const VERSION_SCRIPT = 15;
+const VERSION_SCRIPT = 16;
 const NOM_MESSAGES = 'fil-des-moires-messagerie.json';
 const DEPOT = 'Ritemo/fil-des-moires';
 const ADRESSE_JEU = 'https://ritemo.github.io/fil-des-moires/';
@@ -54,7 +54,7 @@ function classement() {
       titre: p.titre || null,
       nom: p.pseudo || (j ? j.charAt(0).toUpperCase() + j.slice(1) : 'Joueur principal'),
       // Agora : trophées de l'Arène, dégâts sur le Titan de la semaine, talismans portés (pour son ombre dans l'Arène)
-      act: p.activites ? { trophees: (p.activites.arene || {}).trophees || 0, titan: p.activites.titan || null, labyrinthe: p.activites.labyrinthe || null,
+      act: p.activites ? { trophees: (p.activites.arene || {}).trophees || 0, titan: p.activites.titan || null, titanPrec: p.activites.titanPrec || null, labyrinthe: p.activites.labyrinthe || null,
         talisman: p.activites.talisman || null, talismans: p.activites.talismans || {}, portes: p.activites.portes || null } : null,
       jour: p.joursJoues || 0, niveau: p.niveau || 1,
       etoiles: rangs.reduce(function (n, r) { return n + (r.victoire ? r.etoiles || 0 : 0); }, 0),
@@ -67,7 +67,7 @@ function classement() {
       rangs: rangs.map(function (r) { return { jour: r.jour, victoire: r.victoire, etoiles: r.etoiles }; }),
       // Carte de joueur : les 7 derniers rangs en détail et l'équipe actuelle (le jeu met en forme)
       fiche: {
-        recents: rangs.slice(-7),
+        recents: rangs.slice(-14),
         equipement: p.equipement || {}, creature: p.creature || null, compagnons: p.compagnons || [],
         voie: p.voie || null, serments: p.serments || {},
         cartes: p.cartes || {}, creatures: p.creatures || [], liens: p.liens || [], lienActif: p.lienActif || null, drachmes: p.drachmes || 0
@@ -250,7 +250,7 @@ function ajouterMessage(m) {
       if (x.de !== m.de || x.type !== m.type) return false;
       if (m.cid && x.cid === m.cid) return true;
       if (m.type === 'reaction') return x.cible === m.cible && x.texte === m.texte;
-      return x.texte === m.texte && maintenant - x.t < 120000;
+      return !m.colis && x.texte === m.texte && maintenant - x.t < 120000;
     })[0];
     if (double) return { m: double, nouveau: false };
     if (m.type === 'reaction') liste = liste.filter(function (x) { return !(x.type === 'reaction' && x.de === m.de && x.cible === m.cible); });
@@ -270,6 +270,17 @@ function posterMessage(joueur, msg) {
     const r = ajouterMessage({ type: 'reaction', de: joueur, nom: nom, texte: emoji, cible: cible, cid: msg.cid || null });
     m = r.m; if (!r.nouveau) return { ok: true, message: m };
     if (visee.de !== joueur) prevenir([visee.de], '🐦‍⬛ ' + nom + ' a réagi ' + emoji, visee.type === 'annonce' ? nomDe(visee.de, null) + ' ' + visee.texte : visee.texte);
+  } else if (msg.colis) {
+    // Un colis de matériaux pour un autre tisserand : il le récupère dans le Corbeau
+    const MATS = ['airain', 'olivier', 'laine', 'eclat', 'perle'], colis = {};
+    MATS.forEach(function (k) { const n = Math.floor(Number(msg.colis[k]) || 0); if (n > 0) colis[k] = Math.min(99, n); });
+    if (!Object.keys(colis).length) return { ok: false, erreur: 'vide' };
+    const pour = String(msg.pour === undefined ? '' : msg.pour).toLowerCase();
+    if (tousLesJoueurs().indexOf(pour) < 0 || pour === joueur) return { ok: false, erreur: 'destinataire' };
+    const texte = String(msg.texte || '📦 Un colis pour toi').trim().slice(0, 200);
+    const r = ajouterMessage({ type: 'msg', de: joueur, nom: nom, texte: texte, colis: colis, pour: pour, cid: msg.cid || null });
+    m = r.m; if (!r.nouveau) return { ok: true, message: m };
+    prevenir([pour], '📦 ' + nom + ' t\'envoie un colis', texte);
   } else {
     const texte = String(msg.texte || '').trim().slice(0, 500);
     if (!texte) return { ok: false, erreur: 'vide' };

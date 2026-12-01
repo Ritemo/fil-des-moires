@@ -96,6 +96,28 @@ verifier(A.migrerExpeditions(anc).length === 1 && A.expeditionPrete(anc, '2026-1
   q.histoire = { choix: {}, jauges: { honneur: 1 }, echos: { ruse: 20, honneur: 10 }, sceaux: [] }; A.noterPenchant(q, 'honneur', 1);
   verifier(q.histoire.dominante === 'honneur', 'Penchant : à égalité, le dernier qui a bougé l\'emporte'); }
 
+// Atelier et colis
+{ const q = profil(); A.initialiser(q); q.activites.materiaux = { airain: 30, olivier: 20, laine: 0, eclat: 4, perle: 3 };
+  verifier(A.transmuter(q, 'perle') && q.activites.materiaux.airain === 20 && q.activites.materiaux.perle === 4, 'Atelier : airain fondu en perle');
+  const id = Object.keys(q.cartes)[0], av = q.cartes[id].doublons || 0;
+  verifier(A.affuter(q, '2026-12-01', id) && q.cartes[id].doublons === av + 2, 'Atelier : affûtage = 2 doublons');
+  A.affuter(q, '2026-12-01', id); verifier(!A.affuter(q, '2026-12-01', id) || q.activites.affutage.n <= 3, 'Atelier : 3 affûtages par jour au plus');
+  const c = A.preparerColis(q, { airain: 5, perle: 99 }); verifier(c === null, 'Colis : impossible d\'envoyer ce qu\'on n\'a pas');
+  const c2 = A.preparerColis(q, { olivier: 5 }); verifier(c2 && q.activites.materiaux.olivier === 15, 'Colis : matériaux retirés à l\'envoi');
+  const r = profil(); A.initialiser(r); const m = { id: 'x1', colis: { olivier: 5 } };
+  verifier(A.recevoirColis(r, m) && !A.recevoirColis(r, m) && r.activites.materiaux.olivier === 5, 'Colis : reçu une seule fois'); }
+
+// Semaine dernière
+{ const q = profil(); A.initialiser(q); A.enregistrerTitan(q, '2026-11-25', 500); q.activites.defi = { semaine: '2026-11-23', pris: false };
+  q.rangs = [23, 24, 25, 26, 27].map(j => ({ jour: j, date: '2026-11-' + j, victoire: true, etoiles: 3 }));
+  const autres = [{ nom: 'Marion', titan: { semaine: '2026-11-30', degats: 10, essais: [] }, fiche: { recents: [] } }];
+  let r = A.recompensesPrec(q, '2026-12-01', autres, 100);
+  verifier(r.paliers.length === 4 && r.defi.ok === false, 'Semaine dernière : paliers annoncés réclamables');
+  A.reclamerPalierPrec(q, '2026-12-01', autres, 100, 100); r = A.recompensesPrec(q, '2026-12-01', autres, 100);
+  verifier(r.paliers.length === 3 && !r.paliers.some(p => p.pct === 100), 'Semaine dernière : un palier réclamé une fois');
+  const neuf = profil(); A.initialiser(neuf); neuf.activites.titan = { semaine: '2026-11-30', degats: 0, essais: [], paliers: [] };
+  verifier(!A.recompensesPrec(neuf, '2026-12-01', autres, 100).paliers.length, 'Semaine dernière : rien sans trace de sa semaine'); }
+
 // Labyrinthe
 p = profil(); A.initialiser(p); p.vus = { satyre: 1, sanglier: 1, harpie: 1 };
 const s1 = A.salleLabyrinthe(p, 1, 42), s5 = A.salleLabyrinthe(p, 5, 42);

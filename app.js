@@ -368,7 +368,7 @@
     if (r.erreur || !r.liste) return cacheAutres ? cacheAutres.liste : [];
     const moi = (S.conf() && S.conf().joueur) || '';
     const liste = r.liste.filter(j => j.joueur !== undefined ? j.joueur !== moi : j.nom !== profil.pseudo)
-      .map(j => ({ nom: j.nom, niveau: j.niveau, titan: j.act && j.act.titan, trophees: j.act && j.act.trophees, labyrinthe: j.act && j.act.labyrinthe, fiche: j.fiche ? Object.assign({}, j.fiche, { niveau: j.niveau, activites: j.act }) : null }));
+      .map(j => ({ nom: j.nom, joueur: j.joueur, niveau: j.niveau, titan: j.act && j.act.titan, titanPrec: j.act && j.act.titanPrec, trophees: j.act && j.act.trophees, labyrinthe: j.act && j.act.labyrinthe, fiche: j.fiche ? Object.assign({}, j.fiche, { niveau: j.niveau, activites: j.act }) : null }));
     cacheAutres = { date: aujourdhui(), t: Date.now(), liste };
     return liste;
   }
@@ -415,13 +415,35 @@
       <div class="small">${e.valeur}${e.unite} / ${e.cible}${e.unite}${e.detail.length > 1 ? ' · ' + e.detail.map(x => x.nom + ' ' + x.valeur).join(' · ') : ''}</div>
       <div class="small">🎁 ${A.GAINS_DEFI.libelle}${e.pris ? ' · ✅ réclamé' : ''}</div>${e.ok && !e.pris ? '<button class="principal" id="defiGo">Réclamer</button>' : ''}</div>`;
   }
+  // Palier du Titan annoncé par le Corbeau pour une semaine donnée (« a perdu 50 % », « est tombé »)
+  function pctAnnonce(sem) {
+    let pct = 0;
+    corbeau.liste.forEach(m => {
+      if (m.type !== 'msg' || !/^🗿/.test(m.texte || '') || A.semaine(jourDe(m.t)) !== sem) return;
+      const x = /est tombé/.test(m.texte) ? 100 : +((/a perdu (\d+) %/.exec(m.texte) || [])[1] || 0);
+      pct = Math.max(pct, x);
+    });
+    return pct;
+  }
+  function precHtml(r) {
+    if (r.rien) return '';
+    return `<div class="defi reussi"><div class="t">🎁 <b>À réclamer de la semaine dernière</b></div>` +
+      r.paliers.map(p => `<div class="palier prochain"><span class="ic">${r.titan.emoji}</span><span>${r.titan.nom.split(',')[0]} · ${p.pct} % : ${p.libelle}</span><button data-prec="${p.pct}">Réclamer</button></div>`).join('') +
+      (r.defi.ok && !r.defi.pris ? `<div class="palier prochain"><span class="ic">${r.defi.emoji}</span><span>Défi « ${r.defi.nom} » réussi : ${A.GAINS_DEFI.libelle}</span><button id="defiPrecGo">Réclamer</button></div>` : '') + '</div>';
+  }
   async function afficherDefi() {
     if (typeof A === 'undefined' || !profil.activites) return;
-    const d = aujourdhui(), poser = autres => { const z = $('defiSemaine'); if (!z) return; const e = A.etatDefi(profil, d, autres); z.innerHTML = defiHtml(e);
-      if ($('defiGo')) $('defiGo').onclick = () => { if (A.reclamerDefi(profil, d, autres)) { SON.jouer('amphore'); sauver(); toast('🎁 Défi réussi ensemble : ' + A.GAINS_DEFI.libelle); poser(autres); majBandeau(); } }; };
+    const d = aujourdhui(), sp = A.semainePrec(d);
+    const poser = autres => { const z = $('defiSemaine'); if (!z) return;
+      const pa = pctAnnonce(sp), r = A.recompensesPrec(profil, d, autres, pa), e = A.etatDefi(profil, d, autres);
+      z.innerHTML = precHtml(r) + defiHtml(e);
+      if ($('defiGo')) $('defiGo').onclick = () => { if (A.reclamerDefi(profil, d, autres)) { SON.jouer('amphore'); sauver(); toast('🎁 Défi réussi ensemble : ' + A.GAINS_DEFI.libelle); poser(autres); majBandeau(); } };
+      z.querySelectorAll('[data-prec]').forEach(b => b.onclick = () => { const p = A.reclamerPalierPrec(profil, d, autres, pa, +b.dataset.prec); if (p) { SON.jouer('amphore'); sauver(); toast('🎁 ' + p.libelle); poser(autres); majBandeau(); } });
+      if ($('defiPrecGo')) $('defiPrecGo').onclick = () => { if (A.reclamerDefiPrec(profil, d, autres, pa)) { SON.jouer('amphore'); sauver(); toast('🎁 ' + A.GAINS_DEFI.libelle); poser(autres); majBandeau(); } };
+    };
     poser([]);
-    const autres = await autresJoueurs();
-    if (autres.length) poser(autres);
+    const [autres] = await Promise.all([autresJoueurs(), relever().catch(() => false)]);
+    poser(autres);
   }
 
   // ----- Oracle -----
@@ -466,14 +488,54 @@
           <div class="small">${n ? t.effet(n) : 'Pas encore forgé'}${c ? ' · ' + (n ? 'niv. ' + (n + 1) + ' : ' : '') + t.effet(n + 1) : ''}</div>
           ${c ? `<div>${cout(c)}</div>` : '<div class="small">✨ Niveau maximal</div>'}
           <div class="boutons">${c ? `<button data-forge="${t.id}" ${A.peutForger(profil, t.id) ? '' : 'disabled'}>${n ? 'Améliorer' : 'Forger'}</button>` : ''}
-          ${n ? `<select class="porterSel" data-t="${t.id}"><option value="">Porté par personne</option>${A.porteursDe(profil).map(x => `<option value="${x}"${portes[x] === t.id ? ' selected' : ''}>${porteurNom(x)}${portes[x] && portes[x] !== t.id ? ' (a déjà : ' + A.talisman(portes[x]).nom + ')' : ''}</option>`).join('')}</select>` : ''}</div></div></div>`; }).join('');
+          ${n ? `<select class="porterSel" data-t="${t.id}"><option value="">Porté par personne</option>${A.porteursDe(profil).map(x => `<option value="${x}"${portes[x] === t.id ? ' selected' : ''}>${porteurNom(x)}${portes[x] && portes[x] !== t.id ? ' (a déjà : ' + A.talisman(portes[x]).nom + ')' : ''}</option>`).join('')}</select>` : ''}</div></div></div>`; }).join('') + atelierHtml(cout);
     ouvrirModale('⚒️ La Forge d\'Héphaïstos', html);
+    brancherAtelier();
     $('lexiqueCorps').querySelectorAll('[data-forge]').forEach(b => b.onclick = () => { const n = A.forger(profil, b.dataset.forge); if (n) { SON.jouer('evolue'); sauver(); ouvrirForge(); rafraichirAgora(); } });
     $('lexiqueCorps').querySelectorAll('.porterSel').forEach(sel => sel.onchange = () => {
       const id = sel.dataset.t, x = sel.value, avant = Object.keys(portes).find(k => portes[k] === id);
       if (x) A.porter(profil, x, id); else if (avant) A.porter(profil, avant, null);
       SON.jouer('clic'); sauver(); ouvrirForge(); rafraichirAgora(); });
   }
+  // ----- L'Atelier (dans la Forge) : transmutations, affûtage, colis -----
+  function atelierHtml(cout) {
+    const d = aujourdhui(), reste = A.affutagesRestants(profil, d);
+    const cartes = Object.keys(profil.cartes).filter(id => profil.cartes[id].niveau < P.NIVEAU_MAX_CARTE && P.carteInfo(id))
+      .sort((x, y) => (profil.cartes[y].niveau - profil.cartes[x].niveau)).map(id => ({ id, c: P.carteInfo(id).carte, n: profil.cartes[id] }));
+    return `<div class="sousTitre">🔥 L'Atelier</div><p class="small">Quand tes talismans sont forgés, tes matériaux servent encore ici.</p>
+      ${A.TRANSMUTATIONS.map(t => `<div class="palier"><span class="ic">${Object.keys(t.en).map(k => A.MATERIAUX[k].emoji).join('')}</span><span><b>${t.nom}</b><br>${cout(t.de)} → ${Object.keys(t.en).map(k => '+' + t.en[k] + ' ' + A.MATERIAUX[k].emoji).join(' ')}</span><button data-transmu="${t.id}">Faire</button></div>`).join('')}
+      <div class="palier"><span class="ic">🗡️</span><span><b>Affûter une carte</b> : +${A.AFFUTAGE.doublons} doublons (${reste}/${A.AFFUTAGE.parJour} aujourd'hui)<br>${cout(A.AFFUTAGE.cout)}<br>
+        <select id="affuteSel" class="porterSel">${cartes.map(x => `<option value="${x.id}">${x.c.nom} (niv. ${x.n.niveau}, ${x.n.doublons || 0} doublons)</option>`).join('')}</select></span>
+        <button id="affuteGo" ${reste > 0 && cartes.length ? '' : 'disabled'}>Affûter</button></div>
+      <div id="colisZone"></div>`;
+  }
+  function brancherAtelier() {
+    const L = $('lexiqueCorps'), d = aujourdhui();
+    L.querySelectorAll('[data-transmu]').forEach(b => b.onclick = () => { if (A.transmuter(profil, b.dataset.transmu)) { SON.jouer('evolue'); sauver(); ouvrirForge(); } else toast('Pas assez de matériaux.'); });
+    if ($('affuteGo')) $('affuteGo').onclick = () => { const id = $('affuteSel').value;
+      if (A.affuter(profil, d, id)) { SON.jouer('evolue'); sauver(); toast('🗡️ ' + P.carteInfo(id).carte.nom + ' : +' + A.AFFUTAGE.doublons + ' doublons' + (P.peutAmeliorer(profil, id) ? ', prête à monter de niveau dans Cartes !' : '')); ouvrirForge(); }
+      else toast('Pas assez de matériaux, ou plus d\'affûtage aujourd\'hui.'); };
+    autresJoueurs().then(autres => {
+      const z = $('colisZone'); if (!z) return;
+      const dest = autres.filter(x => x.joueur !== undefined);
+      if (!dest.length) return;
+      z.innerHTML = `<div class="palier"><span class="ic">📦</span><span><b>Envoyer un colis</b> par le Corbeau<br>
+        <select id="colisPour" class="porterSel">${dest.map(x => `<option value="${x.joueur}">${echapper(x.nom)}</option>`).join('')}</select>
+        <span class="colisMats">${Object.keys(A.MATERIAUX).map(k => `<label>${A.MATERIAUX[k].emoji} <input type="number" min="0" max="${profil.activites.materiaux[k] || 0}" value="0" data-mat="${k}" inputmode="numeric"></label>`).join('')}</span></span>
+        <button id="colisGo">Envoyer</button></div>`;
+      $('colisGo').onclick = async () => {
+        const c = {}; z.querySelectorAll('[data-mat]').forEach(i => { const n = Math.floor(+i.value || 0); if (n > 0) c[i.dataset.mat] = n; });
+        const pret = A.preparerColis(profil, c); if (!pret) return toast('Choisis des matériaux que tu possèdes.');
+        $('colisGo').disabled = true;
+        const texte = '📦 Un colis pour toi : ' + Object.keys(pret).map(k => pret[k] + ' ' + A.MATERIAUX[k].emoji).join(', ');
+        const m = await S.poster({ colis: pret, pour: $('colisPour').value, texte, cid: Date.now().toString(36) + Math.random().toString(36).slice(2, 6) });
+        if (!m || !m.colis) { A.annulerColis(profil, pret); toast('⚠️ Colis non envoyé (réseau, ou script à mettre à jour en version 16).'); }
+        else { SON.jouer('clic'); toast('📦 Le Corbeau emporte ton colis.'); }
+        sauver(); ouvrirForge();
+      };
+    });
+  }
+
   // Les porteurs de talisman : l'Errant, Phaéna, Kelos et chaque créature liée
   function porteurModele(x) {
     const h = D.HEROS.find(h => h.id === x);
@@ -767,7 +829,8 @@
           <div class="reacs">${reac}${m.de !== moi ? REACTIONS.map(e => { const mienne = (reactions[m.id] || []).some(r => r.de === moi && r.texte === e); return `<button class="reagir${mienne ? ' on' : ''}" data-cible="${m.id}" data-e="${e}" ${mienne ? 'disabled' : ''}>${e}</button>`; }).join('') : ''}</div></div>`;
       } else {
         const mien = m.de === moi;
-        h += `<div class="bulle ${mien ? 'mienne' : ''}">${mien ? '' : `<div class="auteur">${echapper(m.nom)}</div>`}<div>${echapper(m.texte)}</div>
+        const colis = m.colis ? (mien ? `<div class="small">📦 Colis envoyé</div>` : m.pour === moi ? (A.colisRecu(profil, m.id) ? '<div class="small">✅ Colis reçu</div>' : `<button class="principal recevoir" data-colis="${m.id}">📦 Recevoir le colis</button>`) : '') : '';
+        h += `<div class="bulle ${mien ? 'mienne' : ''}">${mien ? '' : `<div class="auteur">${echapper(m.nom)}</div>`}<div>${echapper(m.texte)}</div>${colis}
           <div class="meta">${heure(m.t)}${reac ? ' · ' + reac : ''}${mien || (reactions[m.id] || []).some(r => r.de === moi) ? '' : ` <button class="reagir mini" data-cible="${m.id}" data-e="👏">👏</button>`}</div></div>`;
       }
     });
@@ -795,6 +858,9 @@
     };
     function brancher() {
       fil.querySelectorAll('.reagir').forEach(b => b.onclick = () => envoyer({ reaction: b.dataset.e, cible: b.dataset.cible }));
+      fil.querySelectorAll('[data-colis]').forEach(b => b.onclick = () => {
+        const m = corbeau.liste.find(x => x.id === b.dataset.colis), c = A.recevoirColis(profil, m);
+        if (c) { SON.jouer('amphore'); sauver(); toast('📦 Reçu : ' + Object.keys(c).map(k => c[k] + ' ' + A.MATERIAUX[k].emoji).join(', ')); rafraichir(); majBandeau(); } });
     }
     $('lexiqueCorps').querySelectorAll('.presages button').forEach(b => b.onclick = () => envoyer({ texte: b.dataset.p }));
     // Le champ se vide dès l'envoi (le script met quelques secondes à répondre) ; le texte revient seulement en cas d'échec
@@ -1268,7 +1334,7 @@
       // Rattrapage : chaque jour manqué donne droit à une épreuve de plus (2 au maximum en réserve)
       const avant = profil.derniereDate, auj = aujourdhui();
       if (avant === auj) { profil.rattrapage = Math.max(0, (profil.rattrapage || 0) - 1); rang.rattrapage = true; }
-      else if (avant) profil.rattrapage = Math.min(2, (profil.rattrapage || 0) + Math.max(0, P.ecartJours(avant, auj) - 1));
+      else if (avant) profil.rattrapage = Math.min(3, (profil.rattrapage || 0) + Math.max(0, P.ecartJours(avant, auj) - 1));
       profil.rangs = rangs; profil.joursJoues = partie.jour; profil.derniereDate = auj;
       g = P.gains(victoire, etoiles);
       g = P.bonusDuJour(g, partie.ep);
@@ -2112,7 +2178,7 @@
           return `<span class="puce">${(ev && ev.art) || i.carte.art || '✦'} ${ev ? ev.nom || i.carte.nom : i.carte.nom}${c.niveau ? ' <i>niv. ' + c.niveau + '</i>' : ''}${c.evoluee ? ' 🌟' : ''}</span>`; }).join('');
         return `<div class="ficheHeros${m.ko ? ' ko' : ''}"><div class="ficheEmo">${modele.emoji}</div><div><b>${modele.nom}</b>${m.ko ? ' <span class="small">· tombé</span>' : ''}<div>${cartes || '<span class="small">aucune carte équipée</span>'}</div></div></div>`;
       }).join('');
-      if (f.recents.length > 1) h += '<h3 class="ficheT">Ses derniers jours</h3><div class="ficheJours">' + f.recents.slice().reverse().map(x =>
+      if (f.recents.length > 1) h += '<h3 class="ficheT">Ses derniers jours</h3><div class="ficheJours">' + f.recents.slice(-7).reverse().map(x =>
         `<div class="${x.victoire ? 'gagne' : 'perdu'}"><span>${x.motif || '🧵'}</span><b>J${x.jour}</b><i>${etoilesTxt(x)}</i></div>`).join('') + '</div>';
     }
     $('titreModale').textContent = '🧵 ' + j.nom;

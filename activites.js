@@ -38,6 +38,8 @@
     if (a.talisman === undefined) a.talisman = null;
     if (!a.portes) a.portes = a.talisman ? { errant: a.talisman } : {};
     migrerPortes(profil);
+    const h = profil.histoire;
+    if (h && h.echos && !h.echosV2) { Object.keys(h.echos).forEach(k => { h.echos[k] = Math.min(h.echos[k], 12); }); h.echosV2 = true; majDominante(profil); }
     a.oracle = a.oracle || { serie: 0, justes: 0 };
     a.expedition = a.expedition || null;
     a.arene = a.arene || { trophees: 0, journal: [] };
@@ -46,6 +48,44 @@
   }
   function debloquee(profil, id) { return (profil.joursJoues || 0) >= DEBLOCAGE[id]; }
   function ajouterMateriaux(profil, m) { Object.keys(m).forEach(k => { profil.activites.materiaux[k] = (profil.activites.materiaux[k] || 0) + m[k]; }); }
+
+  // ====================== ATELIER D'HÉPHAÏSTOS ======================
+  // Pour que les matériaux servent encore une fois les talismans forgés : transmutations, affûtage de cartes, colis.
+  const TRANSMUTATIONS = [
+    { id: 'perle', de: { airain: 10 }, en: { perle: 1 }, nom: "Fondre l'airain en perle" },
+    { id: 'eclat', de: { olivier: 8 }, en: { eclat: 1 }, nom: "Brûler l'olivier en éclat d'oracle" },
+    { id: 'laine', de: { airain: 3, olivier: 3 }, en: { laine: 2 }, nom: 'Tisser de la laine sacrée' }
+  ];
+  const AFFUTAGE = { cout: { airain: 6, eclat: 2, perle: 1 }, doublons: 2, parJour: 3 };
+  const assez = (profil, cout) => Object.keys(cout).every(k => (profil.activites.materiaux[k] || 0) >= cout[k]);
+  const retirer = (profil, cout) => Object.keys(cout).forEach(k => { profil.activites.materiaux[k] -= cout[k]; });
+  function transmuter(profil, id) {
+    const t = TRANSMUTATIONS.find(x => x.id === id); if (!t || !assez(profil, t.de)) return null;
+    retirer(profil, t.de); ajouterMateriaux(profil, t.en); return t;
+  }
+  function affutagesRestants(profil, date) { const a = profil.activites; return a.affutage && a.affutage.date === date ? AFFUTAGE.parJour - a.affutage.n : AFFUTAGE.parJour; }
+  // Donne 2 doublons à une carte possédée (pas encore au niveau maximal) : on l'améliore ensuite comme d'habitude
+  function affuter(profil, date, carteId) {
+    const c = profil.cartes && profil.cartes[carteId];
+    if (!c || c.niveau >= P.NIVEAU_MAX_CARTE || affutagesRestants(profil, date) <= 0 || !assez(profil, AFFUTAGE.cout)) return false;
+    retirer(profil, AFFUTAGE.cout); c.doublons = (c.doublons || 0) + AFFUTAGE.doublons;
+    const a = profil.activites; if (!a.affutage || a.affutage.date !== date) a.affutage = { date, n: 0 }; a.affutage.n++;
+    return true;
+  }
+  // Colis : on retire les matériaux tout de suite ; le destinataire les récupère dans le Corbeau
+  function preparerColis(profil, colis) {
+    const c = {}; Object.keys(colis || {}).forEach(k => { const n = Math.floor(colis[k] || 0); if (n > 0 && MATERIAUX[k]) c[k] = n; });
+    if (!Object.keys(c).length || !assez(profil, c)) return null;
+    retirer(profil, c); return c;
+  }
+  function annulerColis(profil, colis) { ajouterMateriaux(profil, colis); }
+  function colisRecu(profil, id) { return (profil.activites.colisRecus || []).includes(id); }
+  function recevoirColis(profil, message) {
+    if (!message || !message.colis || colisRecu(profil, message.id)) return null;
+    const a = profil.activites; a.colisRecus = (a.colisRecus || []).concat(message.id).slice(-100);
+    const c = {}; Object.keys(message.colis).forEach(k => { if (MATERIAUX[k]) c[k] = Math.min(99, Math.floor(message.colis[k]) || 0); });
+    ajouterMateriaux(profil, c); return c;
+  }
 
   // ====================== ORACLE DE DELPHES ======================
   // [question, [3 réponses], indice de la bonne, explication]
@@ -146,7 +186,7 @@
     const x = (feteDuJour(date) || {}).id === 'selene' ? 2 : 1;
     const gains = { drachmes: (juste ? 20 : 5) * x, materiaux: juste ? { eclat: (o.serie % 5 === 0 ? 2 : 1) * x } : {} };
     profil.drachmes += gains.drachmes; ajouterMateriaux(profil, gains.materiaux);
-    if (juste) { noterPenchant(profil, 'piete', 1); if (o.justes % 7 === 0) gains.fragment = donnerFragment(profil, hasardDe('oracle-frag|' + date)); }
+    if (juste) { noterPenchant(profil, 'piete', 1, date, 'oracle'); if (o.justes % 7 === 0) gains.fragment = donnerFragment(profil, hasardDe('oracle-frag|' + date)); }
     return { juste, gains, q };
   }
 
@@ -297,7 +337,7 @@
     const recit = lieu.recits[Math.floor(h() * lieu.recits.length)].replace('{c}', e.nom || cr.nom);
     profil.drachmes += drachmes; ajouterMateriaux(profil, materiaux);
     profil.activites.expeditionsFaites = (profil.activites.expeditionsFaites || 0) + 1;
-    noterPenchant(profil, 'ruse', 1);
+    noterPenchant(profil, 'ruse', 1, date, 'expedition');
     const fragment = h() < du.frag ? donnerFragment(profil, h) : null;
     return { lieu, creature: Object.assign({}, cr, { nom: e.nom || cr.nom }), materiaux, drachmes, recit, affine, fete, fragment, duree: du, vogue: !!e.vogue };
   }
@@ -348,7 +388,7 @@
     const g1 = gainsProfondeur(profondeur), g0 = gainsProfondeur(avant), gains = { drachmes: g1.drachmes - g0.drachmes, materiaux: {} };
     Object.keys(g1.materiaux).forEach(k => { const d = g1.materiaux[k] - (g0.materiaux[k] || 0); if (d > 0) gains.materiaux[k] = d; });
     profil.drachmes += gains.drachmes; ajouterMateriaux(profil, gains.materiaux);
-    if (profondeur >= 5) noterPenchant(profil, 'honneur', 1);
+    if (profondeur >= 5) noterPenchant(profil, 'honneur', 1, date, 'labyrinthe');
     return { profondeur, best: profondeur, gains, nouveau: true };
   }
 
@@ -436,7 +476,7 @@
     a.journal = [{ date, adversaire, victoire }].concat(a.journal || []).slice(0, 10);
     const gains = { drachmes: (victoire ? 25 : 5) * x, materiaux: victoire ? { airain: x } : {}, trophees: delta };
     profil.drachmes += gains.drachmes; ajouterMateriaux(profil, gains.materiaux);
-    if (victoire) noterPenchant(profil, 'honneur', 1);
+    if (victoire) noterPenchant(profil, 'honneur', 1, date, 'arene');
     return gains;
   }
 
@@ -465,7 +505,10 @@
   function titanDeLaSemaine(date) { const n = Math.floor((joursDepuis(semaine(date))) / 7); return TITANS[((n % TITANS.length) + TITANS.length) % TITANS.length]; }
   function etatTitan(profil, date) {
     const s = semaine(date), t = profil.activites.titan;
-    if (t.semaine !== s) { profil.activites.titan = { semaine: s, degats: 0, essais: [], paliers: [] }; }
+    if (t.semaine !== s) {
+      if (t.semaine && (t.degats || (t.essais || []).length)) profil.activites.titanPrec = t; // pour réclamer ses récompenses la semaine suivante
+      profil.activites.titan = { semaine: s, degats: 0, essais: [], paliers: [] };
+    }
     return profil.activites.titan;
   }
   function titanFait(profil, date) { return etatTitan(profil, date).essais.includes(date); }
@@ -486,7 +529,7 @@
   }
   function enregistrerTitan(profil, date, degats) {
     const t = etatTitan(profil, date);
-    if (!t.essais.includes(date)) { t.essais.push(date); noterPenchant(profil, 'honneur', 1); }
+    if (!t.essais.includes(date)) { t.essais.push(date); noterPenchant(profil, 'honneur', 1, date, 'titan'); }
     t.degats += degats;
     return t;
   }
@@ -538,18 +581,56 @@
   const GAINS_DEFI = { drachmes: 60, materiaux: { perle: 1, eclat: 1 }, libelle: '60 drachmes, 1 perle et 1 éclat d\'oracle pour chacun' };
   function defiDeLaSemaine(date) { return DEFIS[Math.floor(joursDepuis(semaine(date)) / 7) % DEFIS.length]; } // chaque semaine le suivant
   function etatDefi(profil, date, autres) {
-    const s = semaine(date), defi = defiDeLaSemaine(date), nb = 1 + (autres || []).length;
-    const a = profil.activites; if (!a.defi || a.defi.semaine !== s) a.defi = { semaine: s, pris: false };
+    const s = semaine(date), a = profil.activites;
+    if (!a.defi || a.defi.semaine !== s) { if (a.defi && a.defi.semaine) a.defiPrec = a.defi; a.defi = { semaine: s, pris: false }; }
+    return calculDefi(profil, s, autres, () => { const t = totalTitan(profil, date, autres); return Math.min(100, Math.floor(100 * t.total / t.objectif)); }, a.defi.pris);
+  }
+  function calculDefi(profil, s, autres, pctTitan, pris) {
+    const defi = defiDeLaSemaine(s), nb = 1 + (autres || []).length;
     const fin = dateDe(joursDepuis(s) + 6), dans = r => r.date && r.date >= s && r.date <= fin && !r.echo;
     let valeur, detail;
-    if (defi.titan) { const t = totalTitan(profil, date, autres); valeur = Math.min(100, Math.floor(100 * t.total / t.objectif)); detail = []; }
+    if (defi.titan) { valeur = pctTitan(); detail = []; }
     else {
       detail = [{ nom: 'Toi', valeur: defi.mesure((profil.rangs || []).filter(dans)) }]
         .concat((autres || []).map(x => ({ nom: x.nom, valeur: defi.mesure(((x.fiche && x.fiche.recents) || []).filter(dans)) })));
       valeur = detail.reduce((n, x) => n + x.valeur, 0);
     }
     const cible = defi.cible(nb);
-    return { defi, nom: defi.nom, emoji: defi.emoji, texte: defi.desc(cible) + '.', cible, valeur, detail, ok: valeur >= cible, pris: a.defi.pris, unite: defi.titan ? ' %' : '' };
+    return { defi, nom: defi.nom, emoji: defi.emoji, texte: defi.desc(cible) + '.', cible, valeur, detail, ok: valeur >= cible, pris: !!pris, unite: defi.titan ? ' %' : '' };
+  }
+
+  // ====================== RÉCOMPENSES DE LA SEMAINE DERNIÈRE ======================
+  // Les paliers du Titan et le défi commun restent réclamables pendant toute la semaine suivante.
+  // pctAnnonce : le palier annoncé par le Corbeau pour cette semaine-là (utile si les sauvegardes des autres ont déjà changé de semaine).
+  function semainePrec(date) { return dateDe(joursDepuis(semaine(date)) - 7); }
+  function recompensesPrec(profil, date, autres, pctAnnonce) {
+    const sp = semainePrec(date), a = profil.activites;
+    etatTitan(profil, date); etatDefi(profil, date, autres); // fait passer les semaines si besoin
+    const tp = a.titanPrec && a.titanPrec.semaine === sp ? a.titanPrec : null;
+    const desAutres = (autres || []).map(x => x.titan && x.titan.semaine === sp ? x.titan : x.titanPrec && x.titanPrec.semaine === sp ? x.titanPrec : null).filter(Boolean);
+    const total = (tp ? tp.degats : 0) + desAutres.reduce((n, t) => n + (t.degats || 0), 0), objectif = OBJECTIF_PAR_JOUEUR * (1 + (autres || []).length);
+    const pct = Math.max(Math.min(100, Math.floor(100 * total / objectif)), pctAnnonce || 0);
+    const pris = (tp && tp.paliers) || [];
+    // seulement si l'on a gardé la trace de sa semaine dernière (sinon on ne sait pas ce qui a déjà été réclamé)
+    const paliers = tp ? PALIERS.filter(p => pct >= p.pct && !pris.includes(p.pct)) : [];
+    const dp = a.defiPrec && a.defiPrec.semaine === sp ? a.defiPrec : null;
+    const defi = calculDefi(profil, sp, autres, () => pct, !dp || dp.pris);
+    return { semaine: sp, titan: titanDeLaSemaine(sp), pct, paliers, defi, rien: !paliers.length && !(defi.ok && !defi.pris) };
+  }
+  function reclamerPalierPrec(profil, date, autres, pctAnnonce, pct) {
+    const r = recompensesPrec(profil, date, autres, pctAnnonce), p = r.paliers.find(x => x.pct === pct); if (!p) return null;
+    const a = profil.activites;
+    a.titanPrec.paliers = (a.titanPrec.paliers || []).concat(pct);
+    if (pct === 100) a.titansVaincus = (a.titansVaincus || 0) + 1;
+    profil.drachmes += p.gains.drachmes; ajouterMateriaux(profil, p.gains.materiaux);
+    if (p.gains.fil) profil.filsReserve = Math.min(3, (profil.filsReserve || 0) + p.gains.fil);
+    return p;
+  }
+  function reclamerDefiPrec(profil, date, autres, pctAnnonce) {
+    const r = recompensesPrec(profil, date, autres, pctAnnonce); if (!r.defi.ok || r.defi.pris) return null;
+    profil.activites.defiPrec = { semaine: r.semaine, pris: true };
+    profil.drachmes += GAINS_DEFI.drachmes; ajouterMateriaux(profil, GAINS_DEFI.materiaux);
+    return GAINS_DEFI;
   }
   function reclamerDefi(profil, date, autres) {
     const e = etatDefi(profil, date, autres); if (!e.ok || e.pris) return null;
@@ -573,8 +654,15 @@
     return P.departager(scoresPenchant(profil), profil.histoire);
   }
   // Renvoie le nouveau penchant s'il vient de changer (Lachésis l'annonce)
-  function noterPenchant(profil, id, n) {
+  // Une activité ne compte qu'une fois par jour (source : 'expedition', 'oracle'...), pour que les choix du récit pèsent plus que la routine
+  function noterPenchant(profil, id, n, jour, source) {
     const h = profil.histoire = profil.histoire || { choix: {}, jauges: {}, sceaux: [] };
+    if (jour) {
+      if (!h.echosJour || h.echosJour.date !== jour) h.echosJour = { date: jour, faits: [] };
+      const cle = (source || id);
+      if (h.echosJour.faits.includes(cle)) return majDominante(profil);
+      h.echosJour.faits.push(cle);
+    }
     h.echos = h.echos || {}; h.echos[id] = (h.echos[id] || 0) + (n || 1); h.dernierPenchant = id;
     return majDominante(profil);
   }
@@ -729,7 +817,8 @@
     DEBLOCAGE, NOMS, MATERIAUX, QUESTIONS, TALISMANS, LIEUX, TITANS, LIGUES, PALIERS, ACTIONS_TITAN, OBJECTIF_PAR_JOUEUR,
     initialiser, debloquee, ajouterMateriaux, joursDepuis,
     oracleDuJour, oracleFait, repondreOracle,
-    DEFIS, GAINS_DEFI, defiDeLaSemaine, etatDefi, reclamerDefi,
+    TRANSMUTATIONS, AFFUTAGE, transmuter, affutagesRestants, affuter, preparerColis, annulerColis, colisRecu, recevoirColis,
+    DEFIS, GAINS_DEFI, defiDeLaSemaine, etatDefi, reclamerDefi, semainePrec, recompensesPrec, reclamerPalierPrec, reclamerDefiPrec,
     CHAMPIONS, championsDuJour, equipeChampion, FORCE_CHAMPION,
     talisman, coutForge, peutForger, forger, appliquerTalisman, PORTEURS, portesDe, porteursDe, porter, migrerPortes,
     lieuxOuverts, lieuDuJour, explorateurs, explorateursEnclos, migrerExpeditions, partirExpedition, expeditionPrete, expeditionsPretes, recolterExpedition, DUREES, PLACES_EXPEDITION,
