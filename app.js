@@ -758,6 +758,7 @@
     ecran('fin');
     document.querySelector('#fin .tapis').style.display = 'none';
     $('finTitre').textContent = titre;
+    $('finConseil').textContent = '';
     $('finEtoiles').textContent = partie.mode === 'arene' ? (etat.fini === 'victoire' ? '🏆' : '✕') : partie.mode === 'labyrinthe' ? '🌀' : A.titanDeLaSemaine(d).emoji;
     $('finGains').innerHTML = `<div class="bourse"><span>${resume}</span></div><div class="bourse"><span>🪙 +${gains.drachmes} drachmes</span>${matHtml(gains.materiaux || {}, true)}</div>`;
     $('finQui').textContent = 'Clotho :'; $('finClotho').textContent = parole;
@@ -892,7 +893,7 @@
     const especes = [...new Set(liens.map(l => l.espece))];
     const cases = liens.slice().sort((a, b) => especes.indexOf(a.espece) - especes.indexOf(b.espece));
     const tuile = l => { const c = D.CREATURES.find(x => x.id === l.espece), t = P.trait(l.trait), actif = profil.lienActif === l.uid;
-      return `<button class="caseEnclos${actif ? ' actif' : ''}" data-uid="${l.uid}" style="--a:${aff(c.affinite).couleur}"><span class="ico">${c.emoji}</span><b>${l.surnom}</b><span class="small">${t ? t.nom : ''}</span><span class="small effetTrait">${t ? t.desc : ''}</span>${actif ? '<span class="badge">⚔️ En équipe</span>' : ''}</button>`; };
+      return `<button class="caseEnclos${actif ? ' actif' : ''}" data-uid="${l.uid}" style="--a:${aff(c.affinite).couleur}"><span class="ico">${c.emoji}</span><b>${l.surnom}</b><span class="small">${t ? t.nom : ''}</span><span class="small effetTrait">${t ? t.desc : ''}</span>${(() => { const tid = profil.activites && A.portesDe(profil.activites)[l.uid], ta = tid && A.talisman(tid); return ta ? `<span class="small">${ta.emoji} ${ta.nom}</span>` : ''; })()}${actif ? '<span class="badge">⚔️ En équipe</span>' : ''}</button>`; };
     let vides = ''; for (let i = cases.length; i < P.LIENS_MAX; i++) vides += '<div class="caseEnclos vide">·</div>';
     const html = intro + `<div class="bourse"><span>🐾 ${liens.length} / ${P.LIENS_MAX} créatures</span><span>${profil.creature === 'griffon' ? '🦅 Kelos en équipe' : ''}</span></div>
       <div class="enclos">${cases.map(tuile).join('')}${vides}</div>
@@ -1216,6 +1217,18 @@
     $('introTitre').textContent = r.nom + ' · ce qui t\'attend';
     $('introListe').innerHTML = (partie.mode ? partie.ennemis : P.ennemisPourJoueur(r, profil, partie.jour)).map(ficheEnnemi).join('');
     ecran('intro');
+    if (partie.rencontre === 0 && !(partie.mode === 'labyrinthe' && partie.salle > 1)) avertirTalismans();
+  }
+  // Un talisman porté par un personnage qui ne combat pas, alors qu'un combattant n'en a pas : on le signale (une fois par jour)
+  function avertirTalismans() {
+    if (typeof A === 'undefined' || !profil.activites || profil.activites.avisTalisman === aujourdhui()) return;
+    const portes = A.portesDe(profil.activites), equipe = partie.mode ? partie.allies : P.equipeDuJoueur(partie.ep, profil, partie.jour);
+    const cles = equipe.map(u => u.id === 'errant' || u.id === 'phaena' ? u.id : u.lienUid || u.id);
+    const nus = equipe.filter((u, i) => !portes[cles[i]]), oisifs = Object.keys(portes).filter(k => !cles.includes(k));
+    if (!nus.length || !oisifs.length) return;
+    profil.activites.avisTalisman = aujourdhui();
+    const t = A.talisman(portes[oisifs[0]]);
+    toast('💡 ' + t.emoji + ' ' + t.nom + ' est porté par ' + porteurNom(oisifs[0]) + ', qui ne combat pas. ' + nus[0].nom + ' pourrait le porter (Forge).');
   }
   $('btnCombat').onclick = () => { ecran('combat'); lancerRencontre(); };
 
@@ -1356,6 +1369,10 @@
     document.querySelector('#fin .tapis').style.display = '';
     $('finTitre').textContent = victoire ? 'Le fil tient' : 'Le fil a cédé';
     $('finEtoiles').textContent = victoire ? '★'.repeat(etoiles) + '☆'.repeat(3 - etoiles) : '✕';
+    // Pourquoi pas 3 étoiles ? On le dit clairement
+    const tombes = etat.unites.filter(u => u.camp === 'allie' && u.ko).map(u => u.nom);
+    $('finConseil').textContent = !victoire ? '' : etoiles === 3 ? 'Toute l\'équipe est restée debout : 3 étoiles.'
+      : (tombes.length === 1 ? tombes[0] + ' est tombé(e)' : tombes.join(', ') + ' sont tombés') + ' : 3 étoiles si toute l\'équipe reste debout jusqu\'au bout. Pense à la Garde et aux soins.';
     $('finXp').textContent = partie.echo ? 'Écho : rang non tissé' : '';
     afficherGains(g, niveaux, niveauAvant, butin);
     $('finResume').textContent = rang.resume;

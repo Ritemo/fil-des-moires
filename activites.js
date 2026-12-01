@@ -164,7 +164,58 @@
     ["Que fait oublier l'eau du Léthé ?", ['Sa vie passée', 'La douleur', 'La peur'], 0, "Les âmes y boivent avant de renaître."],
     ["Quel roi changeait en or tout ce qu'il touchait ?", ['Midas', 'Crésus', 'Minos'], 0, "Même sa nourriture devenait or : il dut se laver dans le Pactole."],
     ["Quel supplice subit Sisyphe aux Enfers ?", ['Pousser un rocher sans fin', 'Avoir soif devant l\'eau', 'Remplir un tonneau percé'], 0, "Le rocher redévale la pente juste avant le sommet."],
-    ["Qui fut puni de faim et de soif éternelles, l'eau et les fruits se dérobant ?", ['Tantale', 'Ixion', 'Tityos'], 0, "D'où l'expression « supplice de Tantale »."]
+    ["Qui fut puni de faim et de soif éternelles, l'eau et les fruits se dérobant ?", ['Tantale', 'Ixion', 'Tityos'], 0, "D'où l'expression « supplice de Tantale »."],
+    ['Qui conduit les âmes des morts aux Enfers ?', ['Hermès', 'Charon', 'Thanatos'], 0, 'Hermès psychopompe les mène jusqu\'au fleuve, où Charon les fait passer.'],
+    ['Que faut-il payer à Charon pour traverser le Styx ?', ['Une obole', 'Une mèche de cheveux', 'Une goutte de sang'], 0, 'On plaçait une pièce dans la bouche des défunts.'],
+    ['Combien de têtes a Cerbère, le chien des Enfers ?', ['Trois', 'Deux', 'Sept'], 0, 'Héraclès le ramena enchaîné à la surface pour son douzième travail.'],
+    ['Qui a construit le labyrinthe de Crète ?', ['Dédale', 'Icare', 'Minos'], 0, 'Enfermé à son tour, il s\'enfuit avec son fils grâce à des ailes de cire.'],
+    ['Quelle magicienne aida Jason à conquérir la Toison d\'or ?', ['Médée', 'Circé', 'Calypso'], 0, 'Fille du roi de Colchide, elle trahit son père par amour.'],
+    ['Pour qui la guerre de Troie a-t-elle commencé ?', ['Hélène', 'Briséis', 'Cassandre'], 0, 'Pâris enleva Hélène, épouse du roi de Sparte Ménélas.'],
+    ['Quelle Troyenne disait la vérité sans jamais être crue ?', ['Cassandre', 'Hécube', 'Polyxène'], 0, 'Apollon lui avait donné le don de prophétie, puis cette malédiction.'],
+    ["Comment Héraclès nettoya-t-il les écuries d'Augias ?", ['En détournant deux fleuves', 'Avec mille esclaves', 'Par le feu'], 0, "L'Alphée et le Pénée lavèrent trente ans de fumier en un jour."],
+    ["Où les Cyclopes et les Hécatonchires furent-ils enfermés par Cronos ?", ['Au Tartare', 'Sur l\'Olympe', 'Sous l\'Etna'], 0, 'Zeus les libéra ; en échange, les Cyclopes lui forgèrent la foudre.'],
+    ['Quelle déesse est née de l\'écume de la mer ?', ['Aphrodite', 'Athéna', 'Artémis'], 0, 'Elle aborda à Cythère, ou à Chypre selon les récits.'],
+    ['Quel arbre est consacré à Apollon ?', ['Le laurier', "L'olivier", 'Le peuplier'], 0, 'La nymphe Daphné fut changée en laurier pour lui échapper.'],
+    ['Qui est la déesse du foyer ?', ['Hestia', 'Héra', 'Déméter'], 0, 'Aînée des Olympiens, elle recevait la première part de chaque sacrifice.'],
+    ['Quel oiseau est consacré à Héra ?', ['Le paon', 'La colombe', 'Le corbeau'], 0, 'Elle plaça sur sa queue les cent yeux du géant Argos.'],
+    ['Quel héros a tué la Chimère ?', ['Bellérophon', 'Persée', 'Thésée'], 0, 'Monté sur Pégase, il la frappa du haut des airs.'],
+    ['Quelle Moire mesure la longueur du fil ?', ['Lachésis', 'Clotho', 'Atropos'], 0, 'Son nom vient du « sort » qu\'on tire : elle attribue à chacun sa part.'],
+    ["Quel roi athénien se jeta dans la mer, croyant son fils Thésée mort ?", ['Égée', 'Minos', 'Pélée'], 0, "Thésée avait oublié de hisser la voile blanche : la mer Égée porte son nom."],
+    ["Quel tribut Athènes devait-elle au Minotaure ?", ['Sept jeunes gens et sept jeunes filles', 'Cent bœufs', 'Un trésor d\'or'], 0, "Thésée se glissa parmi eux pour tuer le monstre."],
+    ["Sur quelle île Thésée abandonna-t-il Ariane ?", ['Naxos', 'Délos', 'Chypre'], 0, "Dionysos la trouva là et l\'épousa."],
+    ["Quelle princesse Persée sauva-t-il d\'un monstre marin ?", ['Andromède', 'Danaé', 'Hésione'], 0, "Enchaînée à un rocher, elle devait être offerte au monstre de Poséidon."],
+    ["Avec quoi Hermès fabriqua-t-il la première lyre ?", ['Une carapace de tortue', 'Une corne de bélier', 'Un bois de cerf'], 0, "Il l\'offrit à Apollon en échange de troupeaux qu\'il lui avait volés."],
+    ["En quel animal Zeus se changea-t-il pour enlever Europe ?", ['Un taureau blanc', 'Un aigle', 'Un cygne'], 0, "Il l\'emporta sur son dos jusqu\'en Crète."],
+    ["Quel prince fonda la ville de Thèbes ?", ['Cadmos', 'Œdipe', 'Créon'], 0, "Il sema les dents d\'un dragon, d\'où sortirent des guerriers."],
+    ["Qu\'a fait Héraclès bébé dans son berceau ?", ['Étranglé deux serpents', 'Dompté un lion', 'Brisé une colonne'], 0, "Héra les avait envoyés pour le tuer."],
+    ["Qu\'est-ce qui a causé la mort d\'Héraclès ?", ['Une tunique empoisonnée', 'Une flèche', 'La foudre de Zeus'], 0, "La tunique trempée dans le sang du centaure Nessos le brûla ; il monta sur le bûcher, puis sur l\'Olympe."],
+    ["Quel dieu est le frère jumeau de Thanatos, la Mort ?", ['Hypnos, le Sommeil', 'Morphée', 'Éros'], 0, "Morphée, qui façonne les rêves, est l\'un de ses fils."],
+    ["Que donna Éole à Ulysse ?", ['Une outre remplie de vents', 'Un navire', 'Une boussole'], 0, "Ses marins l\'ouvrirent par curiosité, et la tempête les ramena en arrière."],
+    ["Qui reconnut Ulysse le premier à son retour à Ithaque ?", ['Son vieux chien Argos', 'Son fils Télémaque', 'Sa femme'], 0, "Le chien remua la queue, puis mourut de joie."],
+    ["Quel est le nom du fils d\'Ulysse ?", ['Télémaque', 'Patrocle', 'Astyanax'], 0, "Il partit à la recherche de son père avant de l\'aider contre les prétendants."],
+    ["Quel héros troyen fut tué par Achille devant les murs de Troie ?", ['Hector', 'Pâris', 'Énée'], 0, "Achille vengeait son ami Patrocle."],
+    ["Quel Troyen s\'enfuit en portant son père sur son dos ?", ['Énée', 'Hector', 'Priam'], 0, "Les Romains le disaient leur ancêtre."],
+    ["Combien les Muses sont-elles ?", ['Neuf', 'Trois', 'Sept'], 0, "Filles de Zeus et de Mnémosyne, la Mémoire."],
+    ["Quelle Muse veille sur l\'histoire ?", ['Clio', 'Calliope', 'Euterpe'], 0, "Calliope veille sur la poésie épique, Euterpe sur la musique."],
+    ["Quelle déesse règne sur les carrefours, la lune noire et la magie ?", ['Hécate', 'Séléné', 'Nyx'], 0, "On lui laissait des offrandes aux croisements des chemins."],
+    ["Qui sont les premiers parents des Titans ?", ['Gaïa et Ouranos', 'Nyx et Érèbe', 'Zeus et Héra'], 0, "La Terre et le Ciel."],
+    ["Quel objet rend Hadès invisible ?", ['Son casque', 'Son manteau', 'Son anneau'], 0, "Les Cyclopes le lui forgèrent, comme la foudre de Zeus et le trident de Poséidon."],
+    ["Quel fils d\'Hélios perdit le contrôle du char du Soleil ?", ['Phaéton', 'Icare', 'Hypérion'], 0, "Zeus dut le foudroyer pour sauver la terre en flammes."],
+    ["Quelle déesse ouvre chaque matin les portes du jour ?", ['Éos, l\'Aurore', 'Séléné', 'Iris'], 0, "Homère l\'appelle « l\'Aurore aux doigts de rose »."],
+    ["Où reposent les âmes des héros les plus vertueux ?", ['Aux Champs Élysées', 'Au Tartare', 'Aux bords du Léthé'], 0, "Un pré éternel, sans hiver ni douleur."],
+    ["Quel supplice subissent les Danaïdes aux Enfers ?", ['Remplir un tonneau percé', 'Pousser un rocher', 'Tourner sur une roue'], 0, "D\'où l\'expression « le tonneau des Danaïdes »."],
+    ["Comment Hippomène battit-il Atalante à la course ?", ['En lâchant des pommes d\'or', 'En volant', 'En trichant au départ'], 0, "Elle s\'arrêtait pour les ramasser."],
+    ["Quels jumeaux devinrent la constellation des Gémeaux ?", ['Castor et Pollux', 'Apollon et Artémis', 'Romulus et Rémus'], 0, "Pollux, immortel, partagea son immortalité avec son frère."],
+    ["Quel devin de Thèbes était aveugle ?", ['Tirésias', 'Calchas', 'Mopsos'], 0, "Il voyait l\'avenir mieux que quiconque."],
+    ["Quelle nymphe ne pouvait que répéter les derniers mots des autres ?", ['Écho', 'Daphné', 'Syrinx'], 0, "Héra l\'avait punie ; elle aimait Narcisse sans pouvoir lui parler."],
+    ["De quel dieu vient le mot « panique » ?", ['Pan', 'Phobos', 'Arès'], 0, "Son cri soudain semait la terreur dans les troupeaux et les armées."],
+    ["Quel centaure fut le maître d\'Achille et de Jason ?", ['Chiron', 'Nessos', 'Pholos'], 0, "Sage et savant, il connaissait la médecine, la musique et la chasse."],
+    ["Pourquoi Zeus enleva-t-il le jeune Ganymède ?", ['Pour en faire l\'échanson des dieux', 'Pour le punir', 'Pour qu\'il garde l\'Olympe'], 0, "Il versait le nectar aux Olympiens."],
+    ["En quel animal Io fut-elle changée ?", ['En génisse', 'En biche', 'En oiseau'], 0, "Zeus voulait la cacher à Héra, qui la fit garder par Argos aux cent yeux."],
+    ["Quel dieu ailé lance des flèches d\'amour ?", ['Éros', 'Hermès', 'Apollon'], 0, "Une flèche d\'or fait aimer, une flèche de plomb fait fuir."],
+    ["Quelle princesse fut sacrifiée pour que la flotte grecque parte vers Troie ?", ['Iphigénie', 'Électre', 'Polyxène'], 0, "Artémis, dit-on, la remplaça au dernier instant par une biche."],
+    ["Quel fleuve des Enfers est celui des lamentations ?", ['Le Cocyte', 'Le Styx', 'L\'Achéron'], 0, "Les Enfers ont cinq fleuves : Styx, Achéron, Cocyte, Phlégéthon et Léthé."],
+    ["Quel est le fleuve de feu des Enfers ?", ['Le Phlégéthon', 'Le Cocyte', 'Le Léthé'], 0, "Il entoure le Tartare de ses flammes."]
   ];
   function oracleDuJour(date) {
     const n = joursDepuis(date), cycle = Math.floor(n / QUESTIONS.length);
@@ -172,7 +223,10 @@
     const h = hasardDe('oracle|' + cycle), ordre = QUESTIONS.map((_, i) => i);
     for (let i = ordre.length - 1; i > 0; i--) { const j = Math.floor(h() * (i + 1)); [ordre[i], ordre[j]] = [ordre[j], ordre[i]]; }
     const q = QUESTIONS[ordre[n % QUESTIONS.length]];
-    return { question: q[0], reponses: q[1], bonne: q[2], explication: q[3] };
+    // les réponses sont mélangées (la même façon pour tous ce jour-là) : la bonne n'est plus presque toujours la première
+    const hr = hasardDe('oracle-rep|' + date), idx = q[1].map((_, i) => i);
+    for (let i = idx.length - 1; i > 0; i--) { const j = Math.floor(hr() * (i + 1)); [idx[i], idx[j]] = [idx[j], idx[i]]; }
+    return { question: q[0], reponses: idx.map(i => q[1][i]), bonne: idx.indexOf(q[2]), explication: q[3] };
   }
   function oracleFait(profil, date) { return profil.activites.oracle.date === date; }
   function repondreOracle(profil, date, choix) {

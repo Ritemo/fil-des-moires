@@ -8,7 +8,7 @@
  */
 const NOM_FICHIER = 'fil-des-moires-sauvegarde.json';
 
-const VERSION_SCRIPT = 16;
+const VERSION_SCRIPT = 17;
 const NOM_MESSAGES = 'fil-des-moires-messagerie.json';
 const DEPOT = 'Ritemo/fil-des-moires';
 const ADRESSE_JEU = 'https://ritemo.github.io/fil-des-moires/';
@@ -214,6 +214,16 @@ function rappelDuMatin() {
       if (!p || !p.ntfy) return;
       if (p.derniereDate === auj) { noter(nomDe(j, p) + ' a déjà joué : pas de rappel'); return; }
       const pr = p.prochaine || { jour: (p.joursJoues || 0) + 1, titre: 'ta quête t\'attend', presage: '' };
+      // Absent depuis 2 jours ou plus : un rappel plus doux, qui dit ce qu'on peut encore rattraper et où en sont les autres
+      const absence = p.derniereDate ? Math.round((new Date(auj + 'T12:00:00') - new Date(p.derniereDate + 'T12:00:00')) / 86400000) : 0;
+      if (absence >= 2) {
+        const rattrapables = Math.min(3, (p.rattrapage || 0) + absence - 1);
+        const autres = tousLesJoueurs().filter(function (x) { return x !== j; }).map(function (x) { const q = lire(x); return q ? nomDe(x, q) + ' est au jour ' + (q.joursJoues || 0) : null; }).filter(Boolean);
+        const corps = 'Le fil t\'attend depuis ' + absence + ' jours. Tu peux jouer aujourd\'hui ' + (1 + rattrapables) + ' épreuve' + (rattrapables ? 's' : '') + ' (rattrapage compris), et des récompenses t\'attendent dans l\'Agora.' + (autres.length ? '\n' + autres.join(' · ') + '.' : '');
+        if (!envoyerNtfy(p.ntfy, '🧵 Jour ' + pr.jour + ' : ' + pr.titre, corps, true)) aConfier = true;
+        noter('rappel doux pour ' + nomDe(j, p) + ' (absent depuis ' + absence + ' jours)');
+        return;
+      }
       if (!envoyerNtfy(p.ntfy, '🧵 Jour ' + pr.jour + ' : ' + pr.titre, (pr.presage || 'Le fil t\'attend.') + (pr.nouveau ? '\n' + pr.nouveau : ''), true)) aConfier = true;
     });
   if (aConfier) reveillerRobot();
