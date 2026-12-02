@@ -489,10 +489,13 @@
           ${c ? `<div>${cout(c)}</div>` : '<div class="small">✨ Niveau maximal</div>'}
           <div class="boutons">${c ? `<button data-forge="${t.id}" ${A.peutForger(profil, t.id) ? '' : 'disabled'}>${n ? 'Améliorer' : 'Forger'}</button>` : ''}
           ${n ? `<select class="porterSel" data-t="${t.id}"><option value="">Porté par personne</option>${A.porteursDe(profil).map(x => `<option value="${x}"${portes[x] === t.id ? ' selected' : ''}>${porteurNom(x)}${portes[x] && portes[x] !== t.id ? ' (a déjà : ' + A.talisman(portes[x]).nom + ')' : ''}</option>`).join('')}</select>` : ''}</div></div></div>`; }).join('') + atelierHtml(cout);
+    // garder la position de lecture quand la Forge se redessine (après forger, affûter, changer un porteur...)
+    const dejaOuverte = $('modale').classList.contains('visible') && $('titreModale').textContent.includes('Forge'), y = dejaOuverte ? $('lexiqueCorps').scrollTop : 0;
     ouvrirModale('⚒️ La Forge d\'Héphaïstos', html);
+    if (y) $('lexiqueCorps').scrollTop = y;
     brancherAtelier();
     $('lexiqueCorps').querySelectorAll('[data-forge]').forEach(b => b.onclick = () => { const n = A.forger(profil, b.dataset.forge); if (n) { SON.jouer('evolue'); sauver(); ouvrirForge(); rafraichirAgora(); } });
-    $('lexiqueCorps').querySelectorAll('.porterSel').forEach(sel => sel.onchange = () => {
+    $('lexiqueCorps').querySelectorAll('select.porterSel[data-t]').forEach(sel => sel.onchange = () => {
       const id = sel.dataset.t, x = sel.value, avant = Object.keys(portes).find(k => portes[k] === id);
       if (x) A.porter(profil, x, id); else if (avant) A.porter(profil, avant, null);
       SON.jouer('clic'); sauver(); ouvrirForge(); rafraichirAgora(); });
@@ -505,7 +508,7 @@
     return `<div class="sousTitre">🔥 L'Atelier</div><p class="small">Quand tes talismans sont forgés, tes matériaux servent encore ici.</p>
       ${A.TRANSMUTATIONS.map(t => `<div class="palier"><span class="ic">${Object.keys(t.en).map(k => A.MATERIAUX[k].emoji).join('')}</span><span><b>${t.nom}</b><br>${cout(t.de)} → ${Object.keys(t.en).map(k => '+' + t.en[k] + ' ' + A.MATERIAUX[k].emoji).join(' ')}</span><button data-transmu="${t.id}">Faire</button></div>`).join('')}
       <div class="palier"><span class="ic">🗡️</span><span><b>Affûter une carte</b> : +${A.AFFUTAGE.doublons} doublons (${reste}/${A.AFFUTAGE.parJour} aujourd'hui)<br>${cout(A.AFFUTAGE.cout)}<br>
-        <select id="affuteSel" class="porterSel">${cartes.map(x => `<option value="${x.id}">${x.c.nom} · niv. ${x.n.niveau} · ${x.n.doublons || 0}/${(P.coutAmelioration(profil, x.id) || {}).doublons || '?'} doublons</option>`).join('')}</select></span>
+        <select id="affuteSel" class="porterSel choixAtelier">${cartes.map(x => `<option value="${x.id}">${x.c.nom} · niv. ${x.n.niveau} · ${x.n.doublons || 0}/${(P.coutAmelioration(profil, x.id) || {}).doublons || '?'} doublons</option>`).join('')}</select></span>
         <button id="affuteGo" ${reste > 0 && cartes.length ? '' : 'disabled'}>Affûter</button></div>
       <div id="colisZone"></div>`;
   }
@@ -521,7 +524,7 @@
       const dest = autres.filter(x => x.joueur !== undefined);
       if (!dest.length) return;
       z.innerHTML = `<div class="palier"><span class="ic">📦</span><span><b>Envoyer un colis</b> par le Corbeau<br>
-        <select id="colisPour" class="porterSel">${dest.map(x => `<option value="${x.joueur}">${echapper(x.nom)}</option>`).join('')}</select>
+        <select id="colisPour" class="porterSel choixAtelier">${dest.map(x => `<option value="${x.joueur}">${echapper(x.nom)}</option>`).join('')}</select>
         <span class="colisMats">${Object.keys(A.MATERIAUX).map(k => `<label>${A.MATERIAUX[k].emoji} <input type="number" min="0" max="${profil.activites.materiaux[k] || 0}" value="0" data-mat="${k}" inputmode="numeric"></label>`).join('')}</span></span>
         <button id="colisGo">Envoyer</button></div>`;
       $('colisGo').onclick = async () => {
