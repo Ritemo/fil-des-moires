@@ -151,6 +151,9 @@ Vérification : `<adresse du script>/exec?version=1` affiche le journal des dern
 ## Jouer à deux
 
 - **Semaine dernière** : les paliers du Titan et le défi commun de la semaine passée restent réclamables toute la semaine suivante (encadré en haut de l'Agora).
+- **Huile et armes aiguisées** : 10 olivier avant une descente au Labyrinthe pour commencer avec un bienfait ; 12 airain avant un assaut sur le Titan pour +15 % de dégâts. Une fois les 5 talismans au niveau 3, les expéditions rapportent un quart de matériaux en moins.
+- **Défi compté par le Corbeau** : les étoiles des autres sont lues dans le classement et, en complément, dans leurs annonces du Corbeau.
+- **Aujourd'hui** (accueil) : rappelle les assauts manquants pour la récompense commune du Titan et l'avancée du défi de la semaine.
 - **Colis** : depuis l'Atelier de la Forge, on envoie des matériaux à un autre tisserand ; il les récupère dans le Corbeau.
 
 - **Défi de la semaine** (en haut de l'Agora) : un objectif commun du lundi au dimanche, qui change chaque semaine (étoiles, épreuves parfaites, victoires, Titan à 75 %). Une fois atteint, chacun réclame 60 drachmes, 1 perle et 1 éclat.

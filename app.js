@@ -216,16 +216,24 @@
       if (id === 'marchand' && !e.pret) return;   // Hermès n'apparaît que lorsqu'il a du nouveau
       items.push({ id, emo: A.NOMS[id].emoji, nom: A.NOMS[id].court, fait: !e.pret });
     });
+    // Objectifs communs de la semaine (quand on connaît les autres)
+    if (typeof A !== 'undefined' && profil.activites && autresDefi && autresDefi.length) {
+      const ens = A.ensembleTitan(profil, d, autresDefi), moi = ens.tous.find(x => x.moi);
+      if (A.debloquee(profil, 'titan') && !ens.pris && moi.essais < A.ENSEMBLE.assauts) items.push({ id: 'titan', emo: '🤝', nom: 'Encore ' + (A.ENSEMBLE.assauts - moi.essais) + ' assaut(s) pour la récompense commune', fait: false });
+      const df = A.etatDefi(profil, d, autresDefi);
+      if (!df.pris) items.push({ id: 'defi', emo: df.emoji, nom: 'Défi : ' + df.valeur + df.unite + ' / ' + df.cible + df.unite, fait: false, info: df.ok ? '🎁' : df.valeur + '/' + df.cible });
+    }
     const nMsg = typeof corbeau !== 'undefined' && S.conf() ? corbeau.liste.filter(m => m.de !== moiCorbeau() && m.t > luCorbeau() && m.type !== 'reaction').length : 0;
     if (nMsg) items.push({ id: 'corbeau', emo: '🐦‍⬛', nom: nMsg + ' message' + (nMsg > 1 ? 's' : ''), fait: false });
     const n = items.filter(x => x.fait).length;
-    el.innerHTML = `<span class="titreAuj">Aujourd'hui ${n}/${items.length}</span>` + items.map(x => `<button class="puceAuj${x.fait ? ' fait' : ''}" data-auj="${x.id}" title="${x.nom}"><span>${x.emo}</span><i>${x.fait ? '✓' : ''}</i></button>`).join('');
+    el.innerHTML = `<span class="titreAuj">Aujourd'hui ${n}/${items.length}</span>` + items.map(x => `<button class="puceAuj${x.fait ? ' fait' : ''}" data-auj="${x.id}" title="${x.nom}"><span>${x.emo}</span><i>${x.fait ? '✓' : x.info || ''}</i></button>`).join('');
     el.querySelectorAll('[data-auj]').forEach(b => b.onclick = () => {
       const id = b.dataset.auj; SON.jouer('clic');
       if (id === 'epreuve') { if (!b.classList.contains('fait')) $('btnJouer').click(); return; }
       if (id === 'corbeau') return ouvrirCorbeau();
       ouvrirTresors();
       if (id === 'offrande') { if (P.offrandeDisponible(profil, d)) ouvrirAmphore(); return; }
+      if (id === 'defi') { toast(b.title); return; }
       const t = document.querySelector('[data-act=' + id + ']'); if (t) t.click();
     });
   }
@@ -431,6 +439,10 @@
       r.paliers.map(p => `<div class="palier prochain"><span class="ic">${r.titan.emoji}</span><span>${r.titan.nom.split(',')[0]} · ${p.pct} % : ${p.libelle}</span><button data-prec="${p.pct}">Réclamer</button></div>`).join('') +
       (r.defi.ok && !r.defi.pris ? `<div class="palier prochain"><span class="ic">${r.defi.emoji}</span><span>Défi « ${r.defi.nom} » réussi : ${A.GAINS_DEFI.libelle}</span><button id="defiPrecGo">Réclamer</button></div>` : '') + '</div>';
   }
+  // Ajoute à chaque autre tisserand ses annonces du Corbeau (jour et étoiles), pour compter le défi même avec un ancien script
+  function avecAnnonces(autres) {
+    return autres.map(x => Object.assign({}, x, { annonces: corbeau.liste.filter(m => m.type === 'annonce' && m.de === x.joueur).map(m => A.lireAnnonce(m.texte, jourDe(m.t))).filter(Boolean) }));
+  }
   async function afficherDefi() {
     if (typeof A === 'undefined' || !profil.activites) return;
     const d = aujourdhui(), sp = A.semainePrec(d);
@@ -443,8 +455,10 @@
     };
     poser([]);
     const [autres] = await Promise.all([autresJoueurs(), relever().catch(() => false)]);
-    poser(autres);
+    autresDefi = avecAnnonces(autres);
+    poser(autresDefi); listeAujourdhui();
   }
+  let autresDefi = null;
 
   // ----- Oracle -----
   function ouvrirOracle() {
@@ -603,17 +617,29 @@
       <div class="sousTitre">Récompenses du jour (cumulées, une fois)</div>${paliers}
       <p class="small">Tes PV se gardent d'une salle à l'autre. Après chaque salle, choisis un bienfait. Tous les 5 salles, une gardienne d'écho.</p>
       <div id="labyAutres"></div>
+      <label class="option"><input type="checkbox" id="huile" ${(profil.activites.materiaux.olivier || 0) >= A.HUILE.cout.olivier ? '' : 'disabled'}> 🫒 Oindre l'équipe (${A.HUILE.cout.olivier} ${A.MATERIAUX.olivier.emoji}) : commencer avec un bienfait</label>
       <button class="principal" id="labyGo" style="width:100%">Descendre</button>`);
-    $('labyGo').onclick = () => { $('modale').classList.remove('visible'); lancerLabyrinthe(); };
+    $('labyGo').onclick = () => { const huile = $('huile') && $('huile').checked && A.payer(profil, A.HUILE.cout); $('modale').classList.remove('visible'); lancerLabyrinthe(huile); };
     autresJoueurs().then(autres => {
       const x = autres.filter(j => j.labyrinthe && j.labyrinthe.date === d);
       if ($('labyAutres') && x.length) $('labyAutres').innerHTML = '<div class="sousTitre">Les autres tisserands aujourd\'hui</div>' + x.map(j => `<div class="small">🌀 ${j.nom} : salle ${j.labyrinthe.best}</div>`).join('');
     });
   }
-  function lancerLabyrinthe() {
+  function lancerLabyrinthe(huile) {
     const graine = Math.floor(Math.random() * 1e9);
     lancerActivite('labyrinthe', { titre: 'Labyrinthe · Salle 1', ennemis: A.salleLabyrinthe(profil, 1, graine).ennemis });
     partie.salle = 1; partie.grLaby = graine; partie.bienfaits = [];
+    if (!huile) return;
+    sauver();
+    // l'équipe ointe choisit un bienfait parmi ceux qui comptent dès le départ
+    const choix = A.BIENFAITS.filter(b => b.appliquer); const h = M.creerHasard(graine + 17), deux = [];
+    while (deux.length < 2 && deux.length < choix.length) { const b = choix[Math.floor(h() * choix.length)]; if (!deux.includes(b)) deux.push(b); }
+    ouvrirModale('🫒 L\'équipe est ointe', '<p>Choisis un bienfait pour toute la descente :</p>' + deux.map(b => `<button class="lieu" data-huile="${b.id}"><span class="ico">${b.emoji}</span><span><b>${b.nom}</b><span class="small">${b.desc}</span></span></button>`).join(''));
+    $('modaleOk').style.display = 'none';
+    $('lexiqueCorps').querySelectorAll('[data-huile]').forEach(x => x.onclick = () => {
+      const bf = A.BIENFAITS.find(b => b.id === x.dataset.huile); $('modaleOk').style.display = ''; $('modale').classList.remove('visible');
+      partie.bienfaits.push(bf.id); partie.allies.forEach(u => bf.appliquer(u)); SON.jouer('evolue');
+    });
   }
   function salleSuivante() {
     const etat = partie.etat, choix = A.deuxBienfaits(partie.salle, partie.grLaby);
@@ -703,12 +729,14 @@
           return `<div class="palier ${pris ? 'fait' : atteint ? 'prochain' : ''}"><span class="ic">${pris ? '✅' : atteint ? '🎁' : '🔒'}</span><span>${p.pct} % : ${p.libelle}</span>${atteint && !pris ? `<button data-p="${p.pct}">Réclamer</button>` : ''}</div>`; }).join('') +
         ensembleHtml(A.ensembleTitan(profil, d, autres)) +
         (t.total >= t.objectif ? '<p>🏆 ' + T.nom.split(',')[0] + ' est vaincu pour cette semaine ! Réclame tes récompenses ; un nouveau Titan se lèvera lundi.</p>'
-          : A.titanFait(profil, d) ? '<p>✅ Ton assaut du jour est fait. Reviens demain !</p>' : `<button class="principal" id="titanGo" style="width:100%">Lancer l'assaut (${A.ACTIONS_TITAN} actions)</button>`);
+          : A.titanFait(profil, d) ? '<p>✅ Ton assaut du jour est fait. Reviens demain !</p>' : `<label class="option"><input type="checkbox" id="aiguiser" ${A.payer && (profil.activites.materiaux.airain || 0) >= A.AIGUISER.cout.airain ? '' : 'disabled'}> 🗡️ Aiguiser les armes (${A.AIGUISER.cout.airain} ${A.MATERIAUX.airain.emoji}) : +${Math.round(A.AIGUISER.bonus * 100)} % de dégâts pour cet assaut</label><button class="principal" id="titanGo" style="width:100%">Lancer l'assaut (${A.ACTIONS_TITAN} actions)</button>`);
       ouvrirModale('🗿 Le Titan de la semaine', html);
       $('lexiqueCorps').querySelectorAll('[data-p]').forEach(b => b.onclick = () => { const pr = A.reclamerPalier(profil, d, +b.dataset.p); if (pr) { SON.jouer('amphore'); sauver(); rendre(autres); if (pr.fragment) $('lexiqueCorps').insertAdjacentHTML('afterbegin', fragHtml(pr.fragment)); rafraichirAgora(); } });
       if ($('ensembleGo')) $('ensembleGo').onclick = () => { if (A.reclamerEnsemble(profil, d, autres)) { SON.jouer('amphore'); sauver(); rendre(autres); rafraichirAgora(); } };
       if ($('titanGo')) $('titanGo').onclick = () => { $('modale').classList.remove('visible');
-        lancerActivite('titan', { titre: 'Titan · ' + T.nom, ennemis: [A.uniteTitan(d, profil.niveau, t.objectif - t.total, t.objectif)] }); };
+        const aiguise = $('aiguiser') && $('aiguiser').checked && A.payer(profil, A.AIGUISER.cout);
+        lancerActivite('titan', { titre: 'Titan · ' + T.nom + (aiguise ? ' 🗡️' : ''), ennemis: [A.uniteTitan(d, profil.niveau, t.objectif - t.total, t.objectif)] });
+        if (aiguise) { partie.allies.forEach(u => { u.attaque = Math.round(u.attaque * (1 + A.AIGUISER.bonus)); }); sauver(); toast('🗡️ Armes aiguisées : +' + Math.round(A.AIGUISER.bonus * 100) + ' % de dégâts.'); } };
     };
     rendre([]);
     const autres = await autresJoueurs();

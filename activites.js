@@ -57,6 +57,10 @@
     { id: 'laine', de: { airain: 3, olivier: 3 }, en: { laine: 2 }, nom: 'Tisser de la laine sacrée' }
   ];
   const AFFUTAGE = { cout: { airain: 6, eclat: 2, perle: 1 }, doublons: 2, parJour: 3 };
+  const forgeAchevee = profil => TALISMANS.every(t => ((profil.activites.talismans || {})[t.id] || 0) >= 3);
+  // Huile d'olive : avant une descente au Labyrinthe, commencer avec un bienfait. Aiguiser : avant un assaut, +15 % de dégâts.
+  const HUILE = { cout: { olivier: 10 } }, AIGUISER = { cout: { airain: 12 }, bonus: 0.15 };
+  function payer(profil, cout) { if (!assez(profil, cout)) return false; retirer(profil, cout); return true; }
   const assez = (profil, cout) => Object.keys(cout).every(k => (profil.activites.materiaux[k] || 0) >= cout[k]);
   const retirer = (profil, cout) => Object.keys(cout).forEach(k => { profil.activites.materiaux[k] -= cout[k]; });
   function transmuter(profil, id) {
@@ -385,6 +389,8 @@
     const n = (du.n + Math.floor(h() * 2) + (affine ? (du.n >= 5 ? 2 : 1) : 0)) * (e.vogue ? 2 : 1), materiaux = {};
     for (let i = 0; i < n; i++) { const m = lieu.butin[Math.floor(h() * lieu.butin.length)]; materiaux[m] = (materiaux[m] || 0) + 1; }
     if (e.vogue && du.id === 'long') materiaux.perle = (materiaux.perle || 0) + 1;
+    // Une fois tous les talismans au niveau 3, un quart de matériaux en moins (les drachmes ne changent pas)
+    if (forgeAchevee(profil)) Object.keys(materiaux).forEach(k => { materiaux[k] = Math.ceil(materiaux[k] * 0.75); });
     const fete = (feteDuJour(date) || {}).id === 'dionysies';
     if (fete) for (let i = 0; i < Math.ceil(du.n / 2); i++) { const m = lieu.butin[Math.floor(h() * lieu.butin.length)]; materiaux[m] = (materiaux[m] || 0) + 1; }
     const drachmes = du.drachmes + Math.floor(h() * du.drachmes * 0.6);
@@ -639,6 +645,19 @@
     if (!a.defi || a.defi.semaine !== s) { if (a.defi && a.defi.semaine) a.defiPrec = a.defi; a.defi = { semaine: s, pris: false }; }
     return calculDefi(profil, s, autres, () => { const t = totalTitan(profil, date, autres); return Math.min(100, Math.floor(100 * t.total / t.objectif)); }, a.defi.pris);
   }
+  // Les épreuves connues d'un autre tisserand : celles du classement, complétées par ses annonces dans le Corbeau
+  function rangsConnus(x) {
+    const parJour = {};
+    (x.annonces || []).forEach(r => { parJour[r.jour] = r; });
+    ((x.fiche && x.fiche.recents) || []).forEach(r => { if (!r.echo) parJour[r.jour] = r; });
+    return Object.values(parJour);
+  }
+  // Lit une annonce « X a tissé le jour 12 · Titre · ★★☆ »
+  function lireAnnonce(texte, date) {
+    const m = /le jour (\d+)/.exec(texte || ''); if (!m) return null;
+    const etoiles = ((texte.split('·').pop() || '').match(/★/g) || []).length;
+    return { jour: +m[1], date, victoire: etoiles > 0, etoiles };
+  }
   function calculDefi(profil, s, autres, pctTitan, pris) {
     const defi = defiDeLaSemaine(s), nb = 1 + (autres || []).length;
     const fin = dateDe(joursDepuis(s) + 6), dans = r => r.date && r.date >= s && r.date <= fin && !r.echo;
@@ -646,7 +665,7 @@
     if (defi.titan) { valeur = pctTitan(); detail = []; }
     else {
       detail = [{ nom: 'Toi', valeur: defi.mesure((profil.rangs || []).filter(dans)) }]
-        .concat((autres || []).map(x => ({ nom: x.nom, valeur: defi.mesure(((x.fiche && x.fiche.recents) || []).filter(dans)) })));
+        .concat((autres || []).map(x => ({ nom: x.nom, valeur: defi.mesure(rangsConnus(x).filter(dans)) })));
       valeur = detail.reduce((n, x) => n + x.valeur, 0);
     }
     const cible = defi.cible(nb);
@@ -871,7 +890,9 @@
     DEBLOCAGE, NOMS, MATERIAUX, QUESTIONS, TALISMANS, LIEUX, TITANS, LIGUES, PALIERS, ACTIONS_TITAN, OBJECTIF_PAR_JOUEUR,
     initialiser, debloquee, ajouterMateriaux, joursDepuis,
     oracleDuJour, oracleFait, repondreOracle,
+    HUILE, AIGUISER, payer, forgeAchevee,
     TRANSMUTATIONS, AFFUTAGE, transmuter, affutagesRestants, affuter, preparerColis, annulerColis, colisRecu, recevoirColis,
+    lireAnnonce, rangsConnus,
     DEFIS, GAINS_DEFI, defiDeLaSemaine, etatDefi, reclamerDefi, semainePrec, recompensesPrec, reclamerPalierPrec, reclamerDefiPrec,
     CHAMPIONS, championsDuJour, equipeChampion, FORCE_CHAMPION,
     talisman, coutForge, peutForger, forger, appliquerTalisman, PORTEURS, portesDe, porteursDe, porter, migrerPortes,
