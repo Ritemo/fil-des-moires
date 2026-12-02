@@ -204,6 +204,20 @@
 
   // ---------- Accueil ----------
   // ---------- « Aujourd'hui » : ce qui reste à faire, en une ligne sur l'accueil ----------
+  // Les grands moments entre deux Chants : annonce avant la finale, cinématique après l'Hydre
+  function evenementsDuRecit() {
+    if ($('modale').classList.contains('visible') || (window.Cinematique && Cinematique.enCours())) return;
+    const h = profil.histoire || {}, maia = (h.sceaux || []).includes('maia');
+    if (maia && !profil.vus.transition2 && C2 && window.Cinematique) {
+      window.__rangsChantI = profil.rangs.filter(r => r.chant !== 'II');
+      return Cinematique.jouer(() => { profil.vus.transition2 = true; sauver(); }, C2.TRANSITION);
+    }
+    if (!maia && profil.joursJoues >= 26 && !profil.vus.teaser2) {
+      profil.vus.teaser2 = true; sauver();
+      ouvrirModale('🌋 La montagne fume au Nord', parole('clotho', "Errant, les derniers rangs de ce Chant approchent. Mais regarde vers le Nord : une cendre tiède tombe sur les villages, et des fils y sont tirés vers le bas, sous la roche. Quand l'Hydre sera vaincue, ton chemin continuera là-haut.") +
+        '<p class="small">Après la finale (jour 30), le Chant II « La Forge sous la Montagne » commencera tout seul : 30 nouveaux jours, de nouveaux Gardiens, de nouvelles créatures à lier, et une deuxième tapisserie.</p>');
+    }
+  }
   function listeAujourdhui() {
     const d = aujourdhui(), el = $('aujourdhui'); if (!el) return;
     const items = [];
@@ -241,6 +255,7 @@
     ecran('accueil');
     partie = null;
     setTimeout(listeAujourdhui, 0);
+    setTimeout(evenementsDuRecit, 400);
     const rattraper = profil.derniereDate === aujourdhui() && (profil.rattrapage || 0) > 0;
     const fait = profil.derniereDate === aujourdhui() && !rattraper;
     const jour = fait ? Math.max(1, profil.joursJoues) : profil.joursJoues + 1;
@@ -2119,6 +2134,34 @@
   $('modaleOk').onclick = () => { $('modale').classList.remove('visible'); reprendre(); };
 
   // ---------- Panneau de sauvegarde commune ----------
+  // ---------- Copies de secours (script 18 ou plus) ----------
+  async function ouvrirSecours() {
+    if (!S.conf()) return ouvrirModale('🛟 Copies de secours', '<p>Les copies de secours sont faites par le script de sauvegarde commune. Configure d\'abord la sauvegarde.</p>');
+    ouvrirModale('🛟 Copies de secours', '<p class="small">Recherche des copies...</p>');
+    const l = await S.secours();
+    if (!l) return ouvrirModale('🛟 Copies de secours', '<p>Le script ne fait pas encore de copies : il faut la version ' + SCRIPT_ATTENDU + '.</p>');
+    ouvrirModale('🛟 Copies de secours', '<p class="small">Chaque jour, avant ta première sauvegarde, le script garde une copie de ta partie telle qu\'elle était la veille. Restaurer remplace ta partie actuelle (qui est elle-même mise de côté).</p>' +
+      (l.length ? l.map(c => `<div class="palier"><span class="ic">🛟</span><span><b>${quandLe(c.date)}</b><br><span class="small">jour ${c.jours} · niveau ${c.niveau} · ${c.rangs} rangs</span></span><button data-restaurer="${c.date}">Restaurer</button></div>`).join('') : '<p>Pas encore de copie : la première sera faite demain.</p>'));
+    $('lexiqueCorps').querySelectorAll('[data-restaurer]').forEach(b => b.onclick = async () => {
+      if (b.dataset.ok !== '1') { b.dataset.ok = '1'; b.textContent = 'Confirmer ?'; return; }
+      b.disabled = true; b.textContent = '...';
+      const p = await S.restaurer(b.dataset.restaurer);
+      if (!p) { b.textContent = 'Échec'; return; }
+      profil = migrer(Object.assign(profilVide(), p)); try { localStorage.setItem('fdm_profil', JSON.stringify(profil)); } catch (e) { /* rien */ }
+      $('modale').classList.remove('visible'); toast('🛟 Partie restaurée au ' + quandLe(b.dataset.restaurer) + '.'); accueil();
+    });
+  }
+  // ---------- Le script est-il à jour ? (seulement pour le joueur principal, qui seul peut le mettre à jour) ----------
+  const SCRIPT_ATTENDU = 18;
+  async function verifierScript() {
+    const c = S.conf(); if (!c || c.joueur) return;
+    const v = await S.versionScript(); if (v == null) return;
+    const z = $('alerteScript'); if (!z) return;
+    if (v >= SCRIPT_ATTENDU) { z.style.display = 'none'; return; }
+    z.style.display = '';
+    z.innerHTML = `<b>⚠️ Script en version ${v}</b><span class="info">La version ${SCRIPT_ATTENDU} est disponible : copie le nouveau code dans ton script, puis Déployer > Gérer les déploiements > Nouvelle version.</span><a class="lien" href="https://raw.githubusercontent.com/Ritemo/fil-des-moires/main/sauvegarde/Code.gs" target="_blank" rel="noopener">Voir le code</a>`;
+    if (profil.vus.avisScript !== aujourdhui()) { profil.vus.avisScript = aujourdhui(); toast('⚠️ Ton script de sauvegarde est en version ' + v + ' : la ' + SCRIPT_ATTENDU + ' est disponible (voir Réglages).'); }
+  }
   function ouvrirSync() {
     const c = S.conf() || { url: '', cle: '' };
     $('titreModale').textContent = '☁️ Sauvegarde commune';
@@ -2284,6 +2327,7 @@
   };
   $('btnLexique').onclick = () => ouvrirLexique();
   $('btnSync').onclick = ouvrirSync;
+  $('btnSecours').onclick = ouvrirSecours;
   $('btnVitesse').onclick = () => { vitesse = vitesse === 1 ? 0.5 : 1; $('btnVitesse').textContent = 'Vitesse x' + (vitesse === 1 ? 1 : 2); };
   $('btnReset').onclick = () => { profil = migrer(profilVide()); profil.raz = Date.now(); sauver(); toursJoueur = 0; accueil(); };
 
@@ -2294,5 +2338,5 @@
   $('etatSync').textContent = LIBELLES_SYNC[S.conf() ? 'envoi' : 'local'];
   if (recalee) { recalee = false; sauver(); }
   if (!rejoindre()) { synchroniser(); setTimeout(annoncerNouveautes, 1200); }
-  majPastilleCorbeau(); setTimeout(relever, 2500);
+  majPastilleCorbeau(); setTimeout(relever, 2500); setTimeout(verifierScript, 4000);
 })();

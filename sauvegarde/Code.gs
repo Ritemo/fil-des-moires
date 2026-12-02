@@ -8,7 +8,7 @@
  */
 const NOM_FICHIER = 'fil-des-moires-sauvegarde.json';
 
-const VERSION_SCRIPT = 17;
+const VERSION_SCRIPT = 18;
 const NOM_MESSAGES = 'fil-des-moires-messagerie.json';
 const DEPOT = 'Ritemo/fil-des-moires';
 const ADRESSE_JEU = 'https://ritemo.github.io/fil-des-moires/';
@@ -24,6 +24,8 @@ function doGet(e) {
   if (joueur === false || !cleValide(joueur, e.parameter.cle)) return reponse({ ok: false, erreur: 'cle', version: VERSION_SCRIPT });
   if (e.parameter.classement) return reponse({ ok: true, classement: classement() });
   if (e.parameter.messages) { const depuis = +e.parameter.depuis || 0; return reponse({ ok: true, messages: lireMessages().filter(function (m) { return m.t > depuis; }) }); }
+  if (e.parameter.secours) return reponse({ ok: true, secours: listeSecours(joueur) });
+  if (e.parameter.restaurer) return reponse(restaurer(joueur, String(e.parameter.restaurer)));
   if (e.parameter.rappels && !joueur) return reponse({ ok: true, rappels: rappels() }); // réservé au joueur principal (robot de rappel)
   if (e.parameter.boite && !joueur) return reponse({ ok: true, messages: viderBoite() });   // réservé au robot « Envoi » (GitHub)
   return reponse({ ok: true, donnees: lire(joueur) });
@@ -92,12 +94,58 @@ function doPost(e) {
     // Garde-fou : une sauvegarde moins avancée (moins de rangs) n'écrase jamais une plus avancée,
     // sauf partie recommencée volontairement (champ raz plus récent)
     const moinsAvancee = actuel && rangsTisses(recu).length < rangsTisses(actuel).length && !((recu.raz || 0) > (actuel.raz || 0));
-    if (!moinsAvancee && (!actuel || !actuel.maj || recu.maj >= actuel.maj)) { ecrire(joueur, recu); ecrit = true; }
+    if (!moinsAvancee && (!actuel || !actuel.maj || recu.maj >= actuel.maj)) {
+      try { secourir(joueur, actuel); } catch (err) { noter('copie de secours impossible : ' + err); }
+      ecrire(joueur, recu); ecrit = true;
+    }
     else if (moinsAvancee) noter(nomDe(joueur, actuel) + ' : sauvegarde moins avancée refusée');
   } finally { verrou.releaseLock(); }
   if (!ecrit) return reponse({ ok: true, donnees: actuel, ecrit: false });
   try { annoncerExploit(joueur, actuel, recu); } catch (err) { noter('annonce impossible : ' + err); }
   return reponse({ ok: true, donnees: recu, ecrit: true });
+}
+
+// ---------- Copies de secours ----------
+// Avant la première sauvegarde de chaque jour, on garde une copie de la partie telle qu'elle était (fin de la veille),
+// dans le dossier « fil-des-moires-secours ». On garde les 7 dernières copies de chaque joueur.
+const SECOURS_GARDEES = 7;
+function dossierSecours() {
+  const l = DriveApp.getFoldersByName('fil-des-moires-secours');
+  return l.hasNext() ? l.next() : DriveApp.createFolder('fil-des-moires-secours');
+}
+const prefixeSecours = joueur => (joueur || 'principal') + '-';
+function secourir(joueur, actuel) {
+  if (!actuel || !actuel.maj) return;
+  const auj = Utilities.formatDate(new Date(), 'Europe/Paris', 'yyyy-MM-dd'), cle = 'SECOURS_' + (joueur || 'PRINCIPAL').toUpperCase();
+  const props = PropertiesService.getScriptProperties();
+  if (props.getProperty(cle) === auj) return;
+  const dossier = dossierSecours();
+  dossier.createFile(prefixeSecours(joueur) + auj + '.json', JSON.stringify(actuel), 'application/json');
+  props.setProperty(cle, auj);
+  const copies = fichiersSecours(joueur);
+  copies.slice(SECOURS_GARDEES).forEach(function (c) { c.f.setTrashed(true); });
+}
+function fichiersSecours(joueur) {
+  const it = dossierSecours().getFiles(), res = [], pre = prefixeSecours(joueur);
+  while (it.hasNext()) { const f = it.next(), n = f.getName(); if (n.indexOf(pre) === 0 && /^\d{4}-\d{2}-\d{2}\.json$/.test(n.slice(pre.length))) res.push({ f: f, date: n.slice(pre.length, pre.length + 10) }); }
+  return res.sort(function (a, b) { return a.date < b.date ? 1 : -1; });
+}
+function listeSecours(joueur) {
+  return fichiersSecours(joueur).map(function (c) {
+    let p = null; try { p = JSON.parse(c.f.getBlob().getDataAsString()); } catch (err) {}
+    return { date: c.date, jours: p ? p.joursJoues || 0 : 0, niveau: p ? p.niveau || 1 : 0, rangs: p ? rangsTisses(p).length : 0 };
+  });
+}
+// Remet la partie dans l'état d'une copie de secours (le champ raz permet de passer le garde-fou d'avancement)
+function restaurer(joueur, date) {
+  const c = fichiersSecours(joueur).filter(function (x) { return x.date === date; })[0];
+  if (!c) return { ok: false, erreur: 'introuvable' };
+  const p = JSON.parse(c.f.getBlob().getDataAsString()), maintenant = Date.now();
+  p.maj = maintenant; p.raz = maintenant;
+  const verrou = LockService.getScriptLock(); verrou.waitLock(20000);
+  try { secourir(joueur, lire(joueur)); ecrire(joueur, p); } finally { verrou.releaseLock(); }
+  noter(nomDe(joueur, p) + ' : partie restaurée au ' + date);
+  return { ok: true, donnees: p };
 }
 
 // Prénom du joueur : lettres et chiffres seulement. Vide = joueur principal. false = invalide.

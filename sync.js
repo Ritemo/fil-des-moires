@@ -79,7 +79,22 @@
     } catch (e) { return null; }
   }
 
-  racine.Sync = { classement, messages, poster,
+  // Version du script (vérification sans clé)
+  async function versionScript() {
+    const c = lireConf(); if (!c) return null;
+    try { const r = await fetch(c.url + (c.url.includes('?') ? '&' : '?') + 'version=1', { cache: 'no-store' }); const j = await r.json(); return j.version || 0; } catch (e) { return null; }
+  }
+  // Copies de secours (script 18 ou plus)
+  async function secours() {
+    const c = lireConf(); if (!c) return null;
+    try { const r = await fetch(adresse(c.url, c.cle, c.joueur) + '&secours=1', { cache: 'no-store' }); const j = await r.json(); return j.ok && Array.isArray(j.secours) ? j.secours : null; } catch (e) { return null; }
+  }
+  async function restaurer(date) {
+    const c = lireConf(); if (!c) return null;
+    try { const r = await fetch(adresse(c.url, c.cle, c.joueur) + '&restaurer=' + encodeURIComponent(date), { cache: 'no-store' }); const j = await r.json(); return j.ok ? j.donnees : null; } catch (e) { return null; }
+  }
+
+  racine.Sync = { classement, messages, poster, versionScript, secours, restaurer,
     conf: lireConf, configurer: ecrireConf, telecharger, envoyer, tester,
     etat: () => etat, surChangement: f => { surEtat = f; }
   };

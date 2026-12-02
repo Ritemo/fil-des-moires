@@ -19,5 +19,6 @@ Object.values(C.JOURS).concat(Object.values(C2.JOURS)).forEach(j => {
   });
 });
 (C.INTRO || []).forEach(l => ajouter(l.qui, l.texte));
+(C2.TRANSITION || []).forEach(l => ajouter(l.qui, l.texte));
 ajouter('clotho', "Je te lirai les paroles de l'histoire.");
 process.stdout.write(JSON.stringify([...vues.values()], null, 1));

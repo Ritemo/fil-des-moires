@@ -36,11 +36,29 @@
       ${rang(150, '#4b8a3a', 2.4)}<text class="apparait" style="animation-delay:3s" x="180" y="145" text-anchor="middle" fill="#cfe8c0" font-size="13" font-family="Georgia">★ victoire : couleurs plus ternes</text>
       ${rang(100, '#6b5a4a', 4.4, true)}<text class="apparait" style="animation-delay:5s" x="180" y="95" text-anchor="middle" fill="#d0b8a8" font-size="13" font-family="Georgia">✕ défaite : rang abîmé</text>
       ${Array.from({ length: 4 }, (_, i) => `<path class="apparait" style="animation-delay:5.4s" d="M${90 + i * 55} 109 q3 10 -1 22" stroke="#a89888" fill="none"/>`).join('')}`,
+    sceau: () => `${etoiles(40)}<circle class="halo" cx="180" cy="150" r="90" fill="url(#haloCine)"/>
+      <circle class="apparait" cx="180" cy="150" r="58" fill="none" stroke="#e0b04f" stroke-width="3"/><circle class="apparait" style="animation-delay:.6s" cx="180" cy="150" r="44" fill="none" stroke="#e0b04f" stroke-width="1.5" stroke-dasharray="4 5"/>
+      ${img('🐲', 180, 150, 60, 'apparait tard')}`,
+    tapisFinie: () => `<foreignObject x="80" y="10" width="200" height="280"><canvas xmlns="http://www.w3.org/1999/xhtml" id="cineTapis" width="440" height="560" style="width:200px;height:auto"></canvas></foreignObject>`,
+    nord: () => `<defs><linearGradient id="cielNord" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a2a2a"/><stop offset="1" stop-color="#9a5a3a"/></linearGradient></defs>
+      <rect width="360" height="300" fill="url(#cielNord)"/><path d="M0 300 L90 150 L140 200 L200 90 L260 190 L300 140 L360 300 Z" fill="#2a1a14"/>
+      <path d="M190 100 L200 88 L212 100 Z" fill="#e0763a"/>
+      ${Array.from({ length: 7 }, (_, i) => `<circle class="fumee" style="animation-delay:${(i * 0.5).toFixed(1)}s" cx="${200 + (h(i, 5) - 0.5) * 20}" cy="80" r="${10 + i * 3}" fill="#6a5a55" opacity=".5"/>`).join('')}
+      ${Array.from({ length: 24 }, (_, i) => `<circle class="tombe" style="animation-delay:${(h(i, 7) * 4).toFixed(1)}s" cx="${h(i, 8) * 360}" cy="${h(i, 9) * 120}" r="1.4" fill="#c9b8a8"/>`).join('')}`,
+    fuseau: () => `${etoiles(30)}${metier(false)}${[0, 1, 2, 3].map(k => `<g class="apparait" style="animation-delay:${0.3 + k * 0.7}s"><rect x="${78 + k * 62}" y="120" width="14" height="70" rx="6" fill="${k === 3 ? '#f2c96a' : '#8a6446'}"/>
+      <ellipse cx="${85 + k * 62}" cy="120" rx="16" ry="5" fill="${k === 3 ? '#f6d27a' : '#a07a52'}"/>${k === 3 ? '<circle class="halo" cx="' + (85 + k * 62) + '" cy="155" r="40" fill="url(#haloCine)"/>' : ''}</g>`).join('')}`,
+    forge: () => `<rect width="360" height="300" fill="#1a0a06"/><rect x="0" y="230" width="360" height="70" fill="#5a1a0a"/>
+      ${Array.from({ length: 12 }, (_, i) => `<path class="tombe" style="animation-delay:${(h(i, 3) * 3).toFixed(1)}s" d="M${20 + i * 30} 300 q 8 -20 0 -40" stroke="#f08a3a" stroke-width="2" fill="none" opacity=".7"/>`).join('')}
+      ${img('🦂', 180, 150, 90, 'apparait')}${img('✂️', 300, 50, 36, 'ciseaux')}`,
+    titreII: () => `${etoiles(50)}<text class="apparait" x="180" y="130" text-anchor="middle" fill="#e0b04f" font-size="30" font-family="Georgia" font-variant="small-caps">Chant II</text>
+      <text class="apparait" style="animation-delay:.8s" x="180" y="170" text-anchor="middle" fill="#f3e6cf" font-size="18" font-family="Georgia" font-style="italic">La Forge sous la Montagne</text>
+      ${img('⛓️', 180, 225, 40, 'apparait tard')}`,
     chant: () => `<foreignObject x="80" y="10" width="200" height="280"><canvas xmlns="http://www.w3.org/1999/xhtml" id="cineTapis" width="440" height="560" style="width:200px;height:auto"></canvas></foreignObject>`
   };
 
   let actif = null;
-  function jouer(fin) {
+  function jouer(fin, sequence) {
+    const SEQ = sequence || C.INTRO;
     const ecran = document.getElementById('cine');
     const scene = document.getElementById('cineScene'), texte = document.getElementById('cineTexte'), bouton = document.getElementById('cinePasser');
     let i = -1, minuteur = null, jeton = 0;
@@ -48,11 +66,14 @@
     const suivant = () => {
       clearTimeout(minuteur); V && V.stop();
       i++; const t = ++jeton;
-      if (i >= C.INTRO.length) { bouton.textContent = 'Commencer'; bouton.onclick = terminer; return; }
-      const p = C.INTRO[i];
+      if (i >= SEQ.length) { bouton.textContent = sequence ? 'Continuer' : 'Commencer'; bouton.onclick = terminer; return; }
+      const p = SEQ[i];
       scene.innerHTML = `<svg viewBox="0 0 360 300" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="haloCine"><stop offset="0" stop-color="#f6d27a" stop-opacity=".7"/><stop offset="1" stop-color="#f6d27a" stop-opacity="0"/></radialGradient></defs>${PLANS[p.plan]()}</svg>`;
       texte.classList.remove('vu'); void texte.offsetWidth; texte.textContent = p.texte; texte.classList.add('vu');
-      document.getElementById('cinePoints').innerHTML = C.INTRO.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('');
+      document.getElementById('cinePoints').innerHTML = SEQ.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('');
+      if (p.plan === 'tapisFinie' && racine.Tapisserie && racine.__rangsChantI) { // la vraie tapisserie du joueur
+        const cv = document.getElementById('cineTapis'); racine.Tapisserie.dessiner(cv, racine.__rangsChantI, null, { chant: 'I' });
+      }
       if (p.plan === 'chant' && racine.Tapisserie) { // une tapisserie complète et parfaite : le motif apparaît
         const cv = document.getElementById('cineTapis');
         const rangs = Array.from({ length: 30 }, (_, k) => ({ jour: k + 1, victoire: true, etoiles: 3 }));

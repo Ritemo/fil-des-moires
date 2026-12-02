@@ -125,7 +125,7 @@ L'onglet Agora (ancien onglet Trésors) réunit, en plus de l'Offrande et de la 
 | 🌀 Labyrinthe des Échos | après le jour 7 | descente de salle en salle, PV conservés, un bienfait au choix entre les salles ; rejouable, seule la meilleure profondeur du jour est récompensée |
 | 🎲 Astragales d'Hermès | après le jour 4 | jeu d'osselets contre Hermès, mise de 10 drachmes, 10 parties par jour |
 
-L'Arène et le Titan lisent les autres joueurs dans le classement du script de sauvegarde (version 7 ou plus). La version 17 du script envoie un rappel plus doux à un joueur absent depuis 2 jours (épreuves rattrapables, où en sont les autres). La version 16 transporte les colis de matériaux entre tisserands et les infos du Titan de la semaine passée. La version 15 évite les messages et réactions en double dans le Corbeau. La version 13 ajoute la profondeur du Labyrinthe au classement, la version 14 les talismans portés par chaque héros (pour les ombres de l'Arène ; avec un script plus ancien, l'ombre ne porte que le talisman de l'Errant). Sans sauvegarde commune, on affronte sa propre ombre et on combat le Titan seul.
+L'Arène et le Titan lisent les autres joueurs dans le classement du script de sauvegarde (version 7 ou plus). La version 18 du script garde une copie de secours de chaque partie par jour (7 jours, dossier « fil-des-moires-secours » du Drive), restaurable depuis Réglages > Copies de secours. Le jeu prévient le joueur principal quand le script n'est pas à jour. La version 17 envoie un rappel plus doux à un joueur absent depuis 2 jours (épreuves rattrapables, où en sont les autres). La version 16 transporte les colis de matériaux entre tisserands et les infos du Titan de la semaine passée. La version 15 évite les messages et réactions en double dans le Corbeau. La version 13 ajoute la profondeur du Labyrinthe au classement, la version 14 les talismans portés par chaque héros (pour les ombres de l'Arène ; avec un script plus ancien, l'ombre ne porte que le talisman de l'Errant). Sans sauvegarde commune, on affronte sa propre ombre et on combat le Titan seul.
 
 ## Le Corbeau d'Hermès (messagerie)
 
@@ -161,6 +161,8 @@ Vérification : `<adresse du script>/exec?version=1` affiche le journal des dern
 - **Arène** : en plus des ombres des autres tisserands, deux champions du jour (personnages du récit), taillés à la mesure de ton équipe.
 
 ## Le Chant II : « La Forge sous la Montagne »
+
+Au jour 26, une annonce prévient que la montagne fume au Nord. Après la victoire sur l'Hydre, une cinématique de transition (sceau, tapisserie achevée, montagne, quatrième fuseau) ouvre le Chant II ; elle se joue une seule fois.
 
 Il commence le lendemain de la victoire sur l'Hydre éveillée (le jeu note ce jour dans `histoire.debutChant2` : si la finale a dû être rejouée, le Chant II ne saute aucun jour). Ses jours sont numérotés 31 à 60 dans le récit (`jc`), et ses choix sont gardés sous `j41`, `j48` et `j57`.
 

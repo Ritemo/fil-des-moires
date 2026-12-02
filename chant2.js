@@ -587,6 +587,16 @@
     }
   };
 
+  // Cinématique de transition, jouée une fois après la victoire sur l'Hydre
+  const TRANSITION = [
+    { plan: 'sceau', qui: 'clotho', texte: "Le premier Sceau de Maïa tient. Dans les Vals d'Aelwen, les fils se resserrent, et les couleurs reviennent." },
+    { plan: 'tapisFinie', qui: 'lachesis', texte: "Trente rangs, Errant. J'ai mesuré chacun d'eux. Ta première tapisserie est achevée. Elle restera dans la Chronique." },
+    { plan: 'nord', qui: 'narrateur', texte: "Mais au Nord, la montagne fume. Une cendre tiède tombe sur les villages, et des fils sont tirés vers le bas, sous la roche." },
+    { plan: 'fuseau', qui: 'clotho', texte: "Il est temps que tu saches d'où tu viens. Sur le Grand Métier, il y a quatre fuseaux. Le quatrième n'avait jamais tourné." },
+    { plan: 'forge', qui: 'atropos', texte: "Va donc sous la montagne, fil sans destin. Tu y trouveras ce qu'on a fait au premier de ton espèce." },
+    { plan: 'titreII', qui: 'clotho', texte: "Chant II : la Forge sous la Montagne. Demain, ta deuxième tapisserie commence." }
+  ];
+
   function jourDuChant(jc, histoire) {
     const base = JOURS[jc];
     if (!base) return null;
@@ -597,6 +607,6 @@
     return j;
   }
 
-  const Chant2 = { PERSOS: C1.PERSOS, CHAPITRES, JOURS, chapitreDu, jourDuChant, PREMIER_JOUR: 31, DERNIER_JOUR: 60 };
+  const Chant2 = { PERSOS: C1.PERSOS, CHAPITRES, JOURS, TRANSITION, chapitreDu, jourDuChant, PREMIER_JOUR: 31, DERNIER_JOUR: 60 };
   if (typeof module !== 'undefined' && module.exports) module.exports = Chant2; else racine.Chant2 = Chant2;
 })(typeof window !== 'undefined' ? window : this);
