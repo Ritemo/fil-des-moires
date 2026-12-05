@@ -24,7 +24,7 @@
     cyclope: ["« Un œil unique veille sur la pierre. La lumière le blesse plus que l'acier. »", "« La montagne marche. Elle ne voit qu'une chose à la fois. »"],
     chimere: ["« Trois bêtes, une seule faim. Les crocs vont par deux. »", "« La lande fume encore. Ce qui l'a brûlée respire tout près. »"]
   };
-  const PAIRES = [['satyre', 'harpie'], ['sirene', 'harpie'], ['satyre', 'sirene'], ['harpie', 'harpie'], ['sirene', 'sirene']];
+  const PAIRES = [['satyre', 'harpie'], ['sirene', 'harpie'], ['satyre', 'sirene'], ['harpie', 'harpie'], ['sirene', 'sirene'], ['stymphalide', 'dryade'], ['biche', 'satyre'], ['gegenes', 'harpie'], ['lampade', 'sirene']];
 
   function jourSemaine(date) { const [a, m, j] = date.split('-').map(Number); return new Date(a, m - 1, j).getDay(); }
 
@@ -42,6 +42,7 @@
       // Les jours sans Gardien comptent trois rencontres : on les durcit un peu pour qu'ils restent des épreuves
       if (!ep.rencontres.some(r => r.ennemis.some(id => D.ENNEMIS[id].gardien)))
         ep.rencontres = ep.rencontres.map(r => Object.assign({}, r, { modif: Object.assign({ pvMax: 1, attaque: 1 }, r.modif || {}, { pvMax: (r.modif && r.modif.pvMax || 1) * DURCI.pvMax, attaque: (r.modif && r.modif.attaque || 1) * DURCI.attaque }) }));
+      varier(ep, jour, 'I', ep.chapitre && ep.chapitre.num);
       if (finaleRatee) { ep.titre = j.titre + ', encore'; ep.presage = "« L'Hydre a replongé, mais le Sceau de Maïa tremble toujours. Le Chant ne s'achèvera pas sans toi. »"; }
       return ep;
     }
@@ -57,6 +58,7 @@
       // Les ennemis du Chant II sont plus forts de nature : les jours sans Gardien ne sont durcis que légèrement
       if (!ep.rencontres.some(r => r.ennemis.some(id => D.ENNEMIS[id].gardien)))
         ep.rencontres = ep.rencontres.map(r => Object.assign({}, r, { modif: Object.assign({ pvMax: 1, attaque: 1 }, r.modif || {}, { pvMax: (r.modif && r.modif.pvMax || 1) * DURCI2.pvMax, attaque: (r.modif && r.modif.attaque || 1) * DURCI2.attaque }) }));
+      varier(ep, jour, 'II', ep.chapitre && ep.chapitre.num);
       if (ratee) { ep.titre = j.titre + ', encore'; ep.presage = "« Campé a resserré ses chaînes, mais le deuxième Sceau tremble toujours. Le Chant ne s'achèvera pas sans toi. »";
         // chaque nouvelle tentative compense la montée des ennemis avec les jours
         const k2 = Math.max(0.8, 1 - 0.03 * (jc - C2.DERNIER_JOUR));
@@ -66,12 +68,39 @@
     return generee(jour, date, campe);
   }
 
+  // ---------- Variété : de temps en temps, une bête de la région prend la place d'un ennemi habituel ----------
+  // Même tirage pour tous les tisserands au même jour (seulement le numéro du jour), jamais sur les Gardiens ni les Effilés.
+  const VARIANTES = {
+    I: { I: ['biche', 'stymphalide'], II: ['stymphalide', 'gegenes', 'biche'], III: ['lampade', 'gegenes', 'stymphalide'], IV: ['lampade', 'biche', 'gegenes', 'stymphalide'] },
+    II: { V: ['gegenes', 'lampade', 'stymphalide'], VI: ['lampade', 'stymphalide'], VII: ['gegenes', 'lampade'], VIII: ['lampade', 'gegenes'] }
+  };
+  const REMPLACABLES = ['satyre', 'harpie', 'sirene', 'dryade', 'salamandre', 'chien_cendre', 'automate'];
+  function varier(ep, jour, chant, chap) {
+    let pool = (VARIANTES[chant] || {})[chap]; if (!pool || jour <= 3 || ep.final) return;
+    // un jour de chasse aux créatures : seulement des bêtes qu'on peut lier
+    if (ep.lienBonus || /\blier\b|à lier/.test(ep.nouveau || '')) pool = pool.filter(id => D.CREATURES.some(c => c.id === id));
+    const h = M.creerHasard(M.graineDuJour('variante|' + chant + '|' + jour)), vus = [];
+    ep.rencontres = ep.rencontres.map((r, k) => {
+      if (vus.length >= 2 || r.ennemis.some(id => D.ENNEMIS[id].gardien) || h() > (chant === 'I' ? 0.45 : 0.3)) return r;
+      const places = r.ennemis.map((id, i) => i).filter(i => REMPLACABLES.includes(r.ennemis[i]));
+      const choix = pool.filter(id => !r.ennemis.includes(id));
+      if (!places.length || !choix.length) return r;
+      const i = places[Math.floor(h() * places.length)], nouveau = choix[Math.floor(h() * choix.length)];
+      vus.push(nouveau);
+      return Object.assign({}, r, { ennemis: r.ennemis.map((id, n) => (n === i ? nouveau : id)) });
+    });
+    if (vus.length) {
+      const noms = [...new Set(vus)].map(id => D.ENNEMIS[id].emoji + ' ' + D.ENNEMIS[id].nom).join(', ');
+      ep.nouveau = (ep.nouveau ? ep.nouveau + ' ' : '') + 'En chemin, une rencontre inattendue : ' + noms + '.';
+    }
+  }
+
   const GARDIENS2 = ['campe', 'chimere_forges', 'arges', 'talos', 'chimere_forges', 'arges', 'talos'];
   const LIEUX2 = { chimere_forges: ['Le Col de cendre', 'Les Forges froides', 'La Route des charbonniers'], arges: ['La Forge de la lueur', "L'Atelier de l'éclair", 'Les Galeries de suie'],
     talos: ['Le Lac de lave', 'La Statue sans visage', 'Le Labyrinthe de bronze'], campe: ['Les Portes de bronze', 'Le Phlégéthon', 'Les Cellules vides'] };
   const PRESAGES2 = { chimere_forges: ["« La Chimère des Forges a retrouvé la route. Elle crache encore du bronze. »"], arges: ["« Une lueur blanche dans les galeries : Argès forge de nouveau, et il a oublié qui tu es. »"],
     talos: ["« Le géant de bronze s'est relevé du lac. L'Onde fend toujours son bronze. »"], campe: ["« Les chaînes du Tartare s'agitent. Campé veut éprouver le Sceau, encore une fois. »"] };
-  const PAIRES2 = [['salamandre', 'chien_cendre'], ['kere', 'automate'], ['salamandre', 'kere'], ['chien_cendre', 'chien_cendre'], ['automate', 'salamandre']];
+  const PAIRES2 = [['salamandre', 'chien_cendre'], ['kere', 'automate'], ['salamandre', 'kere'], ['chien_cendre', 'chien_cendre'], ['automate', 'salamandre'], ['gegenes', 'lampade'], ['stymphalide', 'kere'], ['biche', 'automate']];
   function generee(jour, date, chant2) {
     if (chant2) return generee2(jour, date);
     const hasard = M.creerHasard(M.graineDuJour(date + '|epreuve|' + jour));

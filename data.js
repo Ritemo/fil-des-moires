@@ -288,6 +288,48 @@
         { id: 'griffes_c', nom: 'Griffes de dragonne', type: 'attaque', cible: 'ennemi', puissance: 44, poids: 'lourd', affinite: 'airain' },
         { id: 'queue_c', nom: 'Queue de scorpion', type: 'attaque', cible: 'ennemi', zone: true, puissance: 36, poids: 'lourd', affinite: 'ombre', chaque: 3 }
       ]
+    },
+    // ---------- Variété du Chant I : bêtes et esprits qu'on croise de temps en temps ----------
+    stymphalide: {
+      id: 'stymphalide', nom: 'Oiseau du Stymphale', emoji: '🐦', affinite: 'airain', pvMax: 100, attaque: 27, defense: 15, vitesse: 128,
+      comportement: 'agressif',
+      desc: "Un oiseau du lac Stymphale, aux plumes de bronze tranchantes. Héraclès les avait chassés ; l'Effilochage les a ramenés.",
+      special: "Rapide, il vise le plus faible. Tous les 3 tours, Pluie de plumes sur toute l'équipe. Neutre : aucune affinité ne le craint ni ne le blesse plus.",
+      competences: [
+        { id: 'bec', nom: 'Bec de bronze', type: 'attaque', cible: 'ennemi', puissance: 30, poids: 'leger', affinite: 'airain' },
+        { id: 'plumes', nom: 'Pluie de plumes', type: 'attaque', cible: 'ennemi', zone: true, puissance: 17, poids: 'normal', affinite: 'airain', chaque: 3 }
+      ]
+    },
+    biche: {
+      id: 'biche', nom: 'Biche de Cérynie', emoji: '🦌', affinite: 'lumiere', pvMax: 120, attaque: 23, defense: 13, vitesse: 132,
+      comportement: 'aleatoire',
+      desc: "La biche aux cornes d'or d'Artémis. Elle court plus vite qu'une flèche et protège les bêtes qui l'entourent.",
+      special: "Tous les 3 tours, Bénédiction d'Artémis : soigne tous ses alliés. Abats-la en premier. L'Ombre la blesse.",
+      competences: [
+        { id: 'sabot', nom: 'Coup de sabot', type: 'attaque', cible: 'ennemi', puissance: 28, poids: 'leger', affinite: 'airain' },
+        { id: 'eclatdor', nom: "Éclat d'or", type: 'attaque', cible: 'ennemi', puissance: 32, poids: 'normal', affinite: 'lumiere' },
+        { id: 'benediction', nom: "Bénédiction d'Artémis", type: 'soin', cible: 'allie', zone: true, puissance: 24, poids: 'normal', affinite: 'lumiere', chaque: 3 }
+      ]
+    },
+    lampade: {
+      id: 'lampade', nom: 'Lampade', emoji: '🕯️', affinite: 'flamme', pvMax: 110, attaque: 28, defense: 12, vitesse: 115,
+      comportement: 'aleatoire', mortel: true,
+      desc: "Une nymphe des Enfers qui porte la torche d'Hécate. Elle s'est égarée à la surface, et sa flamme brûle tout ce qu'elle éclaire.",
+      special: "Sa Torche d'Hécate brûle 2 tours. Ce n'est pas une bête : on ne lie pas une servante d'Hécate. L'Onde l'éteint.",
+      competences: [
+        { id: 'torche_h', nom: "Torche d'Hécate", type: 'attaque', cible: 'ennemi', puissance: 28, brulure: { tours: 2, degats: 6 }, poids: 'normal', affinite: 'flamme' },
+        { id: 'cendres', nom: 'Poignée de cendres', type: 'attaque', cible: 'ennemi', puissance: 24, etourdit: 0.2, poids: 'leger', affinite: 'ombre' }
+      ]
+    },
+    gegenes: {
+      id: 'gegenes', nom: 'Gégénès aux six bras', emoji: '🧌', affinite: 'roc', pvMax: 175, attaque: 28, defense: 20, vitesse: 78,
+      comportement: 'aleatoire',
+      desc: "Un géant né de la terre, avec six bras. Les Argonautes en avaient combattu une tribu entière sur une île.",
+      special: "Lent mais très solide. Six bras : il frappe trois fois d'un coup. Le Vent l'ébranle, la Foudre glisse sur lui.",
+      competences: [
+        { id: 'sixbras', nom: 'Six bras', type: 'attaque', cible: 'ennemi', puissance: 14, coups: 3, poids: 'lourd', affinite: 'roc' },
+        { id: 'rocher', nom: 'Rocher', type: 'attaque', cible: 'ennemi', puissance: 38, poids: 'lourd', affinite: 'roc' }
+      ]
     }
   };
 
@@ -357,6 +399,24 @@
         { id: 'poing_l', art: '🤖', nom: 'Poing de bronze', type: 'attaque', cible: 'ennemi', puissance: 42, cout: 0, poids: 'normal', affinite: 'airain', desc: 'Un coup lourd de bronze.' },
         { id: 'vapeur_l', art: '♨️', nom: 'Jet de vapeur', type: 'attaque', cible: 'ennemi', puissance: 44, cout: 1, poids: 'normal', affinite: 'onde', desc: 'Onde, forte contre la Flamme (et les Forges).' },
         { id: 'bouclier_l', art: '🛡️', nom: 'Engrenage', type: 'bouclier', cible: 'aucune', zone: true, cout: 2, poids: 'normal', affinite: 'airain', desc: 'Toute l\'équipe prend moitié moins de dégâts au prochain coup reçu.' }
+      ] },
+    { id: 'stymphalide', nom: 'Oiseau du Stymphale', emoji: '🐦', role: 'Créature liée', titre: 'la plume de bronze', affinite: 'airain',
+      pvMax: 100, attaque: 31, defense: 15, vitesse: 130, energieDepart: 2,
+      bio: "Ton fil s'est pris dans ses plumes de bronze. Il se pose sur ton épaule et coupe parfois tes cheveux sans le vouloir.",
+      apport: 'Le chasseur neutre : rapide, il frappe là où il faut sans craindre aucune affinité.',
+      competences: [
+        { id: 'bec_l', art: '🐦', nom: 'Bec de bronze', type: 'attaque', cible: 'ennemi', puissance: 38, cout: 0, poids: 'leger', affinite: 'airain', desc: 'Léger. Il rejoue vite.' },
+        { id: 'pique_l', art: '🪶', nom: 'Piqué', type: 'attaque', cible: 'ennemi', puissance: 54, cout: 2, poids: 'normal', affinite: 'airain', desc: 'Un piqué depuis le ciel.' },
+        { id: 'plumes_l', art: '✨', nom: 'Pluie de plumes', type: 'attaque', cible: 'ennemi', zone: true, puissance: 24, cout: 3, poids: 'normal', affinite: 'airain', desc: 'Touche tous les ennemis.' }
+      ] },
+    { id: 'biche', nom: 'Biche de Cérynie', emoji: '🦌', role: 'Créature liée', titre: "l'amie d'Artémis", affinite: 'lumiere',
+      pvMax: 120, attaque: 24, defense: 14, vitesse: 134, energieDepart: 2,
+      bio: "Artémis l'aurait laissée partir avec toi, dit Phaéna. Elle ne court plus pour fuir, seulement pour arriver la première.",
+      apport: 'La soigneuse rapide : elle soigne toute l\'équipe et sa Lumière blesse l\'Ombre.',
+      competences: [
+        { id: 'sabot_l', art: '🦌', nom: 'Coup de sabot', type: 'attaque', cible: 'ennemi', puissance: 34, cout: 0, poids: 'leger', affinite: 'airain', desc: 'Léger. Elle rejoue vite.' },
+        { id: 'eclatdor_l', art: '🌟', nom: "Éclat d'or", type: 'attaque', cible: 'ennemi', puissance: 44, cout: 1, poids: 'normal', affinite: 'lumiere', desc: "Lumière, forte contre l'Ombre." },
+        { id: 'benediction_l', art: '🌙', nom: "Bénédiction d'Artémis", type: 'soin', cible: 'allie', zone: true, puissance: 26, cout: 3, poids: 'normal', affinite: 'lumiere', desc: 'Soigne toute l\'équipe (environ 26 PV chacun).' }
       ] }
   ];
 
@@ -408,7 +468,8 @@
     frappe: 'commune', torche: 'commune', pommeau: 'commune', charge: 'rare', ralliement: 'rare', ares: 'epique', prouesse: 'legendaire',
     rayon: 'commune', ronces: 'rare', soin: 'rare', aube: 'rare', presage: 'epique', oeil: 'epique',
     serres: 'commune', cri: 'commune', eclair: 'rare', rafale: 'rare', pique: 'epique',
-    langue_l: 'commune', queue_l: 'commune', gerbe_l: 'epique', morsure_l: 'rare', croc_l: 'commune', meute_l: 'epique', poing_l: 'commune', vapeur_l: 'rare', bouclier_l: 'rare', marteau: 'epique'
+    langue_l: 'commune', queue_l: 'commune', gerbe_l: 'epique', morsure_l: 'rare', croc_l: 'commune', meute_l: 'epique', poing_l: 'commune', vapeur_l: 'rare', bouclier_l: 'rare', marteau: 'epique',
+    bec_l: 'commune', pique_l: 'rare', plumes_l: 'epique', sabot_l: 'commune', eclatdor_l: 'rare', benediction_l: 'epique'
   };
   // Les Voies de l'Errant : un passif et deux cartes exclusives
   const VOIES = {

@@ -148,6 +148,10 @@ ntfy refuse souvent les messages venant de Google (erreur 429 : les serveurs de 
 
 Vérification : `<adresse du script>/exec?version=1` affiche le journal des derniers envois (200 = envoyé directement, « confié au robot » puis « robot réveillé -> 204 » = passé par GitHub). Quand le jeton expire, le journal affiche « robot réveillé -> 401 » : en générer un nouveau.
 
+## Variété des ennemis
+
+Quatre bêtes et esprits supplémentaires peuvent surgir dans les épreuves : l'Oiseau du Stymphale (Airain) et la Biche de Cérynie (Lumière, elle soigne ses alliés), que l'on peut lier, la Lampade (Flamme, nymphe d'Hécate) et le Gégénès aux six bras (Roc, lent et solide). Chaque jour sans Gardien, une ou deux rencontres peuvent remplacer un ennemi habituel par l'une de ces bêtes, selon la région du chapitre ; le tirage dépend seulement du numéro du jour, donc tous les tisserands affrontent les mêmes. Un jour de chasse aux créatures, seules des bêtes qu'on peut lier apparaissent. Le message d'avant l'épreuve annonce la « rencontre inattendue ».
+
 ## Jouer à deux
 
 - **Semaine dernière** : les paliers du Titan et le défi commun de la semaine passée restent réclamables toute la semaine suivante (encadré en haut de l'Agora).
