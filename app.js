@@ -1193,7 +1193,7 @@
     };
     return true;
   }
-  $('versionJeu').innerHTML = 'Version 1.35.0 · illustrations Fluent Emoji (MIT)<br>Décors : peintures du domaine public (Chichkine, Friedrich, Böcklin, von Klenze), Wikimedia Commons';
+  $('versionJeu').innerHTML = 'Version 1.35.1 · illustrations Fluent Emoji (MIT)<br>Décors : peintures du domaine public (Chichkine, Friedrich, Böcklin, von Klenze), Wikimedia Commons';
   $('reglagesOk').onclick = () => { if (partie && ecranAvantReglages) ecran(ecranAvantReglages); else accueil(); };
   $('reglageClotho').onchange = e => { profil.clotho = e.target.value; sauver(); };
 
@@ -1663,7 +1663,7 @@
     opts = opts || {};
     const r = rareteDe(o), qui = BU().porteur(profil, o.uid), eff = BU().texteEffet(o);
     return `<div class="objetB${opts.clic === false ? '' : ' clic'}" data-objet="${o.uid}" style="--r:${r.couleur}"><span class="e">${o.emoji}</span>
-      <span class="t"><b>${o.nom}</b>${o.neuf ? ' <span class="neufB">nouveau</span>' : ''}<br><span class="rar">${r.nom} · ${BU().TYPES[o.type].nom}${o.heros ? ' · ' + porteurNom(o.heros) + ' seulement' : ''}</span><br>
+      <span class="t"><b>${o.nom}</b>${o.neuf ? ' <span class="neufB">nouveau</span>' : ''}<br><span class="rar">${r.nom} · ${BU().TYPES[o.type].nom}${o.heros ? ' · ' + porteurNom(o.heros) + ' seulement' : ''}${BU().texteTirage(o) ? ' · ' + BU().texteTirage(o) : ''}</span><br>
       <span class="small">${BU().texteStats(o)}${eff ? '<br>✨ ' + eff : ''}</span>${qui && opts.porteur !== false ? `<br><span class="small">✓ Porté par ${porteurEmoji(qui)} ${porteurNom(qui)}</span>` : ''}</span></div>`;
   }
   // Les personnages qui peuvent porter : l'Errant, Phaéna, Kelos et les créatures liées

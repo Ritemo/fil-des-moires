@@ -29,9 +29,10 @@
   const ECHELLE = [[1, 0], [1.4, 0], [1.5, 0.8], [1.8, 1]];
   const TYPES = {
     arme: { nom: 'Arme', emoji: '🗡️', principales: ['attaque', 'critique'], secondaires: ['attaque', 'critique', 'vitesse'],
-      bases: [['Glaive', '🗡️'], ['Lance', '🔱'], ['Arc', '🏹'], ['Hache', '🪓'], ['Dague', '🔪'], ['Fronde', '🪨']] },
+      // chaque base a sa statistique principale : une hache frappe fort, une dague cherche la faille
+      bases: [['Glaive', '🗡️', 'attaque'], ['Lance', '🔱', 'attaque'], ['Hache', '🪓', 'attaque'], ['Arc', '🏹', 'critique'], ['Dague', '🔪', 'critique'], ['Fronde', '🪨', 'critique']] },
     parure: { nom: 'Parure', emoji: '📿', principales: ['pv', 'vitesse', 'soin'], secondaires: ['pv', 'vitesse', 'soin', 'critique'],
-      bases: [['Bracelet', '📿'], ['Cape', '🧣'], ['Anneau', '💍'], ['Fibule', '🪡'], ['Couronne', '👑'], ['Ceinture', '🎗️']] }
+      bases: [['Bracelet', '📿', 'pv'], ['Fibule', '🪡', 'pv'], ['Ceinture', '🎗️', 'pv'], ['Cape', '🧣', 'vitesse'], ['Sandales', '🩴', 'vitesse'], ['Anneau', '💍', 'soin'], ['Couronne', '👑', 'soin']] }
   };
   const SUFFIXES = { attaque: 'de force', pv: 'de vigueur', vitesse: 'du vent', critique: 'de la Pythie', soin: 'de Péon' };
   const MATIERES = ['de bronze', "d'airain", "d'argent", 'de corne', "d'olivier"];
@@ -89,16 +90,18 @@
       }
     }
     const type = h() < 0.5 ? 'arme' : 'parure', T = TYPES[type];
-    const p = choisir(h, T.principales), ech = ECHELLE[rarete], stats = {};
-    stats[p] = arrondir(p, STATS[p].base * ech[0]);
-    if (ech[1]) { const s2 = choisir(h, T.secondaires.filter(x => x !== p)); stats[s2] = arrondir(s2, STATS[s2].base * ech[1]); }
-    const base = choisir(h, T.bases);
+    const base = choisir(h, T.bases), p = base[2], ech = ECHELLE[rarete], stats = {};
+    // Chaque valeur est tirée entre 75 % et 125 % de la valeur de sa rareté : deux objets de même rareté ne se valent pas,
+    // mais un bon tirage d'une rareté reste proche d'un tirage moyen de la rareté au-dessus (pas d'objet écrasant)
+    const tirages = [0.75 + 0.5 * h()];
+    stats[p] = arrondir(p, Math.max(STATS[p].base * ech[0] * tirages[0], STATS[p].unite === '%' ? 0.01 : 1));
+    if (ech[1]) { const s2 = choisir(h, T.secondaires.filter(x => x !== p)); tirages.push(0.75 + 0.5 * h()); stats[s2] = arrondir(s2, Math.max(STATS[s2].base * ech[1] * tirages[1], STATS[s2].unite === '%' ? 0.01 : 1)); }
     const nom = rarete === 3 ? base[0] + ' ' + choisir(h, DIEUX) : rarete >= 1 ? base[0] + ' ' + choisir(h, MATIERES) + ' ' + SUFFIXES[p] : base[0] + ' ' + SUFFIXES[p];
-    const o = { uid: 'o' + (++b.compteur), type, rarete, nom, emoji: base[1], stats };
+    const o = { uid: 'o' + (++b.compteur), type, rarete, nom, emoji: base[1], stats, tirage: Math.round(100 * (tirages.reduce((x, y) => x + y, 0) / tirages.length - 0.75) / 0.5) };
     if (rarete === 3) o.effet = choisir(h, Object.keys(EFFETS));
     return o;
   }
-  const arrondir = (k, v) => STATS[k].unite === '%' ? Math.round(v * 100) / 100 : Math.round(v);
+  const arrondir = (k, v) => STATS[k].unite === '%' ? Math.round(v * 200) / 200 : Math.round(v); // au demi-point près
 
   // Tirage de la rareté. bonus : décale les chances vers le haut (étoiles, Chant II) ; min : rareté plancher
   function tirerRarete(h, bonus, min) {
@@ -200,8 +203,10 @@
   // ---------- Affichage ----------
   function texteStats(o) {
     return Object.keys(o.stats || {}).map(k => { const S = STATS[k], v = o.stats[k];
-      return '+' + (S.unite === '%' ? Math.round(v * 100) + ' %' : v) + ' ' + S.nom; }).join(', ');
+      return '+' + (S.unite === '%' ? String(Math.round(v * 1000) / 10).replace('.', ',') + ' %' : v) + ' ' + S.nom; }).join(', ');
   }
+  // Qualité du tirage (0 à 100) en mots, pour savoir quoi garder et quoi vendre
+  function texteTirage(o) { const t = o.tirage; if (t == null || o.leg) return ''; return t >= 80 ? 'excellent tirage' : t >= 55 ? 'bon tirage' : t >= 25 ? 'tirage moyen' : 'tirage faible'; }
   function texteEffet(o) { return o.leg ? legendaire(o.leg).effet : o.effet ? EFFETS[o.effet].nom : ''; }
   // Valeur approximative (pour trier et comparer) : 1 point ≈ 1 % d'attaque
   function puissance(o) {
@@ -211,7 +216,7 @@
   const Butin = {
     RARETES, STATS, TYPES, EFFETS, LEGENDAIRES, SAC_MAX, GARANTIE_EPIQUE, GARANTIE_LEGENDAIRE,
     etat, ouvrirCoffre, tirerRarete, creerObjet, hasardDe, porter, retirer, porteur, objetPorte, peutPorter, vendre, vendreJusqua,
-    appliquer, appliquerObjet, texteStats, texteEffet, puissance, legendaire
+    appliquer, appliquerObjet, texteStats, texteEffet, texteTirage, puissance, legendaire
   };
   if (node) module.exports = Butin; else racine.Butin = Butin;
 })(typeof window !== 'undefined' ? window : this);
