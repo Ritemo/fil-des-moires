@@ -289,6 +289,106 @@
         { id: 'queue_c', nom: 'Queue de scorpion', type: 'attaque', cible: 'ennemi', zone: true, puissance: 36, poids: 'lourd', affinite: 'ombre', chaque: 3 }
       ]
     },
+    // ---------- Chant III : les Îles du Couchant ----------
+    nereide: {
+      id: 'nereide', nom: 'Néréide troublée', emoji: '🧜‍♀️', affinite: 'onde', pvMax: 130, attaque: 28, defense: 13, vitesse: 120,
+      comportement: 'aleatoire',
+      desc: "Une des cinquante filles de Nérée. Son fil s'est emmêlé dans les filets d'Atropos : elle ne reconnaît plus les marins qu'elle protégeait.",
+      special: "Tous les 3 tours, Chant des profondeurs : elle soigne tous ses alliés. Abats-la en premier. La Sylve la blesse.",
+      competences: [
+        { id: 'griffe_n', nom: "Griffe d'écume", type: 'attaque', cible: 'ennemi', puissance: 28, poids: 'leger', affinite: 'airain' },
+        { id: 'vague_n', nom: 'Vague', type: 'attaque', cible: 'ennemi', puissance: 32, poids: 'normal', affinite: 'onde' },
+        { id: 'chant_n', nom: 'Chant des profondeurs', type: 'soin', cible: 'allie', zone: true, puissance: 22, poids: 'normal', affinite: 'onde', chaque: 3 }
+      ]
+    },
+    crabe: {
+      id: 'crabe', nom: 'Crabe de Carcinos', emoji: '🦀', affinite: 'roc', pvMax: 175, attaque: 27, defense: 24, vitesse: 86,
+      comportement: 'aleatoire',
+      desc: "Un descendant du crabe qu'Héra envoya mordre Héraclès. Sa carapace a la couleur des récifs, et il ne lâche jamais ce qu'il pince.",
+      special: "Lent et très solide. Sa Double pince frappe deux fois. Tous les 3 tours, Carapace : il se protège (moitié moins de dégâts au prochain coup) et frappe. Le Vent le renverse.",
+      competences: [
+        { id: 'pince_c', nom: 'Pince', type: 'attaque', cible: 'ennemi', puissance: 34, poids: 'normal', affinite: 'roc' },
+        { id: 'double_c', nom: 'Double pince', type: 'attaque', cible: 'ennemi', puissance: 18, coups: 2, poids: 'normal', affinite: 'airain' },
+        { id: 'carapace_c', nom: 'Carapace', type: 'attaque', cible: 'ennemi', puissance: 30, bouclierSoi: true, poids: 'lourd', affinite: 'roc', chaque: 3 }
+      ]
+    },
+    pourceau: {
+      id: 'pourceau', nom: 'Marin changé en pourceau', emoji: '🐖', affinite: 'sylve', pvMax: 135, attaque: 28, defense: 12, vitesse: 100,
+      comportement: 'aleatoire', mortel: true,
+      desc: "Un marin qui a bu le vin de Circé. Il grogne, il fouit, mais ses yeux sont encore ceux d'un homme qui voudrait rentrer chez lui.",
+      special: "Un homme sous un sort : on ne le lie pas. Sa Charge le fait reculer d'un cran dans la file. La Flamme le blesse (et le sort se brise s'il tombe).",
+      competences: [
+        { id: 'groin', nom: 'Coup de groin', type: 'attaque', cible: 'ennemi', puissance: 28, poids: 'leger', affinite: 'airain' },
+        { id: 'charge_p', nom: 'Charge', type: 'attaque', cible: 'ennemi', puissance: 32, recul: 20, poids: 'normal', affinite: 'sylve' }
+      ]
+    },
+    pirate: {
+      id: 'pirate', nom: 'Pirate tyrrhénien', emoji: '🏴‍☠️', affinite: 'airain', pvMax: 140, attaque: 30, defense: 15, vitesse: 112,
+      comportement: 'agressif', mortel: true,
+      desc: "Les pirates qui enlevèrent Dionysos ont fini changés en dauphins. Ceux-là ont choisi un autre maître : les Effilés leur paient chaque fil coupé.",
+      special: "Il vise le plus faible. Son Grappin repousse sa cible dans la file. Tous les 3 tours, Bordée sur toute l'équipe. On ne lie pas un homme.",
+      competences: [
+        { id: 'sabre', nom: 'Sabre', type: 'attaque', cible: 'ennemi', puissance: 34, poids: 'normal', affinite: 'airain' },
+        { id: 'grappin', nom: 'Grappin', type: 'attaque', cible: 'ennemi', puissance: 26, recul: 30, poids: 'normal', affinite: 'airain' },
+        { id: 'bordee', nom: 'Bordée', type: 'attaque', cible: 'ennemi', zone: true, puissance: 18, poids: 'normal', affinite: 'flamme', chaque: 3 }
+      ]
+    },
+    triton: {
+      id: 'triton', nom: 'Triton de la tempête', emoji: '🧜‍♂️', affinite: 'vent', pvMax: 3000, attaque: 56, defense: 22, vitesse: 112,
+      comportement: 'aleatoire', gardien: true,
+      desc: "Le fils de Poséidon souffle dans sa conque pour calmer ou lever la mer. Quelqu'un lui a volé sa conque d'or ; il souffle maintenant dans une conque noire, et la mer ne se calme plus.",
+      special: "Vent : la Foudre le blesse, le Roc lui résiste. Tous les 3 tours, Conque des tempêtes sur toute l'équipe : elle repousse tout le monde dans la file.",
+      competences: [
+        { id: 'trident_t', nom: 'Trident', type: 'attaque', cible: 'ennemi', puissance: 44, poids: 'lourd', affinite: 'airain' },
+        { id: 'fond_t', nom: 'Vague de fond', type: 'attaque', cible: 'ennemi', puissance: 40, poids: 'normal', affinite: 'onde' },
+        { id: 'conque', nom: 'Conque des tempêtes', type: 'attaque', cible: 'ennemi', zone: true, puissance: 30, recul: 25, poids: 'lourd', affinite: 'vent', chaque: 3 }
+      ]
+    },
+    circe: {
+      id: 'circe', nom: "Circé, l'enchanteresse", emoji: '🧙‍♀️', affinite: 'lumiere', pvMax: 1500, attaque: 50, defense: 22, vitesse: 116,
+      comportement: 'agressif', gardien: true, mortel: true,
+      desc: "La fille d'Hélios vit seule sur l'île d'Aiaié avec ses lions et ses pourceaux. Elle ne sert personne. Elle aime seulement qu'on lui obéisse.",
+      special: "Tous les 3 tours, Métamorphose : sa cible perd son prochain tour. Tous les 4 tours, Philtre : elle soigne ses alliés. L'Ombre la blesse.",
+      competences: [
+        { id: 'rayon_c', nom: "Rayon d'Hélios", type: 'attaque', cible: 'ennemi', puissance: 40, poids: 'normal', affinite: 'lumiere' },
+        { id: 'baguette', nom: 'Baguette', type: 'attaque', cible: 'ennemi', puissance: 34, poids: 'leger', affinite: 'airain' },
+        { id: 'metamorphose', nom: 'Métamorphose', type: 'attaque', cible: 'ennemi', puissance: 26, etourdit: 1, poids: 'normal', affinite: 'ombre', chaque: 3 },
+        { id: 'philtre', nom: 'Philtre', type: 'soin', cible: 'allie', zone: true, puissance: 34, poids: 'normal', affinite: 'lumiere', chaque: 4 }
+      ]
+    },
+    scylla: {
+      id: 'scylla', nom: 'Scylla aux six têtes', emoji: '🐙', affinite: 'ombre', pvMax: 1900, attaque: 53, defense: 22, vitesse: 120,
+      comportement: 'agressif', gardien: true,
+      desc: "Une nymphe que la jalousie de Circé a changée en monstre. Six têtes de chienne sortent de sa grotte, et chacune prend un marin à chaque navire qui passe.",
+      special: "Ses Six gueules frappent trois fois le plus faible. Tous les 3 tours, Ruée des têtes sur toute l'équipe. La Lumière la blesse.",
+      competences: [
+        { id: 'gueules', nom: 'Six gueules', type: 'attaque', cible: 'ennemi', puissance: 17, coups: 3, poids: 'normal', affinite: 'ombre' },
+        { id: 'crocs_s', nom: 'Crocs de chienne', type: 'attaque', cible: 'ennemi', puissance: 42, poids: 'lourd', affinite: 'airain' },
+        { id: 'ruee', nom: 'Ruée des têtes', type: 'attaque', cible: 'ennemi', zone: true, puissance: 32, poids: 'lourd', affinite: 'ombre', chaque: 3 }
+      ]
+    },
+    charybde: {
+      id: 'charybde', nom: 'Charybde', emoji: '🌀', affinite: 'onde', pvMax: 2900, attaque: 60, defense: 26, vitesse: 80,
+      comportement: 'aleatoire', gardien: true,
+      desc: "Trois fois par jour, elle avale la mer et la recrache. Les navires qui passent trop près ne laissent même pas d'épave.",
+      special: "Lente mais terrible. Tous les 3 tours, Tourbillon sur toute l'équipe : il repousse tout le monde dans la file. À marée haute, son Onde frappe encore plus fort. La Sylve la blesse.",
+      competences: [
+        { id: 'engloutir', nom: 'Engloutir', type: 'attaque', cible: 'ennemi', puissance: 46, poids: 'lourd', affinite: 'onde' },
+        { id: 'ressac', nom: 'Ressac', type: 'attaque', cible: 'ennemi', puissance: 36, poids: 'normal', affinite: 'airain' },
+        { id: 'tourbillon', nom: 'Tourbillon', type: 'attaque', cible: 'ennemi', zone: true, puissance: 32, recul: 30, poids: 'lourd', affinite: 'onde', chaque: 3 }
+      ]
+    },
+    ketos: {
+      id: 'ketos', nom: 'Kétos, le monstre des abysses', emoji: '🐳', affinite: 'onde', pvMax: 3400, attaque: 64, defense: 26, vitesse: 95,
+      mecanique: 'ketos', comportement: 'aleatoire', gardien: true,
+      desc: "Le monstre que Poséidon envoya contre Andromède. Persée l'avait cru mort. Il dormait sous le troisième Sceau, et le Sceau s'est fendu.",
+      special: "Il suit la marée. Marée haute : il plonge et encaisse 40 % de moins. Marée basse : il s'échoue et encaisse 30 % de plus. Garde tes gros coups pour la marée basse. Tous les 3 tours, Raz-de-marée sur toute l'équipe. La Sylve le blesse.",
+      competences: [
+        { id: 'machoires', nom: 'Mâchoires', type: 'attaque', cible: 'ennemi', puissance: 46, poids: 'lourd', affinite: 'airain' },
+        { id: 'queue_k', nom: 'Coup de queue', type: 'attaque', cible: 'ennemi', puissance: 40, poids: 'normal', affinite: 'onde' },
+        { id: 'raz', nom: 'Raz-de-marée', type: 'attaque', cible: 'ennemi', zone: true, puissance: 36, poids: 'lourd', affinite: 'onde', chaque: 3 }
+      ]
+    },
     // ---------- Variété du Chant I : bêtes et esprits qu'on croise de temps en temps ----------
     stymphalide: {
       id: 'stymphalide', nom: 'Oiseau du Stymphale', emoji: '🐦', affinite: 'airain', pvMax: 100, attaque: 27, defense: 15, vitesse: 128,
@@ -417,6 +517,24 @@
         { id: 'sabot_l', art: '🦌', nom: 'Coup de sabot', type: 'attaque', cible: 'ennemi', puissance: 34, cout: 0, poids: 'leger', affinite: 'airain', desc: 'Léger. Elle rejoue vite.' },
         { id: 'eclatdor_l', art: '🌟', nom: "Éclat d'or", type: 'attaque', cible: 'ennemi', puissance: 44, cout: 1, poids: 'normal', affinite: 'lumiere', desc: "Lumière, forte contre l'Ombre." },
         { id: 'benediction_l', art: '🌙', nom: "Bénédiction d'Artémis", type: 'soin', cible: 'allie', zone: true, puissance: 26, cout: 3, poids: 'normal', affinite: 'lumiere', desc: 'Soigne toute l\'équipe (environ 26 PV chacun).' }
+      ] },
+    { id: 'nereide', nom: 'Néréide', emoji: '🧜‍♀️', role: 'Créature liée', titre: 'la fille de Nérée', affinite: 'onde',
+      pvMax: 122, attaque: 30, defense: 12, vitesse: 124, energieDepart: 2,
+      bio: "Ton fil a démêlé le sien. Elle se souvient des marins qu'elle guidait, et elle a décidé que tu en étais un.",
+      apport: "La soigneuse des mers : Onde contre la Flamme, soins, et une grande marée qui frappe tous les ennemis.",
+      competences: [
+        { id: 'flot_l', art: '🌊', nom: 'Flot', type: 'attaque', cible: 'ennemi', puissance: 40, cout: 1, poids: 'normal', affinite: 'onde', desc: 'Onde, forte contre la Flamme.' },
+        { id: 'caresse_l', art: '🐚', nom: 'Caresse de la mer', type: 'soin', cible: 'allie', puissance: 46, cout: 2, poids: 'normal', affinite: 'onde', desc: 'Rend environ 46 PV à un allié.' },
+        { id: 'grandemaree_l', art: '🌀', nom: 'Grande marée', type: 'attaque', cible: 'ennemi', zone: true, puissance: 26, cout: 3, poids: 'normal', affinite: 'onde', etourdit: 0.15, desc: 'Onde. Touche tous les ennemis, 15 % d\'étourdir chacun.' }
+      ] },
+    { id: 'crabe', nom: 'Crabe de Carcinos', emoji: '🦀', role: 'Créature liée', titre: 'la pince des récifs', affinite: 'roc',
+      pvMax: 178, attaque: 27, defense: 24, vitesse: 88, energieDepart: 2,
+      bio: "Il marche de côté, toujours un peu en retard, mais il arrive toujours. Kelos a renoncé à lui voler sa place au soleil.",
+      apport: 'Le mur des récifs : très solide, il protège l\'équipe, et son Roc est fort contre la Foudre.',
+      competences: [
+        { id: 'pince_l', art: '🦀', nom: 'Pince', type: 'attaque', cible: 'ennemi', puissance: 40, cout: 0, poids: 'normal', affinite: 'roc', desc: 'Roc, fort contre la Foudre.' },
+        { id: 'tenaille_l', art: '✂️', nom: 'Tenaille', type: 'attaque', cible: 'ennemi', puissance: 24, coups: 2, cout: 1, poids: 'normal', affinite: 'airain', desc: 'Frappe deux fois.' },
+        { id: 'carapace_l', art: '🪸', nom: 'Carapace de corail', type: 'bouclier', cible: 'aucune', zone: true, cout: 2, poids: 'normal', affinite: 'roc', desc: 'Toute l\'équipe prend moitié moins de dégâts au prochain coup reçu.' }
       ] }
   ];
 
@@ -469,7 +587,8 @@
     rayon: 'commune', ronces: 'rare', soin: 'rare', aube: 'rare', presage: 'epique', oeil: 'epique',
     serres: 'commune', cri: 'commune', eclair: 'rare', rafale: 'rare', pique: 'epique',
     langue_l: 'commune', queue_l: 'commune', gerbe_l: 'epique', morsure_l: 'rare', croc_l: 'commune', meute_l: 'epique', poing_l: 'commune', vapeur_l: 'rare', bouclier_l: 'rare', marteau: 'epique',
-    bec_l: 'commune', pique_l: 'rare', plumes_l: 'epique', sabot_l: 'commune', eclatdor_l: 'rare', benediction_l: 'epique'
+    bec_l: 'commune', pique_l: 'rare', plumes_l: 'epique', sabot_l: 'commune', eclatdor_l: 'rare', benediction_l: 'epique',
+    flot_l: 'commune', caresse_l: 'rare', grandemaree_l: 'epique', pince_l: 'commune', tenaille_l: 'rare', carapace_l: 'epique'
   };
   // Les Voies de l'Errant : un passif et deux cartes exclusives
   const VOIES = {
@@ -508,6 +627,13 @@
       competences: [
         { id: 'lame_la', art: '✂️', nom: "Lame d'étoile", type: 'attaque', cible: 'ennemi', puissance: 24, coups: 2, cout: 0, poids: 'normal', affinite: 'ombre', desc: 'Ombre. Frappe deux fois.' },
         { id: 'coupe_la', art: '🌘', nom: 'Coupe des fils', type: 'attaque', cible: 'ennemi', zone: true, puissance: 30, cout: 2, poids: 'normal', affinite: 'ombre', etourdit: 0.25, desc: 'Ombre. Touche tous les ennemis, 25 % d\'étourdir.' },
+        garde
+      ] },
+    glaucos: { id: 'glaucos', nom: 'Glaucos', emoji: '👴', role: 'Pêcheur devenu dieu marin (invité)', affinite: 'onde', invite: true,
+      pvMax: 210, attaque: 32, defense: 18, vitesse: 108, energieDepart: 2,
+      competences: [
+        { id: 'harpon_g', art: '🎣', nom: 'Harpon', type: 'attaque', cible: 'ennemi', puissance: 44, cout: 0, poids: 'normal', affinite: 'onde', desc: 'Onde.' },
+        { id: 'herbe_g', art: '🌿', nom: "L'herbe d'Anthédon", type: 'soin', cible: 'allie', zone: true, puissance: 30, cout: 2, poids: 'normal', affinite: 'sylve', desc: 'Soigne toute l\'équipe.' },
         garde
       ] }
   };
@@ -611,10 +737,11 @@
     { cat: 'Combat', icone: '🎁', terme: 'Butin', texte: "Chaque personnage porte trois objets : un talisman (forgé), une arme et une parure (trouvées dans des coffres). Un coffre tombe à chaque épreuve gagnée, aux salles 5 et 10 du Labyrinthe, à 50 % et 100 % du Titan. Cinq raretés : commun, peu commun, rare (deux bonus), épique (deux bonus et un effet), légendaire (un objet unique par héros). Au moins un épique tous les 10 coffres. On équipe et on vend dans Cartes, onglet Équipement." },
     { cat: 'Créatures', icone: '🧵', terme: 'Lien', texte: "Plus une créature liée combat à tes côtés, plus votre lien grandit (niveaux 1 à 5, après 3, 7, 12 et 18 victoires) : +5 % de PV et d'attaque par niveau. Le niveau se voit dans l'Enclos." },
     { cat: 'Cartes', icone: '✦', terme: 'Évolution', texte: "Une carte au niveau 5 peut évoluer une fois, contre 300 drachmes : elle change de nom et d'illustration, et gagne un effet (critique, étourdissement, coût réduit, double coup...). Le détail est dans sa fiche." },
-    { cat: 'Récit', icone: '📜', terme: 'Chant', texte: "Une saison de 30 jours, dans une région, autour d'un Sceau. Le Chant I se passe dans les Vals d'Aelwen, le Chant II sous les Monts du Nord (la Forge sous la Montagne), chacun en quatre chapitres. La Chronique (📜, sur la Tapisserie) garde tout ce que tu y as vécu." },
-    { cat: 'Récit', icone: '🤝', terme: 'Invité', texte: "Au Chant II, un allié de passage peut rejoindre ton équipe pour quelques épreuves, selon tes choix. Tu le diriges comme tes héros." },
+    { cat: 'Récit', icone: '📜', terme: 'Chant', texte: "Une saison de 30 jours, dans une région, autour d'un Sceau. Le Chant I se passe dans les Vals d'Aelwen, le Chant II sous les Monts du Nord (la Forge sous la Montagne), le Chant III en mer (les Îles du Couchant), chacun en quatre chapitres. La Chronique (📜, sur la Tapisserie) garde tout ce que tu y as vécu." },
+    { cat: 'Combat', icone: '🌊', terme: 'Marée', texte: "Au Chant III, en mer : toutes les 8 actions, la mer monte ou descend. Marée haute, les coups d'Onde font 25 % de dégâts en plus, des deux côtés. Kétos, lui, plonge à marée haute (il encaisse moins) et s'échoue à marée basse (il encaisse plus)." },
+    { cat: 'Récit', icone: '🤝', terme: 'Invité', texte: "Aux Chants II et III, un allié de passage peut rejoindre ton équipe pour quelques épreuves, selon tes choix. Tu le diriges comme tes héros." },
     { cat: 'Récit', icone: '🔀', terme: 'Choix', texte: "Certains jours se terminent par un choix. Il est définitif : il change des répliques, des combats et parfois la fin du Chant." },
-    { cat: 'Récit', icone: '✨', terme: 'Sceau', texte: "Une des sept pierres d'étoile qui enchaînent Kronar, le Titan qui dévore. Elles se fissurent. Celui du Chant I, le Sceau de Maïa, dort sous l'étang noir." },
+    { cat: 'Récit', icone: '✨', terme: 'Sceau', texte: "Une des sept pierres d'étoile qui enchaînent Kronar, le Titan qui dévore. Elles se fissurent. Celui du Chant I, le Sceau de Maïa, dort sous l'étang noir ; celui du Chant II sous les Monts du Nord, gardé par Campé ; celui du Chant III sous le rocher d'Andromède, à l'Ouest." },
     { cat: 'Récit', icone: '🥷', terme: 'Effilés', texte: "Le culte d'Atropos. Ces mortels se coupent eux-mêmes leurs souvenirs et veulent briser les Sceaux. On ne lie pas un fil humain." },
     { cat: 'Combat', icone: '⏳', terme: 'File', texte: "La rangée en haut de l'écran : l'ordre des 8 prochains tours. Le plus grand jeton joue maintenant." },
     { cat: 'Combat', icone: '🔹', terme: 'Énergie', texte: "Les points bleus sous chaque héros. +1 au début de chaque tour (max 5). Les compétences fortes en coûtent (🔹🔹 = 2 points). Les compétences gratuites n'en coûtent pas." },

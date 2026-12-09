@@ -53,6 +53,15 @@
     titreII: () => `${etoiles(50)}<text class="apparait" x="180" y="130" text-anchor="middle" fill="#e0b04f" font-size="30" font-family="Georgia" font-variant="small-caps">Chant II</text>
       <text class="apparait" style="animation-delay:.8s" x="180" y="170" text-anchor="middle" fill="#f3e6cf" font-size="18" font-family="Georgia" font-style="italic">La Forge sous la Montagne</text>
       ${img('⛓️', 180, 225, 40, 'apparait tard')}`,
+    mer: () => `<defs><linearGradient id="cielMer" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2e1a3e"/><stop offset=".7" stop-color="#e0784a"/><stop offset="1" stop-color="#f6c070"/></linearGradient></defs>
+      <rect width="360" height="300" fill="url(#cielMer)"/><circle class="halo" cx="180" cy="196" r="70" fill="url(#haloCine)"/><circle cx="180" cy="200" r="26" fill="#ffd890"/>
+      <rect y="200" width="360" height="100" fill="#1e4a62"/>
+      ${Array.from({ length: 9 }, (_, i) => `<path class="apparait" style="animation-delay:${(i * 0.25).toFixed(2)}s" d="M${i * 44 - 10} ${214 + (i % 3) * 22} q 11 -6 22 0 t 22 0" stroke="#7ab8c8" stroke-width="2" fill="none"/>`).join('')}
+      <rect x="160" y="204" width="40" height="5" fill="#ffd890" opacity=".7"/><rect x="168" y="214" width="24" height="4" fill="#ffd890" opacity=".5"/>
+      ${img('⛵', 90, 205, 46, 'apparait tard')}${img('🐳', 290, 245, 40, 'apparait tard')}`,
+    titreIII: () => `${etoiles(50)}<text class="apparait" x="180" y="130" text-anchor="middle" fill="#e0b04f" font-size="30" font-family="Georgia" font-variant="small-caps">Chant III</text>
+      <text class="apparait" style="animation-delay:.8s" x="180" y="170" text-anchor="middle" fill="#f3e6cf" font-size="18" font-family="Georgia" font-style="italic">Les Îles du Couchant</text>
+      ${img('🌊', 180, 225, 40, 'apparait tard')}`,
     chant: () => `<foreignObject x="80" y="10" width="200" height="280"><canvas xmlns="http://www.w3.org/1999/xhtml" id="cineTapis" width="440" height="560" style="width:200px;height:auto"></canvas></foreignObject>`
   };
 
@@ -71,8 +80,9 @@
       scene.innerHTML = `<svg viewBox="0 0 360 300" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="haloCine"><stop offset="0" stop-color="#f6d27a" stop-opacity=".7"/><stop offset="1" stop-color="#f6d27a" stop-opacity="0"/></radialGradient></defs>${PLANS[p.plan]()}</svg>`;
       texte.classList.remove('vu'); void texte.offsetWidth; texte.textContent = p.texte; texte.classList.add('vu');
       document.getElementById('cinePoints').innerHTML = SEQ.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('');
-      if (p.plan === 'tapisFinie' && racine.Tapisserie && racine.__rangsChantI) { // la vraie tapisserie du joueur
-        const cv = document.getElementById('cineTapis'); racine.Tapisserie.dessiner(cv, racine.__rangsChantI, null, { chant: 'I' });
+      if (p.plan === 'tapisFinie' && racine.Tapisserie) { // la vraie tapisserie du joueur (Chant I, ou Chant II si la séquence le dit)
+        const ch = p.chant || 'I', rangs = ch === 'II' ? racine.__rangsChantII : racine.__rangsChantI;
+        if (rangs) racine.Tapisserie.dessiner(document.getElementById('cineTapis'), rangs, null, { chant: ch });
       }
       if (p.plan === 'chant' && racine.Tapisserie) { // une tapisserie complète et parfaite : le motif apparaît
         const cv = document.getElementById('cineTapis');

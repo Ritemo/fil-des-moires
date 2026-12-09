@@ -3,7 +3,9 @@
    Si l'Hydre éveillée n'est pas vaincue au jour 30, la finale revient chaque jour.
    Une fois le Sceau de Maïa tenu : le Chant II (chant2.js), compté à partir du lendemain de la victoire (histoire.debutChant2).
    Si Campé n'est pas vaincue au jour 60 du Chant, la finale revient chaque jour.
-   Ensuite, en attendant le Chant III : une épreuve générée à partir de la date. */
+   Une fois le Sceau des Monts tenu (Campé) : le Chant III (chant3.js), compté à partir du lendemain (histoire.debutChant3).
+   Si Kétos n'est pas vaincu au jour 90 du Chant, la finale revient chaque jour.
+   Ensuite, en attendant le Chant IV : une épreuve générée à partir de la date. */
 (function (racine) {
   'use strict';
   const node = typeof module !== 'undefined' && module.exports;
@@ -11,6 +13,7 @@
   const M = node ? require('./engine.js') : racine.Moteur;
   const C = node ? require('./chant1.js') : racine.Chant1;
   const C2 = node ? require('./chant2.js') : racine.Chant2;
+  const C3 = node ? require('./chant3.js') : racine.Chant3;
 
   // Gardien selon le jour de la semaine (0 = dimanche)
   const GARDIENS = ['hydre', 'hydre', 'cyclope', 'chimere', 'hydre', 'cyclope', 'chimere'];
@@ -30,6 +33,9 @@
 
   const DURCI = { pvMax: 1.35, attaque: 1.2 };
   const DURCI2 = { pvMax: 1.1, attaque: 1.05 };
+  const DURCI3 = { pvMax: 1.5, attaque: 1.25 }, GARDE3 = { pvMax: 1.25, attaque: 1.2 }; // le Chant III arrive avec une équipe plus forte (niveau, butin, invités)
+  // Applique un durcissement (ou un adoucissement) à toutes les rencontres
+  const durcir = (rencontres, k) => rencontres.map(r => Object.assign({}, r, { modif: Object.assign({ pvMax: 1, attaque: 1 }, r.modif || {}, { pvMax: (r.modif && r.modif.pvMax || 1) * k.pvMax, attaque: (r.modif && r.modif.attaque || 1) * k.attaque }) }));
   const EQUIPE_COMPLETE = { errant: 'tout', phaena: 'tout', griffon: 'tout' };
   function epreuve(jour, date, histoire) {
     histoire = histoire || {};
@@ -65,6 +71,26 @@
         ep.rencontres = ep.rencontres.map(r => Object.assign({}, r, { modif: Object.assign({}, r.modif || {}, { pvMax: (r.modif && r.modif.pvMax || 1) * k2, attaque: (r.modif && r.modif.attaque || 1) * k2 }) })); }
       return ep;
     }
+    // Chant III
+    const ketos = (histoire.sceaux || []).includes('ketos');
+    if (campe && C3) {
+      const debut3 = histoire.debutChant3 || (debut + C2.DERNIER_JOUR - C2.PREMIER_JOUR + 1);
+      const jc3 = jour - debut3 + C3.PREMIER_JOUR;
+      if (jc3 >= C3.PREMIER_JOUR && (jc3 <= C3.DERNIER_JOUR || !ketos)) {
+        const ratee = jc3 > C3.DERNIER_JOUR;
+        const k = ratee ? C3.DERNIER_JOUR : jc3;
+        const j = C3.jourDuChant(k, histoire);
+        const ep = Object.assign({ jour, jc: k, cle: 'j' + k, chant: 'III', chapitre: C3.chapitreDu(k), equipe: EQUIPE_COMPLETE, gloire: true }, j);
+        ep.rencontres = durcir(ep.rencontres, ep.rencontres.some(r => r.ennemis.some(id => D.ENNEMIS[id].gardien)) ? GARDE3 : DURCI3);
+        // un invité (Glaucos, Ismène) fait un quatrième combattant : les ennemis se renforcent d'autant
+        if (ep.invite) ep.rencontres = durcir(ep.rencontres, { pvMax: 1.25, attaque: 1.1 });
+        varier(ep, jour, 'III', ep.chapitre && ep.chapitre.num);
+        if (ratee) { ep.titre = j.titre + ', encore'; ep.presage = "« Kétos a replongé avec le troisième Sceau dans la gorge. La marée revient, et toi aussi. Le Chant ne s'achèvera pas sans toi. »";
+          const k2 = Math.max(0.8, 1 - 0.03 * (jc3 - C3.DERNIER_JOUR)); ep.rencontres = durcir(ep.rencontres, { pvMax: k2, attaque: k2 }); }
+        return ep;
+      }
+      if (ketos) return generee3(jour, date);
+    }
     return generee(jour, date, campe);
   }
 
@@ -72,9 +98,10 @@
   // Même tirage pour tous les tisserands au même jour (seulement le numéro du jour), jamais sur les Gardiens ni les Effilés.
   const VARIANTES = {
     I: { I: ['biche', 'stymphalide'], II: ['stymphalide', 'gegenes', 'biche'], III: ['lampade', 'gegenes', 'stymphalide'], IV: ['lampade', 'biche', 'gegenes', 'stymphalide'] },
-    II: { V: ['gegenes', 'lampade', 'stymphalide'], VI: ['lampade', 'stymphalide'], VII: ['gegenes', 'lampade'], VIII: ['lampade', 'gegenes'] }
+    II: { V: ['gegenes', 'lampade', 'stymphalide'], VI: ['lampade', 'stymphalide'], VII: ['gegenes', 'lampade'], VIII: ['lampade', 'gegenes'] },
+    III: { IX: ['stymphalide', 'crabe', 'sirene'], X: ['biche', 'stymphalide'], XI: ['sirene', 'stymphalide', 'gegenes'], XII: ['lampade', 'sirene', 'crabe'] }
   };
-  const REMPLACABLES = ['satyre', 'harpie', 'sirene', 'dryade', 'salamandre', 'chien_cendre', 'automate'];
+  const REMPLACABLES = ['satyre', 'harpie', 'sirene', 'dryade', 'salamandre', 'chien_cendre', 'automate', 'nereide', 'pirate', 'pourceau'];
   function varier(ep, jour, chant, chap) {
     let pool = (VARIANTES[chant] || {})[chap]; if (!pool || jour <= 3 || ep.final) return;
     // un jour de chasse aux créatures : seulement des bêtes qu'on peut lier
@@ -138,6 +165,32 @@
       jour, genere: true, dimanche, gardienId: gardien, interlude: true, chaleur: gardien === 'arges' || gardien === 'talos',
       titre: (dimanche ? 'Épreuve des Dieux : ' : '') + choisir(LIEUX2[gardien]),
       presage: choisir(PRESAGES2[gardien]) + ' Le Chant III se prépare.',
+      bonus: dimanche ? { xp: 1.5, drachmes: 1.5 } : null,
+      nouveau: dimanche ? 'Dimanche : un Gardien renforcé, et des récompenses multipliées par 1,5.' : 'Gardien du jour : ' + g.emoji + ' ' + g.nom + '.',
+      equipe: EQUIPE_COMPLETE, gloire: true,
+      rencontres: [{ nom: 'Rencontre : ' + paire.map(id => D.ENNEMIS[id].nom).join(' et '), ennemis: paire }, garde]
+    };
+  }
+
+  // Après le Chant III : épreuves générées dans les Îles du Couchant, en attendant le Chant IV
+  const GARDIENS3 = ['ketos', 'triton', 'circe', 'scylla', 'charybde', 'triton', 'scylla'];
+  const LIEUX3 = { triton: ['La Mer des tempêtes', 'Le Chenal de Phalère', 'Les Vagues hautes'], circe: ["Le Jardin d'Aiaié", 'Le Palais de pierre', 'La Plage aux lions'],
+    scylla: ['La Grotte aux six voix', 'Le Rocher de gauche', 'La Grève blanche'], charybde: ['Le Tourbillon', 'Le Figuier de Charybde', 'Le Détroit'], ketos: ["Le Rocher d'Andromède", 'Les Abysses', "L'Île sans ombre"] };
+  const PRESAGES3 = { triton: ["« Triton souffle de nouveau dans une conque noire. Quelqu'un lui en a vendu une autre. »"], circe: ["« Circé s'ennuie. Quand Circé s'ennuie, elle invite. »"],
+    scylla: ["« Six têtes sortent de la grotte. Une seule regarde ailleurs, vers la crique de Zancle. »"], charybde: ["« La mer descend dans le trou sans fond. Entre deux souffles, compte jusqu'à cent. »"],
+    ketos: ["« Kétos se retourne dans son sommeil. La marée suit. »"] };
+  const PAIRES3 = [['nereide', 'crabe'], ['pirate', 'nereide'], ['pourceau', 'pourceau'], ['crabe', 'pirate'], ['nereide', 'nereide'], ['sirene', 'pirate'], ['kere', 'nereide']];
+  function generee3(jour, date) {
+    const hasard = M.creerHasard(M.graineDuJour(date + '|epreuve3|' + jour));
+    const choisir = l => l[Math.floor(hasard() * l.length)];
+    const js = jourSemaine(date), dimanche = js === 0;
+    const gardien = GARDIENS3[js], paire = choisir(PAIRES3), g = D.ENNEMIS[gardien];
+    const garde = gardien === 'circe' ? { nom: 'Le Gardien : ' + g.nom, ennemis: ['pourceau', 'circe', 'pourceau'], modif: dimanche ? { pvMax: 1.1, attaque: 1.05 } : null }
+      : { nom: 'Le Gardien : ' + g.nom, ennemis: [gardien], modif: dimanche ? { pvMax: 1.2, attaque: 1.1 } : null };
+    return {
+      jour, genere: true, dimanche, gardienId: gardien, interlude: true, maree: true,
+      titre: (dimanche ? 'Épreuve des Dieux : ' : '') + choisir(LIEUX3[gardien]),
+      presage: choisir(PRESAGES3[gardien]) + ' Le Chant IV se prépare.',
       bonus: dimanche ? { xp: 1.5, drachmes: 1.5 } : null,
       nouveau: dimanche ? 'Dimanche : un Gardien renforcé, et des récompenses multipliées par 1,5.' : 'Gardien du jour : ' + g.emoji + ' ' + g.nom + '.',
       equipe: EQUIPE_COMPLETE, gloire: true,

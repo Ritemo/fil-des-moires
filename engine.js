@@ -84,6 +84,7 @@
       journal: [],
       premieresFois: options.premieresFois || {},
       chaleur: options.chaleur ? { compte: 0, niveau: 0 } : null,
+      maree: options.maree ? { haute: false, fois: 0 } : null,
       fini: null
     };
     options.allies.forEach((m, i) => etat.unites.push(creerUnite(m, 'allie', i)));
@@ -151,6 +152,11 @@
         if (u.pv <= 0) tomber(etat, u, evenements);
       });
       if (verifierFin(etat) || acteur.ko) { if (acteur.ko) finTour(etat, acteur, 'normal'); return { acteur, evenements, passe: true }; }
+    }
+    // Marée (Chant III) : toutes les 8 actions, la mer monte ou descend. Marée haute : l'Onde frappe 25 % plus fort (des deux côtés).
+    if (etat.maree && etat.tour % 8 === 0) {
+      etat.maree.haute = !etat.maree.haute; etat.maree.fois++;
+      evenements.push({ type: 'maree', haute: etat.maree.haute });
     }
     // une Garde dure jusqu'au prochain tour du gardien
     etat.unites.forEach(u => { if (u.gardePar === acteur.uid) u.gardePar = null; });
@@ -247,6 +253,9 @@
     if (attaquant.vengeance && etat.unites.some(u => u.camp === attaquant.camp && u.ko)) d *= 1.15;
     if (cible.etats && cible.etats.fissure) d *= 1.5;
     if (attaquant.enrage) d *= 1.25;
+    if (etat.maree && etat.maree.haute && comp.affinite === 'onde') d *= 1.25;
+    // Kétos : sous l'eau à marée haute (il encaisse 40 % de moins), échoué à marée basse (30 % de plus)
+    if (cible.mecanique === 'ketos' && etat.maree) d *= etat.maree.haute ? 0.6 : 1.3;
     return { degats: Math.max(1, Math.round(d)), mult, critique };
   }
 

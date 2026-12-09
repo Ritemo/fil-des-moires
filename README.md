@@ -190,6 +190,18 @@ Il commence le lendemain de la victoire sur l'Hydre éveillée (le jeu note ce j
 - Décors : quatre peintures du domaine public téléchargées par le robot Décors (`outils/decors.py`, il les cherche sur Wikimedia Commons).
 - Si Campé n'est pas vaincue au jour 60 du récit, la finale revient chaque jour (un peu plus facile à chaque tentative). Ensuite, des épreuves générées avec les ennemis des Forges, en attendant le Chant III.
 
+## Le Chant III : « Les Îles du Couchant »
+
+Après la victoire sur Campé (jour 60 du Chant), le Chant III commence le lendemain (`histoire.debutChant3`), dans `chant3.js` : 30 jours (61 à 90), quatre chapitres (IX Le Port des fileuses, X L'Île de Circé, XI Les Écueils, XII Le Phare d'Atropos).
+
+- **La Marée** (`maree: true` sur une épreuve) : toutes les 8 actions, la mer monte ou descend. Marée haute, les coups d'Onde font 25 % de plus, des deux côtés.
+- **Ennemis** : Néréide troublée et Crabe de Carcinos (on peut les lier), Marin changé en pourceau, Pirate tyrrhénien. **Gardiens** : Triton, Circé (Métamorphose et Philtre), Scylla (six gueules), Charybde (Tourbillon), et en finale **Kétos**, qui plonge à marée haute et s'échoue à marée basse.
+- **Invités** : Glaucos, le pêcheur devenu dieu marin (jours 63 à 79, puis jusqu'à Charybde selon le choix du jour 79) ; Ismène (Lysandre) au chapitre XII si on lui a rendu son nom au Chant II. Avec un invité, les ennemis sont renforcés d'autant.
+- **Choix** : j71 (le vin de Circé), j79 (le sort de Scylla), j86 (le marché d'Atropos sur le fil de Phaéna). Le prix d'Hermès (choix « ruse » du jour 57) est réclamé au jour 72.
+- Troisième tapisserie (motif : Kétos sur une mer au couchant), Chronique du Chant III, cinématique de transition après Campé, annonce au jour 56.
+- Décors : quatre peintures du domaine public ajoutées à `outils/decors.py` (Le Lorrain, Waterhouse, Aïvazovski, Turner) ; lancer le robot « Décors » à la main (onglet Actions) pour les télécharger.
+- Après Kétos, en attendant le Chant IV : épreuves générées dans les Îles du Couchant.
+
 ## Feuille de route (idées pour les saisons suivantes)
 
 - Saison 2 ou 3 : Voie secondaire complète (avec son passif, ou un passif réduit), au lieu des deux seules cartes données au niveau 10.

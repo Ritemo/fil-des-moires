@@ -16,6 +16,11 @@ RECHERCHES = {
     'forge':   'Velázquez Forge of Vulcan',                       # Velázquez, La Forge de Vulcain (1630)
     'lave':    'John Martin Destruction of Pompeii and Herculaneum',  # John Martin (1822)
     'tartare': 'John Martin Pandemonium',                         # John Martin, Pandémonium (1841)
+    # Chant III : les Îles du Couchant
+    'port':    'Claude Lorrain Seaport with the Embarkation of the Queen of Sheba',  # Le Lorrain, Port de mer (1648)
+    'circe':   'John William Waterhouse Circe Offering the Cup to Ulysses',          # Waterhouse, Circé offrant la coupe à Ulysse (1891)
+    'ecueils': 'Ivan Aivazovsky The Ninth Wave',                                     # Aïvazovski, La Neuvième Vague (1850)
+    'phare':   'Turner Fighting Temeraire',                                          # Turner, Le Dernier Voyage du Téméraire (1839)
 }
 UA = {'User-Agent': 'FilDesMoires/1.0 (jeu personnel ; https://github.com/Ritemo/fil-des-moires)'}
 import json

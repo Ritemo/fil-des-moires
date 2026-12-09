@@ -4,7 +4,7 @@
   if (window.Emojis) window.Emojis.activer(document.body);
   const SON = window.Son || { coup() {}, jouer() {}, tissage() {}, ambiance() {}, regler() {}, reglages: () => ({}) };
   const VOIX = window.Voix || { dire: () => Promise.resolve(), stop() {}, regler() {}, actif: () => false, disponible: () => false };
-  const AMB = { I: 'foret', II: 'ruines', III: 'fils', IV: 'etang' };
+  const AMB = { I: 'foret', II: 'ruines', III: 'fils', IV: 'etang', IX: 'etang', X: 'foret', XI: 'etang', XII: 'fils' };
   let ambChapitre = 'foret';
   const majAmbChapitre = ep => { ambChapitre = AMB[ep.chapitre ? ep.chapitre.num : 'IV'] || 'etang'; };
   // Un petit clic sur chaque bouton
@@ -18,7 +18,7 @@
   window.addEventListener('resize', majHauteur);
   if (window.visualViewport) window.visualViewport.addEventListener('resize', majHauteur);
   window.addEventListener('pageshow', majHauteur);
-  const M = window.Moteur, D = window.Donnees, T = window.Tapisserie, S = window.Sync, P = window.Progression, E = window.Epreuves, C = window.Chant1, C2 = window.Chant2, A = window.Activites;
+  const M = window.Moteur, D = window.Donnees, T = window.Tapisserie, S = window.Sync, P = window.Progression, E = window.Epreuves, C = window.Chant1, C2 = window.Chant2, C3 = window.Chant3, A = window.Activites;
   const $ = id => document.getElementById(id);
 
   // ---------- Stockage (protégé : peut être indisponible) ----------
@@ -211,9 +211,21 @@
   function evenementsDuRecit() {
     if ($('modale').classList.contains('visible') || (window.Cinematique && Cinematique.enCours())) return;
     const h = profil.histoire || {}, maia = (h.sceaux || []).includes('maia');
-    if (maia && !profil.vus.transition2 && C2 && window.Cinematique) {
+    const campe = (h.sceaux || []).includes('campe');
+    if (campe && !profil.vus.transition3 && C3 && window.Cinematique) {
+      window.__rangsChantII = profil.rangs.filter(r => r.chant === 'II');
+      return Cinematique.jouer(() => { profil.vus.transition3 = true; profil.vus.transition2 = true; sauver(); }, C3.TRANSITION);
+    }
+    if (maia && !campe && !profil.vus.transition2 && C2 && window.Cinematique) {
       window.__rangsChantI = profil.rangs.filter(r => r.chant !== 'II');
       return Cinematique.jouer(() => { profil.vus.transition2 = true; sauver(); }, C2.TRANSITION);
+    }
+    // Annonce du Chant III, quelques jours avant Campé
+    const jc2 = h.debutChant2 ? profil.joursJoues - h.debutChant2 + 31 : 0;
+    if (maia && !campe && jc2 >= 56 && !profil.vus.teaser3) {
+      profil.vus.teaser3 = true; sauver();
+      return ouvrirModale('🌅 À l\'Ouest, la mer chante faux', parole('phaena', "Errant, quand Campé sera tombée, il faudra aller voir la mer. À l'Ouest, les marins ne rentrent plus, et les fileuses des ports tissent des voiles pour rien. Je l'entends d'ici.") +
+        '<p class="small">Après la finale (jour 60), le Chant III « Les Îles du Couchant » commencera tout seul : 30 nouveaux jours, la Marée, de nouveaux Gardiens, deux créatures à lier, et une troisième tapisserie.</p>');
     }
     if (!maia && profil.joursJoues >= 26 && !profil.vus.teaser2) {
       profil.vus.teaser2 = true; sauver();
@@ -307,10 +319,14 @@
     V: { ciel: ['#9a8a80', '#3a302c'], loin: '#5a4c46', pres: '#2a221e', astre: '#ffb070', deco: 'ruines' },
     VI: { ciel: ['#e0763a', '#3a1408'], loin: '#6a2a14', pres: '#2a0e06', astre: '#ffd27a', deco: 'ruines' },
     VII: { ciel: ['#d24a1c', '#200806'], loin: '#5a1a0c', pres: '#1a0604', astre: '#ffb040', deco: 'fils' },
-    VIII: { ciel: ['#3a2a44', '#08040c'], loin: '#22162a', pres: '#0a060e', astre: '#c890ff', deco: 'etang' }
+    VIII: { ciel: ['#3a2a44', '#08040c'], loin: '#22162a', pres: '#0a060e', astre: '#c890ff', deco: 'etang' },
+    IX: { ciel: ['#f0a868', '#4a6a8a'], loin: '#3a5a72', pres: '#1a3044', astre: '#ffe1a0', deco: 'etang' },
+    X: { ciel: ['#c8d890', '#3a5a3a'], loin: '#3a5a3a', pres: '#1a2a18', astre: '#fff0b0', deco: 'foret' },
+    XI: { ciel: ['#6a7a8a', '#1a2430'], loin: '#3a4650', pres: '#121a22', astre: '#e8eef2', deco: 'etang' },
+    XII: { ciel: ['#e8784a', '#2a1440'], loin: '#3a2448', pres: '#140a1e', astre: '#fff6d0', deco: 'fils' }
   };
   // Décors : peintures du domaine public (Wikimedia Commons), une par chapitre
-  const DECORS = { I: 'foret', II: 'ruines', III: 'fils', IV: 'etang', V: 'cendres', VI: 'forge', VII: 'lave', VIII: 'tartare' };
+  const DECORS = { I: 'foret', II: 'ruines', III: 'fils', IV: 'etang', V: 'cendres', VI: 'forge', VII: 'lave', VIII: 'tartare', IX: 'port', X: 'circe', XI: 'ecueils', XII: 'phare' };
   function decorDe(ep, jour) {
     if (ep && ep.chapitre && DECORS[ep.chapitre.num]) return 'art/decor/' + DECORS[ep.chapitre.num] + '.jpg';
     return 'art/decor/' + ['foret', 'ruines', 'fils', 'etang'][((jour || 1) - 1) % 4] + '.jpg';
@@ -1193,7 +1209,7 @@
     };
     return true;
   }
-  $('versionJeu').innerHTML = 'Version 1.35.2 · illustrations Fluent Emoji (MIT)<br>Décors : peintures du domaine public (Chichkine, Friedrich, Böcklin, von Klenze), Wikimedia Commons';
+  $('versionJeu').innerHTML = 'Version 1.36.0 · illustrations Fluent Emoji (MIT)<br>Décors : peintures du domaine public (Chichkine, Friedrich, Böcklin, von Klenze), Wikimedia Commons';
   $('reglagesOk').onclick = () => { if (partie && ecranAvantReglages) ecran(ecranAvantReglages); else accueil(); };
   $('reglageClotho').onchange = e => { profil.clotho = e.target.value; sauver(); };
 
@@ -1275,17 +1291,24 @@
     });
     ecran('scene');
   }
-  const jourDuRecit = jj => (jj > C.DERNIER_JOUR && C2 ? C2.JOURS[jj] : C.JOURS[jj]);
+  const jourDuRecit = jj => (jj > 60 && C3 ? C3.JOURS[jj] : jj > C.DERNIER_JOUR && C2 ? C2.JOURS[jj] : C.JOURS[jj]);
   function chroniqueHtml() {
     const h = profil.histoire;
     const rangs = profil.rangs.filter(r => !r.echo);
     const ligneJour = r => {
-      const jj = r.jc || r.jour, j = r.chant === 'II' ? C2.JOURS[jj] : (jj <= C.DERNIER_JOUR ? C.JOURS[jj] : null), ch = j && j.choix, pris = h.choix['j' + jj];
+      const jj = r.jc || r.jour, j = r.chant === 'III' ? C3.JOURS[jj] : r.chant === 'II' ? C2.JOURS[jj] : (jj <= C.DERNIER_JOUR ? C.JOURS[jj] : null), ch = j && j.choix, pris = h.choix['j' + jj];
       const opt = ch && ch.options.find(o => o.id === pris);
       return `<div class="chroJour"><div class="t">Jour ${r.jour} · ${r.titre} ${r.victoire ? '★'.repeat(r.etoiles) : '✕'}</div>${r.recit || r.resume}${opt ? `<div class="c">🔀 Ton choix : ${opt.texte}.</div>` : ''}</div>`;
     };
-    const deux = rangs.filter(r => r.chant === 'II'), un = rangs.filter(r => r.chant !== 'II' && r.jour <= C.DERNIER_JOUR), finale = rangs.filter(r => r.chant !== 'II' && r.jour > C.DERNIER_JOUR);
+    const trois = rangs.filter(r => r.chant === 'III'), deux = rangs.filter(r => r.chant === 'II'), un = rangs.filter(r => !r.chant || r.chant === 'I').filter(r => r.jour <= C.DERNIER_JOUR), finale = rangs.filter(r => (!r.chant || r.chant === 'I') && r.jour > C.DERNIER_JOUR);
     let html = '';
+    if (C3 && (trois.length || h.sceaux.includes('campe'))) {
+      html += `<div class="bourse" style="margin-top:8px"><span>📜 Chronique du Chant III</span><span>${h.sceaux.includes('ketos') ? '✨ Sceau du Couchant : tenu' : '🌑 Sceau du Couchant : menacé'}</span></div>`;
+      C3.CHAPITRES.forEach(c => {
+        const liste = trois.filter(r => r.jc >= c.debut && r.jc <= c.fin);
+        html += `<div class="chroChap">Chapitre ${c.num} : ${c.titre}</div>` + (liste.length ? liste.map(ligneJour).join('') : '<div class="chroVide">Pas encore tissé.</div>');
+      });
+    }
     if (deux.length || h.sceaux.includes('maia')) {
       html += `<div class="bourse" style="margin-top:8px"><span>📜 Chronique du Chant II</span><span>${h.sceaux.includes('campe') ? '✨ Sceau des Monts : tenu' : '🌑 Sceau des Monts : menacé'}</span></div>`;
       C2.CHAPITRES.forEach(c => {
@@ -1346,7 +1369,7 @@
     $('combat').style.setProperty('--decor', `url('${fondCombat}')`);
     partie.etat = M.creerCombat({ graine: partie.graine + partie.rencontre * 101,
       allies: partie.mode ? copie(partie.allies) : A.appliquerTalisman(P.equipeDuJoueur(partie.ep, profil, partie.jour), profil.activites).concat(partie.ep.invite ? [P.invite(partie.ep.invite, profil)] : []),
-      chaleur: !partie.mode && !!partie.ep.chaleur,
+      chaleur: !partie.mode && !!partie.ep.chaleur, maree: !partie.mode && !!partie.ep.maree,
       ennemis: partie.mode ? copie(partie.ennemis) : P.ennemisPourJoueur(r, profil, partie.jour), reprise: partie.reprise, gloire: partie.gloire,
       gloireActive: partie.mode ? false : partie.ep.gloire, secondSouffle: partie.mode ? false : P.secondSouffle(profil), lienBonus: partie.mode ? {} : lienDuJour() });
     // Coupe d'Hébé : une seule relève par épreuve, même sur plusieurs rencontres
@@ -1440,7 +1463,7 @@
     morceaux.push(partie.kos ? partie.kos + ' chute' + (partie.kos > 1 ? 's' : '') + ' dans l\'équipe' : 'aucun héros tombé');
     const rang = { jour: partie.jour, date: aujourdhui(), titre: partie.ep.titre.replace(/^Le Prologue : /, ''), victoire, etoiles,
       couleur, motif: (etat.unites.find(u => u.gardien) || cible).emoji, resume: morceaux.join(', ') + '.', echo: partie.echo || undefined };
-    if (partie.ep.chant === 'II') { rang.chant = 'II'; rang.jc = partie.ep.jc; }
+    if (partie.ep.chant === 'II' || partie.ep.chant === 'III') { rang.chant = partie.ep.chant; rang.jc = partie.ep.jc; }
     // Équipe de l'épreuve, pour la carte de joueur du classement
     rang.equipe = etat.unites.filter(u => u.camp === 'allie').map(u => ({ id: u.id, ko: !!u.ko,
       cartes: (u.competences || []).filter(c => c.type !== 'garde' && c.type !== 'lier' && !c.prouesse).map(c => c.id) }));
@@ -1461,13 +1484,14 @@
       if (victoire && partie.ep.final && !profil.histoire.sceaux.includes(sceau)) {
         profil.histoire.sceaux.push(sceau);
         if (sceau === 'maia' && !profil.histoire.debutChant2) profil.histoire.debutChant2 = partie.jour + 1;
+        if (sceau === 'campe' && !profil.histoire.debutChant3) profil.histoire.debutChant3 = partie.jour + 1;
         if (partie.ep.epilogue) partie.epilogue = partie.ep.epilogue;
       }
       niveaux = P.ajouterXp(profil, g.xp);
       profil.drachmes += g.drachmes;
       if (victoire) { butin = P.butin(profil, partie.graine + 17, etoiles); dons = P.genererDon(profil, partie.graine + 29); }
       // Un coffre de butin par épreuve gagnée (dès que la Forge est ouverte)
-      partie.coffre = victoire && window.Butin && A.debloquee(profil, 'forge') ? BU().ouvrirCoffre(profil, 'epreuve|' + partie.jour + '|' + partie.graine, { etoiles, chant: partie.ep.chant === 'II' ? 2 : 1 }).objet : null;
+      partie.coffre = victoire && window.Butin && A.debloquee(profil, 'forge') ? BU().ouvrirCoffre(profil, 'epreuve|' + partie.jour + '|' + partie.graine, { etoiles, chant: partie.ep.chant === 'III' ? 3 : partie.ep.chant === 'II' ? 2 : 1 }).objet : null;
       partie.route = P.reclamerRoute(profil, partie.graine + 41);
       partie.liens = partie.lies.map((id, k) => { P.noterCodex(profil, id, 'lie'); return P.lierCreature(profil, id, partie.graine + 53 + k, aujourdhui()); }).filter(Boolean);
       partie.aPresenter = partie.liens.filter(l => l.nouvelle).map(l => l.id);
@@ -2234,6 +2258,7 @@
         case 'rate': plus(350, () => { SON.jouer('rate'); flotter(carteEl(e.cible), 'Raté', 'faible'); ajouterEffet('Raté'); }); break;
         case 'soin': plus(450, () => { SON.jouer('soin'); const c = carteEl(e.cible); flotter(c, '+' + e.soin, 'soin'); particules(c, '✨', 5); auraSoin(c); journal(N(e.cible) + ' récupère ' + e.soin + ' PV'); }); break;
         case 'chaleur': plus(900, () => { SON.coup('flamme', true); banniere('♨️ Chaleur des Forges', 'La chaleur monte (' + e.niveau + ')', 'sauf Onde et Flamme'); document.getElementById('combat').classList.add('chaud'); journal('La chaleur des Forges monte (' + e.niveau + ').'); }); break;
+        case 'maree': plus(800, () => { SON.coup('onde', true); banniere(e.haute ? '🌊 Marée haute' : '🏖️ Marée basse', e.haute ? 'L\'Onde frappe 25 % plus fort' : 'La mer se retire', e.haute ? 'des deux côtés' : ''); journal(e.haute ? 'La marée monte : l\'Onde frappe plus fort.' : 'La marée descend.'); }); break;
         case 'chaines': plus(200, () => { flotter(carteEl(e.cible), '⛓️ protégée', 'info'); ajouterEffet('Les Chaînes protègent Campé'); }); break;
         case 'phase2': plus(1100, () => { SON.jouer('tete'); banniere('🦂 Campé enrage', 'Ses chaînes sont brisées', '+25 % d\'attaque, plus de protection'); rejouer(carteEl(e.cible), 'touche'); journal('Les chaînes sont brisées : Campé enrage !'); }); break;
         case 'fissure': plus(450, () => { flotter(carteEl(e.cible), '💧 bronze fendu', 'info'); ajouterEffet('Bronze fendu : +50 % de dégâts (2 coups)', true); journal('L\'Onde fend le bronze de Talos.'); }); break;

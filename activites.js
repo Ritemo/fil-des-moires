@@ -110,7 +110,7 @@
     }
     return res.rembourse || res.coffres.length ? res : null;
   }
-  const chantDe = profil => (profil.histoire && profil.histoire.debutChant2 && (profil.joursJoues || 0) >= profil.histoire.debutChant2) ? 2 : 1;
+  const chantDe = profil => { const h = profil.histoire || {}, j = profil.joursJoues || 0; return h.debutChant3 && j >= h.debutChant3 ? 3 : h.debutChant2 && j >= h.debutChant2 ? 2 : 1; };
   const coffre = (profil, graine, opt) => B.ouvrirCoffre(profil, graine, Object.assign({ chant: chantDe(profil) }, opt)).objet;
 
   // ====================== ORACLE DE DELPHES ======================

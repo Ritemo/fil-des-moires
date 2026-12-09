@@ -31,8 +31,29 @@ const src2=require('fs').readFileSync(__dirname + '/../chant2.js','utf8'); (src2
     if(ep.invite&&!D.INVITES[ep.invite]) pb.push('invité inconnu '+ep.invite);
     (ep.rencontres||[]).forEach(r=>r.ennemis.forEach(id=>{ if(!D.ENNEMIS[id]) pb.push('Chant II jour '+j+' : ennemi inconnu '+id); })); }
 })));
-const fin=E.epreuve(70,'2027-03-07',{choix:{},sceaux:['maia','campe'],debutChant2:31}); if(!fin.genere) pb.push('après Campé : pas d\'épreuve générée');
-(fin.rencontres||[]).forEach(r=>r.ennemis.forEach(id=>{ if(!D.ENNEMIS[id]) pb.push('épreuve générée II : ennemi inconnu '+id); }));
+const fin=E.epreuve(70,'2027-03-07',{choix:{},sceaux:['maia','campe'],debutChant2:31}); if(fin.chant!=='III') pb.push('après Campé : pas de Chant III');
+const finII=E.epreuve(70,'2027-03-07',{choix:{},sceaux:['maia'],debutChant2:31});
+(finII.rencontres||[]).forEach(r=>r.ennemis.forEach(id=>{ if(!D.ENNEMIS[id]) pb.push('finale II rejouée : ennemi inconnu '+id); }));
 // emojis utilisés dans les données sans image
+// Chant III : toutes les combinaisons des choix j71, j79, j86 (et j48, j57 du Chant II)
+const C3=require('../chant3.js');
+const opts3={}; for(let j=61;j<=90;j++){ const d=C3.JOURS[j]; if(!d){pb.push('jour '+j+' absent du Chant III');continue;} if(d.choix) opts3['j'+j]=d.choix.options.map(o=>o.id);
+  (d.scene||[]).concat(...Object.values(d.variantes||{}).map(v=>v.scene||[])).forEach(l=>{ if(!C.PERSOS[l[0]]) pb.push('Chant III jour '+j+' : personnage inconnu '+l[0]); }); }
+const toutes3=Object.assign({},toutes,opts3);
+const src3=require('fs').readFileSync(__dirname + '/../chant3.js','utf8'); (src3.match(/'(j\d+|dominante)(!?=)(\w+)'/g)||[]).forEach(c=>{const m=c.match(/'(j\d+|dominante)!?=(\w+)'/); if(m[1]==='dominante') return; if(!toutes3[m[1]]||!toutes3[m[1]].includes(m[2])) pb.push('Chant III : condition sur un choix inexistant '+c); });
+['moly','vin','epee'].forEach(a=>['chanter','achever','passer'].forEach(b=>['nouer','refuser','ciseaux'].forEach(c=>['nom','lame'].forEach(d=>{
+  const H3={choix:{j14:'rester',j41:'liberer',j48:d,j57:'ruse',j71:a,j79:b,j86:c},jauges:{},sceaux:['maia','campe'],debutChant2:31,debutChant3:61,dominante:'piete'};
+  for(let j=61;j<=95;j++){ let ep; try{ep=E.epreuve(j,'2027-05-'+String((j%28)+1).padStart(2,'0'),H3);}catch(e){pb.push('Chant III jour '+j+' : '+e.message);continue;}
+    if(ep.chant!=='III') pb.push('Chant III jour '+j+' : mauvais Chant '+ep.chant);
+    if(!ep.titre||!ep.presage) pb.push('Chant III jour '+j+' incomplet');
+    if(ep.invite&&!D.INVITES[ep.invite]) pb.push('invité inconnu '+ep.invite);
+    if(b!=='passer'&&(ep.jc===80||ep.jc===81)&&ep.invite==='glaucos') pb.push('Glaucos encore là au jour '+ep.jc);
+    (ep.rencontres||[]).forEach(r=>r.ennemis.forEach(id=>{ if(!D.ENNEMIS[id]) pb.push('Chant III jour '+j+' : ennemi inconnu '+id); })); }
+}))));
+const fin3=E.epreuve(100,'2027-05-07',{choix:{},sceaux:['maia','campe','ketos'],debutChant2:31,debutChant3:61}); if(!fin3.genere) pb.push('après Kétos : pas d\'épreuve générée');
+(fin3.rencontres||[]).forEach(r=>r.ennemis.forEach(id=>{ if(!D.ENNEMIS[id]) pb.push('épreuve générée III : ennemi inconnu '+id); }));
+// tous les emojis des ennemis, créatures et personnages ont une image
+const EM=require('fs').readFileSync(__dirname + '/../emojis.js','utf8');
+Object.values(D.ENNEMIS).map(e=>e.emoji).concat(Object.values(C.PERSOS).map(p=>p.emoji)).forEach(e=>{ if(e&&!EM.includes('"'+e+'"')&&!EM.includes('"'+e.replace(/️/g,'')+'"')) pb.push('emoji sans image '+e); });
 console.log(pb.length ? '❌ ' + pb.join('\n❌ ') : '✅ Cohérence des données : aucun problème');
 process.exit(pb.length ? 1 : 0);

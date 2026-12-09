@@ -41,7 +41,10 @@
     cedalion: { pitch: 1.35, rate: 1.05, genre: 'h' },
     brontes: { pitch: 0.55, rate: 0.85, genre: 'h' },
     steropes: { pitch: 0.65, rate: 0.85, genre: 'h' },
-    campe: { pitch: 0.6, rate: 0.8, genre: 'f' }
+    campe: { pitch: 0.6, rate: 0.8, genre: 'f' },
+    glaucos: { pitch: 0.75, rate: 0.9, genre: 'h' },
+    circe: { pitch: 1.1, rate: 0.85, genre: 'f' },
+    scylla: { pitch: 0.7, rate: 0.9, genre: 'f' }
   };
   const FEMININ = /(denise|eloise|vivienne|coralie|jacqueline|yvette|josephine|amelie|amélie|audrey|aurelie|aurélie|celine|céline|denise|eloise|élise|julie|lea|léa|marie|virginie|hortense|brigitte|vivienne|female|femme|google français)/i;
   const NATUREL = /(natural|neural|online|premium|enhanced|wavenet|naturelle)/i;

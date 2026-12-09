@@ -340,7 +340,8 @@
   }
   // Invité de passage (Chant II) : à la force de l'équipe
   function invite(id, profil) {
-    const m = multiplicateurEquipe(profil.niveau) * (1 + 0.012 * Math.max(0, (profil.joursJoues || 0) - 30)), x = JSON.parse(JSON.stringify(D.INVITES[id]));
+    // la montée liée aux jours s'arrête après le Chant II (sinon un invité du Chant III écraserait tout)
+    const m = multiplicateurEquipe(profil.niveau) * (1 + 0.012 * Math.min(30, Math.max(0, (profil.joursJoues || 0) - 30))) , x = JSON.parse(JSON.stringify(D.INVITES[id]));
     return Object.assign(x, { pvMax: Math.round(x.pvMax * m), attaque: Math.round(x.attaque * m) });
   }
   // ---------- Récit : choix du Chant ----------

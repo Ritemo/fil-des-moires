@@ -16,16 +16,23 @@
 
   // ---------- Le motif : fond de nuit et d'eau, étoiles, et le Gardien du Chant ----------
   const motifs = {};
+  // style : false (l'étang du Chant I), true ou 'forge' (la lave du Chant II), 'mer' (le couchant du Chant III)
   function motif(emoji, forge) {
-    const cle = emoji + (forge ? '|forge' : '');
+    const mer = forge === 'mer'; if (mer) forge = false;
+    const cle = emoji + (forge ? '|forge' : mer ? '|mer' : '');
     if (motifs[cle]) return motifs[cle];
     const g = []; let pret = true;
     for (let k = 0; k < JOURS; k++) {
       const ligne = [];
       for (let c = 0; c < COLS; c++) {
         const t = k / (JOURS - 1);
-        let col = forge ? mel([30, 18, 22], [70, 34, 24], t) : mel([24, 30, 58], [40, 56, 84], t);
-        if (forge && k >= JOURS - 7) { // la lave
+        let col = forge ? mel([30, 18, 22], [70, 34, 24], t) : mer ? mel([46, 26, 62], [168, 86, 60], t) : mel([24, 30, 58], [40, 56, 84], t);
+        if (mer && k >= JOURS - 9) { // la mer au couchant
+          const vague = Math.sin(c * 0.6 + k * 1.5) > 0.5;
+          col = vague ? [86, 150, 168] : [26, 70, 96];
+          if (k === JOURS - 9 && Math.abs(c - COLS / 2) < 4) col = [255, 196, 110]; // reflet du soleil
+        } else if (mer) { if (k < 10 && hash(k, c) < 0.05) col = [240, 214, 150]; } // premières étoiles
+        else if (forge && k >= JOURS - 7) { // la lave
           const coulee = Math.sin(c * 0.5 + k * 1.7) > 0.45;
           col = coulee ? [214, 96, 34] : [92, 30, 18];
         } else if (forge) { if (k < 16 && hash(k, c) < 0.06) col = [255, 160, 70]; } // braises
@@ -71,11 +78,13 @@
   }
 
   // ---------- Les rangs d'un Chant (le Chant II compte ses jours de 31 à 60 : on les ramène à 1..30) ----------
-  const chantDe = rangs => ((rangs || []).some(r => r.chant === 'II' && !r.echo) ? 'II' : 'I');
+  // Le Chant le plus avancé dont un rang est tissé (I, II ou III)
+  const chantDe = rangs => ((rangs || []).some(r => r.chant === 'III' && !r.echo) ? 'III' : (rangs || []).some(r => r.chant === 'II' && !r.echo) ? 'II' : 'I');
+  const DECAL = { I: 0, II: 30, III: 60 };
   function duChant(rangs, chant) {
-    return chant === 'II' ? rangs.filter(r => r.chant === 'II').map(r => Object.assign({}, r, { jour: r.jc - 30 })) : rangs.filter(r => r.chant !== 'II');
+    return chant === 'I' ? rangs.filter(r => r.chant !== 'II' && r.chant !== 'III') : rangs.filter(r => r.chant === chant).map(r => Object.assign({}, r, { jour: r.jc - DECAL[chant] }));
   }
-  const MOTIFS = { I: { emoji: '🐲', forge: false }, II: { emoji: '🦂', forge: true } };
+  const MOTIFS = { I: { emoji: '🐲', forge: false }, II: { emoji: '🦂', forge: true }, III: { emoji: '🐳', forge: 'mer' } };
 
   // ---------- Le meilleur rang de chaque jour (les Échos ne tissent pas ; la finale rejouée répare le dernier rang) ----------
   function rangsParJour(rangs) {
@@ -181,7 +190,7 @@
   // Renvoie le jour touché : { jour, rang } (rang absent si le jour n'est pas encore tissé)
   function rangTouche(canvas, rangs, evenement, chant) {
     chant = chant || chantDe(rangs);
-    const decal = chant === 'II' ? 30 : 0;
+    const decal = DECAL[chant] || 0;
     rangs = duChant(rangs, chant);
     const b = canvas.getBoundingClientRect();
     const y = (evenement.clientY - b.top) * canvas.height / b.height;
