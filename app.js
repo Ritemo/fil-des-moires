@@ -220,6 +220,8 @@
       window.__rangsChantI = profil.rangs.filter(r => r.chant !== 'II');
       return Cinematique.jouer(() => { profil.vus.transition2 = true; sauver(); }, C2.TRANSITION);
     }
+    // Ouverture de chapitre : une fois par chapitre, Clotho dit où l'on en est, où l'on va, et pourquoi
+    if (ouvrirChapitre()) return;
     // Annonce du Chant III, quelques jours avant Campé
     const jc2 = h.debutChant2 ? profil.joursJoues - h.debutChant2 + 31 : 0;
     if (maia && !campe && jc2 >= 56 && !profil.vus.teaser3) {
@@ -233,6 +235,84 @@
         '<p class="small">Après la finale (jour 30), le Chant II « La Forge sous la Montagne » commencera tout seul : 30 nouveaux jours, de nouveaux Gardiens, de nouvelles créatures à lier, et une deuxième tapisserie.</p>');
     }
   }
+  // ---------- La trame : quête du chapitre, ouverture de chapitre, « Ce que tu sais » ----------
+  const Q = () => window.Quete;
+  // L'épreuve que montre l'accueil (celle du jour, ou la dernière si elle est faite)
+  function epreuveAccueil() {
+    const rattraper = profil.derniereDate === aujourdhui() && (profil.rattrapage || 0) > 0, fait = profil.derniereDate === aujourdhui() && !rattraper;
+    const jour = fait ? Math.max(1, profil.joursJoues) : profil.joursJoues + 1;
+    return E.epreuve(jour, aujourdhui(), profil.histoire);
+  }
+  const chantEp = ep => ep.chant || 'I';
+  const jcEp = ep => ep.jc || ep.jour;
+  // Le prochain Gardien du chapitre : dans combien de jours, et lequel
+  function prochainCap(ep) {
+    if (!ep.chapitre) return null;
+    const fin = ep.chapitre.fin, jc = jcEp(ep);
+    for (let k = 0; jc + k <= fin && k <= 10; k++) {
+      const e2 = k ? E.epreuve(ep.jour + k, aujourdhui(), profil.histoire) : ep;
+      const g = (e2.rencontres || []).flatMap(r => r.ennemis).map(id => D.ENNEMIS[id]).find(x => x && x.gardien);
+      if (g) return { dans: k, g, final: !!e2.final };
+    }
+    return null;
+  }
+  function queteHtml(ep) {
+    if (!Q() || !ep.chapitre) return '';
+    const ch = Q().CHAPITRES[ep.chapitre.num]; if (!ch) return '';
+    const cap = prochainCap(ep), fait = profil.derniereDate === aujourdhui();
+    const capTxt = !cap ? '' : cap.dans === 0 ? `${cap.g.emoji} Aujourd'hui : ${cap.final ? 'la finale du Chant' : 'le Gardien du chapitre'}, ${cap.g.nom}`
+      : `${cap.g.emoji} ${cap.final ? 'Finale du Chant' : 'Gardien du chapitre'} dans ${cap.dans} jour${cap.dans > 1 ? 's' : ''} : ${cap.g.nom}`;
+    const n = indicesConnus().length;
+    return `<div class="quete"><div class="t">🧵 Ta quête <span>· Chant ${chantEp(ep)}, chapitre ${ep.chapitre.num}</span></div>
+      <div class="obj">${ch.objectif}</div>${capTxt && !(fait && cap && cap.dans === 0) ? `<div class="cap">${capTxt}</div>` : ''}
+      <div class="liens"><button class="lien" id="voirSais">📖 Ce que tu sais (${n})</button><button class="lien" id="voirChap">↺ Le chapitre</button></div></div>`;
+  }
+  // Les indices des jours déjà tissés, du plus récent au plus ancien
+  function indicesConnus() {
+    if (!Q()) return [];
+    const vus = new Set();
+    profil.rangs.filter(r => !r.echo).forEach(r => vus.add(r.chant === 'II' || r.chant === 'III' ? r.jc : r.jour <= 30 ? r.jour : null));
+    return [...vus].filter(jc => jc && Q().INDICES[jc]).sort((a, b) => b - a).map(jc => ({ jc, texte: Q().INDICES[jc] }));
+  }
+  function ouvrirSais() {
+    const liste = indicesConnus(), chants = [...new Set(liste.map(x => Q().chantDu(x.jc)))];
+    const chapDe = jc => (jc > 60 ? C3.chapitreDu(jc) : jc > 30 ? C2.chapitreDu(jc) : C.chapitreDu(jc));
+    let html = '<p class="small">Ce que tu as appris, jour après jour. Les plus récents en premier.</p>', chapPrec = null;
+    chants.forEach(c => {
+      html += `<div class="sousTitre">Chant ${c}</div><p class="small"><i>${Q().CHANTS[c]}</i></p>`;
+      liste.filter(x => Q().chantDu(x.jc) === c).forEach(x => { const ch = chapDe(x.jc);
+        if (ch && ch.num !== chapPrec) { chapPrec = ch.num; html += `<div class="chroChap">Chapitre ${ch.num} : ${ch.titre}</div>`; }
+        html += `<div class="indice"><span class="j">Jour ${x.jc > 60 ? x.jc - 60 : x.jc > 30 ? x.jc - 30 : x.jc}</span> ${x.texte}</div>`; });
+    });
+    if (!liste.length) html += '<p>Ta première épreuve t\'apprendra quelque chose.</p>';
+    ouvrirModale('📖 Ce que tu sais', html);
+  }
+  // Page d'ouverture d'un chapitre (montrée une fois, et à la demande)
+  function pageChapitre(ep) {
+    const ch = Q() && ep.chapitre && Q().CHAPITRES[ep.chapitre.num]; if (!ch) return false;
+    const debutChant = ep.chapitre.num === 'I' || ep.chapitre.num === 'V' || ep.chapitre.num === 'IX';
+    ouvrirModale('Chapitre ' + ep.chapitre.num + ' : ' + ep.chapitre.titre, (debutChant ? `<p class="small"><i>${Q().CHANTS[chantEp(ep)]}</i></p>` : '') +
+      `<div class="sceneModale">${ch.ouverture.map(repliqueHtml).join('')}</div><div class="quete"><div class="t">🧵 Ta quête</div><div class="obj">${ch.objectif}</div></div>`);
+    return true;
+  }
+  function ouvrirChapitre() {
+    if (!Q() || profil.joursJoues < 1) return false;   // au tout début, l'introduction suffit
+    const ep = epreuveAccueil(); if (!ep.chapitre) return false;
+    profil.vus.chapitres = profil.vus.chapitres || [];
+    if (profil.vus.chapitres.includes(ep.chapitre.num)) return false;
+    profil.vus.chapitres.push(ep.chapitre.num); sauver();
+    return pageChapitre(ep);
+  }
+  // « Demain… » : l'épreuve suivante, pour relier les jours
+  function demainHtml(jour) {
+    try {
+      const d = new Date(); d.setDate(d.getDate() + 1);
+      const date = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+      const ep = E.epreuve(jour + 1, date, profil.histoire);
+      return `<div class="parchemin demain"><b>Demain, jour ${jour + 1} : ${ep.titre.replace(/^Le Prologue : /, '')}</b><br><i>${ep.presage}</i></div>`;
+    } catch (e) { return ''; }
+  }
+
   // Une journée légère : l'épreuve est le seul rendez-vous. On ne montre que ce qui attend vraiment (une récompense, un message),
   // pas la liste des activités : l'Agora est un bonus, pas une liste de corvées.
   function listeAujourdhui() {
@@ -304,6 +384,10 @@
     $('precedemment').style.display = hier ? 'block' : 'none';
     // Aperçu : les rencontres du jour (les ennemis jamais vus restent des silhouettes)
     const vu = id => profil.codex[id] && profil.codex[id].vu;
+    $('queteAccueil').innerHTML = queteHtml(ep);
+    if ($('voirSais')) $('voirSais').onclick = () => { SON.jouer('page'); ouvrirSais(); };
+    if ($('voirChap')) $('voirChap').onclick = () => { SON.jouer('page'); pageChapitre(ep); };
+    $('demainAccueil').innerHTML = fait && !rattraper ? demainHtml(jour) : '';
     $('apercuJour').innerHTML = fait ? '' : '<div class="titre">Ce qui t\'attend</div>' + ep.rencontres.map((r, k) => {
       const g = r.ennemis.some(id => D.ENNEMIS[id].gardien);
       return `<div class="lig"><span>${g ? '👑 Gardien' : 'Rencontre ' + (k + 1)}</span><span>${r.ennemis.map(id => vu(id) ? D.ENNEMIS[id].emoji : '❔').join('')}</span></div>`;
@@ -1209,7 +1293,7 @@
     };
     return true;
   }
-  $('versionJeu').innerHTML = 'Version 1.36.0 · illustrations Fluent Emoji (MIT)<br>Décors : peintures du domaine public (Chichkine, Friedrich, Böcklin, von Klenze), Wikimedia Commons';
+  $('versionJeu').innerHTML = 'Version 1.37.0 · illustrations Fluent Emoji (MIT)<br>Décors : peintures du domaine public (Chichkine, Friedrich, Böcklin, von Klenze), Wikimedia Commons';
   $('reglagesOk').onclick = () => { if (partie && ecranAvantReglages) ecran(ecranAvantReglages); else accueil(); };
   $('reglageClotho').onchange = e => { profil.clotho = e.target.value; sauver(); };
 
@@ -1513,6 +1597,8 @@
     $('finClotho').textContent = parole ? parole[1] : D.CLOTHO[victoire ? 'victoire' : 'defaite'];
     if (partie.epilogue) { const pe = C.PERSOS[partie.epilogue[0]]; $('finClotho').insertAdjacentHTML('afterend', `<div class="parchemin epilogue"><b>${pe.emoji} ${pe.nom} :</b> ${partie.epilogue[1]}</div>`); setTimeout(() => VOIX.dire(partie.epilogue[0], partie.epilogue[1]), T_(7000)); }
     else document.querySelectorAll('#ecranFin .epilogue, .epilogue').forEach(x => x.remove());
+    document.querySelectorAll('#fin .demain').forEach(x => x.remove());
+    if (!partie.echo) $('finClotho').parentNode.insertAdjacentHTML('afterend', demainHtml(partie.jour));
     if (parole && !partie.echo) setTimeout(() => VOIX.dire(parole[0], parole[1]), T_(1800));
     $('btnRetour').disabled = true;
     SON.jouer(victoire ? 'victoire' : 'defaite');

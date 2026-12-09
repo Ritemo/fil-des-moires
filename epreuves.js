@@ -32,8 +32,9 @@
   function jourSemaine(date) { const [a, m, j] = date.split('-').map(Number); return new Date(a, m - 1, j).getDay(); }
 
   const DURCI = { pvMax: 1.35, attaque: 1.2 };
-  const DURCI2 = { pvMax: 1.1, attaque: 1.05 };
-  const DURCI3 = { pvMax: 1.5, attaque: 1.25 }, GARDE3 = { pvMax: 1.25, attaque: 1.2 }; // le Chant III arrive avec une équipe plus forte (niveau, butin, invités)
+  // Chants II et III : plus durs, pour une équipe qui a ses talismans, son butin et ses cartes au maximum (réglé par simulation)
+  const DURCI2 = { pvMax: 1.35, attaque: 1.2 }, GARDE2 = { pvMax: 1.3, attaque: 1.2 };
+  const DURCI3 = { pvMax: 1.75, attaque: 1.35 }, GARDE3 = { pvMax: 1.8, attaque: 1.45 }; // le Chant III arrive avec une équipe plus forte (niveau, butin, invités)
   // Applique un durcissement (ou un adoucissement) à toutes les rencontres
   const durcir = (rencontres, k) => rencontres.map(r => Object.assign({}, r, { modif: Object.assign({ pvMax: 1, attaque: 1 }, r.modif || {}, { pvMax: (r.modif && r.modif.pvMax || 1) * k.pvMax, attaque: (r.modif && r.modif.attaque || 1) * k.attaque }) }));
   const EQUIPE_COMPLETE = { errant: 'tout', phaena: 'tout', griffon: 'tout' };
@@ -62,12 +63,11 @@
       const j = C2.jourDuChant(k, histoire);
       const ep = Object.assign({ jour, jc: k, cle: 'j' + k, chant: 'II', chapitre: C2.chapitreDu(k), equipe: EQUIPE_COMPLETE, gloire: true }, j);
       // Les ennemis du Chant II sont plus forts de nature : les jours sans Gardien ne sont durcis que légèrement
-      if (!ep.rencontres.some(r => r.ennemis.some(id => D.ENNEMIS[id].gardien)))
-        ep.rencontres = ep.rencontres.map(r => Object.assign({}, r, { modif: Object.assign({ pvMax: 1, attaque: 1 }, r.modif || {}, { pvMax: (r.modif && r.modif.pvMax || 1) * DURCI2.pvMax, attaque: (r.modif && r.modif.attaque || 1) * DURCI2.attaque }) }));
+      ep.rencontres = durcir(ep.rencontres, ep.rencontres.some(r => r.ennemis.some(id => D.ENNEMIS[id].gardien)) ? GARDE2 : DURCI2);
       varier(ep, jour, 'II', ep.chapitre && ep.chapitre.num);
       if (ratee) { ep.titre = j.titre + ', encore'; ep.presage = "« Campé a resserré ses chaînes, mais le deuxième Sceau tremble toujours. Le Chant ne s'achèvera pas sans toi. »";
         // chaque nouvelle tentative compense la montée des ennemis avec les jours
-        const k2 = Math.max(0.8, 1 - 0.03 * (jc - C2.DERNIER_JOUR));
+        const k2 = Math.max(0.55, 1 - 0.08 * (jc - C2.DERNIER_JOUR));
         ep.rencontres = ep.rencontres.map(r => Object.assign({}, r, { modif: Object.assign({}, r.modif || {}, { pvMax: (r.modif && r.modif.pvMax || 1) * k2, attaque: (r.modif && r.modif.attaque || 1) * k2 }) })); }
       return ep;
     }
@@ -83,10 +83,10 @@
         const ep = Object.assign({ jour, jc: k, cle: 'j' + k, chant: 'III', chapitre: C3.chapitreDu(k), equipe: EQUIPE_COMPLETE, gloire: true }, j);
         ep.rencontres = durcir(ep.rencontres, ep.rencontres.some(r => r.ennemis.some(id => D.ENNEMIS[id].gardien)) ? GARDE3 : DURCI3);
         // un invité (Glaucos, Ismène) fait un quatrième combattant : les ennemis se renforcent d'autant
-        if (ep.invite) ep.rencontres = durcir(ep.rencontres, { pvMax: 1.25, attaque: 1.1 });
+        if (ep.invite) ep.rencontres = durcir(ep.rencontres, { pvMax: 1.4, attaque: 1.2 });
         varier(ep, jour, 'III', ep.chapitre && ep.chapitre.num);
         if (ratee) { ep.titre = j.titre + ', encore'; ep.presage = "« Kétos a replongé avec le troisième Sceau dans la gorge. La marée revient, et toi aussi. Le Chant ne s'achèvera pas sans toi. »";
-          const k2 = Math.max(0.8, 1 - 0.03 * (jc3 - C3.DERNIER_JOUR)); ep.rencontres = durcir(ep.rencontres, { pvMax: k2, attaque: k2 }); }
+          const k2 = Math.max(0.55, 1 - 0.08 * (jc3 - C3.DERNIER_JOUR)); ep.rencontres = durcir(ep.rencontres, { pvMax: k2, attaque: k2 }); }
         return ep;
       }
       if (ketos) return generee3(jour, date);

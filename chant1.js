@@ -400,7 +400,9 @@
       presage: "« Les sirènes de l'étang chantent toute la nuit. Les bergers marchent vers l'eau en dormant. »",
       scene: [
         ['nikias', "J'ai retrouvé trois bergers dans l'eau jusqu'à la taille, les yeux ouverts. Ils souriaient."],
-        ['phaena', "Les sirènes ne sont pas cruelles, elles sont folles. Leur fil est noué à celui de l'Hydre."]
+        ['phaena', "Les sirènes ne sont pas cruelles, elles sont folles. Leur fil est noué à celui de l'Hydre."],
+        ['clotho', "Plus le Sceau se fissure, plus l'Hydre qui le garde rêve fort. Ses cauchemars deviennent le chant des sirènes."],
+        ['phaena', "Et les Effilés sont déjà sur la rive. Ils attendent que l'Hydre se réveille et brise le Sceau à leur place."]
       ],
       rencontres: [R('Les roseaux', ['sirene', 'sirene']), R('La rive', ['sirene', 'effile']), R('Le chœur', ['sirene', 'sirene', 'harpie'])],
       fin: {
@@ -415,7 +417,9 @@
       scene: [
         ['hermes', "Encore lui ? Il a fui sa montagne parce que la prison de Kronar tremble. Ici aussi, ça tremble. Il ne sait plus où se mettre."],
         ['hermes', "Tu le battais à mains nues, autrefois. Oups. Je n'ai rien dit."],
-        ['phaena', "Autrefois ? Hermès ! Reviens ici !"]
+        ['phaena', "Autrefois ? Hermès ! Reviens ici !"],
+        ['clotho', "Les cyclopes gardaient la prison de Kronar, avant les dieux. Celui-là sent le Sceau trembler. Il ne te veut pas de mal : il a peur."],
+        ['phaena', "Si même ses geôliers ont peur, Errant... qu'est-ce qu'il y a sous ce Sceau ?"]
       ],
       rencontres: [R('Les éboulis', ['harpie', 'effile']), G('Cyclope des Monts', 'cyclope')],
       fin: {
@@ -430,7 +434,9 @@
       bonus: { xp: 1.5, drachmes: 1.5 }, lienBonus: 0.15,
       scene: [
         ['artemis', "Mes chiens chassent ce qui est perdu. Toi, lie ce qui peut encore être sauvé. Chacun son gibier."],
-        ['kelos', "Kelos répond à la trompe par un cri d'orage. Il vole plus vite qu'il n'a jamais volé."]
+        ['kelos', "Kelos répond à la trompe par un cri d'orage. Il vole plus vite qu'il n'a jamais volé."],
+        ['artemis', "Kronar a dévoré ses enfants, autrefois. Mes frères, mes sœurs. S'il se libère, il recommencera. Je chasse avec toi jusqu'à l'étang."],
+        ['clotho', "Chaque bête rendue folle est un fil qui tire sur le Sceau. Chaque créature que tu lies, c'est un fil de moins."]
       ],
       rencontres: [R('La battue', ['satyre', 'dryade']), R('Le vallon', ['harpie', 'sirene']), R('La curée', ['dryade', 'satyre', 'harpie'])],
       fin: {
@@ -446,6 +452,7 @@
         ['nikias', "Kélia ? Il n'y a jamais eu de hameau de l'autre côté du gué. Tu as dû rêver, étranger."],
         ['phaena', "Je ne m'en souviens pas non plus. Mais il y a un trou dans la trame, là-bas. Un trou propre. Coupé."],
         ['clotho', "Ton fil est vierge : ses ciseaux n'atteignent pas tes souvenirs. Tu es le seul à porter Kélia, maintenant."],
+        ['clotho', "Voilà ce que veut Atropos : effacer, morceau par morceau, jusqu'à ce que plus personne ne se souvienne pourquoi les Sceaux existent. Alors ils céderont seuls."],
         ['soeurs', "Coucou, voleur ! On a payé quelques harpies pour te dire bonjour.", 'j17=oeil']
       ],
       rencontres: [R('Le gué', ['effile', 'sirene']), G('Chimère', 'chimere')],
@@ -463,7 +470,8 @@
         ['phaena', "Elle te protège. Les Eldrans ne donnent pas leurs chants à n'importe qui.", 'j14=partir'],
         ['aelis', "Je suis restée, alors je chante. Pour toi, pour Myrtos, pour Kélia que personne n'a connue.", 'j14=rester'],
         ['aelis', "Quand tu affronteras l'Hydre, je serai sur la berge. Mon chant te portera.", 'j14=rester'],
-        ['clotho', "Les Effilés veulent atteindre l'étang avant toi. Ne les laisse pas passer."]
+        ['clotho', "Les Effilés veulent atteindre l'étang avant toi. Ne les laisse pas passer."],
+        ['phaena', "Les Eldrans ont posé le Sceau de Maïa avec un chant, il y a mille ans. Voilà pourquoi les Effilés brûlaient leurs chants : pour que plus personne ne sache le refermer."]
       ],
       rencontres: [R('Le pont', ['effile', 'effile']), R('Les ruines', ['effile', 'dryade']), R('La rive', ['effile', 'effile', 'harpie'])],
       fin: {
@@ -478,7 +486,8 @@
       scene: [
         ['lysandre', "Tu m'as enfermée. C'était gentil. Ma Dame, elle, ne m'a jamais enfermée.", 'j21=juger'],
         ['lysandre', "La dernière fois, tu as eu de la chance. Ma Dame dit que la chance aussi, ça se coupe.", 'j21!=juger'],
-        ['clotho', "Si elle passe, l'Hydre s'éveille cette nuit. Tiens bon."]
+        ['clotho', "Si elle passe, l'Hydre s'éveille cette nuit. Tiens bon."],
+        ['phaena', "Les Effilés veulent que l'Hydre brise le Sceau pour eux. Lysandre leur ouvre le chemin."]
       ],
       rencontres: [R('Le gué', ['effile', 'effile']), G('Lysandre la Coupeuse', 'lysandre', { attaque: 1.05 })],
       variantes: {
@@ -508,6 +517,8 @@
       presage: "« Le Sceau de Maïa bat sous l'eau, comme un cœur. Cette nuit, tout ce qui vit dans l'étang se lève. »",
       nouveau: "La veille : trois rencontres sans répit. Demain, l'Hydre éveillée.",
       scene: [
+        ['phaena', "Récapitulons, ça m'aide à avoir moins peur. Sous l'étang, le Sceau de Maïa. Sous le Sceau, Kronar. Autour, l'Hydre qui le garde et devient folle. Et les Effilés qui attendent qu'elle le brise."],
+        ['phaena', "Et toi, avec ton fil que personne ne voit, même pas Atropos. C'est peut-être pour ça que Clotho t'a filé."],
         ['clotho', "Errant. Ta tapisserie, celle que je tisse chaque jour... elle compte plus que tu ne crois."],
         ['clotho', "Non. Pas maintenant. Gagne demain, et je te dirai un fil de plus."],
         ['kelos', "Kelos dort contre toi, la tête sous l'aile. Il ne l'avait jamais fait."]
@@ -525,6 +536,7 @@
       final: true, bonus: { xp: 2, drachmes: 2 },
       scene: [
         ['narrateur', "L'étang se soulève. Une tête, puis deux, puis cinq. Sous elles, une lueur d'étoile bat comme un cœur."],
+        ['clotho', "Si l'Hydre brise la pierre, Kronar respirera pour la première fois depuis l'Âge d'Or. Calme-la, Errant. Elle garde le Sceau depuis mille ans : elle mérite de se rendormir."],
         ['phaena', "Son fil est noué à quelque chose d'immense, sous la pierre. Quelque chose qui a faim."],
         ['aelis', "Je suis sur la berge, Errant. Écoute : ce chant est pour toi. (Ta Gloire démarre plus haut.)", 'j14=rester'],
         ['phaena', "Les Sœurs Grises disaient vrai : sa plus vieille tête protège la pierre. Elle ne repoussera pas.", 'j17=souvenir'],

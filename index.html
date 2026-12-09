@@ -557,6 +557,16 @@
   .ongletsCol { display: flex; gap: 6px; overflow-x: auto; margin: 4px 0 8px; padding-bottom: 2px; position: sticky; top: 0; z-index: 2; background: var(--fond, #1a120c); }
   .ongletsCol button { flex: none; padding: 6px 12px; border-radius: 999px; font-size: 14px; }
   .ongletsCol button.on { background: var(--or); color: #2a1a0e; border-color: var(--or); }
+  /* La trame : quête du chapitre, ce que tu sais, demain */
+  .quete { background: var(--carte); border: 1px solid var(--bord); border-left: 4px solid var(--or); border-radius: 12px; padding: 8px 12px; margin: 8px 0; }
+  .quete .t { color: var(--or); font-variant: small-caps; font-size: 15px; } .quete .t span { color: var(--doux); font-size: 12px; font-variant: normal; }
+  .quete .obj { font-size: 14px; line-height: 1.35; margin-top: 2px; }
+  .quete .cap { font-size: 13px; color: var(--doux); margin-top: 4px; }
+  .quete .liens { display: flex; gap: 14px; margin-top: 4px; }
+  .indice { font-size: 14px; line-height: 1.35; padding: 5px 0; border-bottom: 1px solid var(--bord); }
+  .indice .j { color: var(--or); font-size: 12px; margin-right: 4px; }
+  .parchemin.demain { margin-top: 8px; font-size: 14px; }
+  .sceneModale { display: flex; flex-direction: column; gap: 8px; margin: 6px 0; } .sceneModale .replique { opacity: 1; transform: none; }
   details.cachees { margin: 6px 0 12px; }
   details.cachees summary { cursor: pointer; color: var(--doux); font-size: 14px; padding: 6px 0; }
   label.option { display: flex; gap: 8px; align-items: center; margin: 8px 0; font-size: 14px; } label.option input { width: 20px; height: 20px; accent-color: var(--or); }
@@ -647,6 +657,8 @@
       <div class="precedemment" id="precedemment"></div>
       <div class="apercuJour" id="apercuJour"></div>
     </div>
+    <div id="demainAccueil"></div>
+    <div id="queteAccueil"></div>
     <div class="info" id="etatJour"></div>
     <button class="principal" id="btnJouer">Commencer l'épreuve</button>
     <button id="btnEcho">Rejouer en Écho (sans récompense)</button>
@@ -813,6 +825,7 @@
 <script src="chant1.js"></script>
 <script src="chant2.js"></script>
 <script src="chant3.js"></script>
+<script src="quete.js"></script>
 <script src="epreuves.js"></script>
 <script src="sync.js"></script>
 <script src="emojis.js"></script>

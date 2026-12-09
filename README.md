@@ -190,6 +190,20 @@ Il commence le lendemain de la victoire sur l'Hydre éveillée (le jeu note ce j
 - Décors : quatre peintures du domaine public téléchargées par le robot Décors (`outils/decors.py`, il les cherche sur Wikimedia Commons).
 - Si Campé n'est pas vaincue au jour 60 du récit, la finale revient chaque jour (un peu plus facile à chaque tentative). Ensuite, des épreuves générées avec les ennemis des Forges, en attendant le Chant III.
 
+## La trame de fond (fichier `quete.js`)
+
+Pour que l'histoire se suive d'un jour à l'autre :
+- **Ta quête**, sur l'accueil : l'objectif du chapitre, le prochain Gardien (« dans 3 jours »), et deux liens : « Ce que tu sais » (une phrase apprise par jour tissé, du plus récent au plus ancien, chapitre par chapitre) et « Le chapitre » (relire l'ouverture).
+- **Ouverture de chapitre** : une fois par chapitre, à l'accueil, Clotho (ou un compagnon) dit ce qui s'est passé, où l'on va et pourquoi. Un joueur déjà en cours de chapitre la voit à la mise à jour.
+- **Demain…** : en fin d'épreuve (et sur l'accueil quand le jour est fait), le titre et le présage du jour suivant.
+- Les scènes des jours 23 à 30 du Chant I relient davantage les combats à la trame (le Sceau, Kronar, Atropos, l'Hydre).
+
+Pour modifier un objectif, une ouverture ou un indice : `quete.js` (CHAPITRES, INDICES ; clé = jour du Chant, de 1 à 90).
+
+## Difficulté des Chants II et III
+
+Réglée par simulation avec une équipe réaliste (talismans au niveau 3, butin équipé, cartes améliorées) : environ 80 à 85 % de victoires les jours ordinaires, 35 à 60 % au premier essai contre la plupart des Gardiens (quelques-uns, comme Talos, Triton ou Charybde, restent plus faciles), autour de 40 % contre Campé et 75 % contre Kétos. Une finale ratée s'adoucit de 8 % à chaque nouvel essai (jusqu'à -45 %), pour qu'elle ne devienne jamais impossible. Réglages : `DURCI2`, `GARDE2`, `DURCI3`, `GARDE3` dans `epreuves.js`.
+
 ## Le Chant III : « Les Îles du Couchant »
 
 Après la victoire sur Campé (jour 60 du Chant), le Chant III commence le lendemain (`histoire.debutChant3`), dans `chant3.js` : 30 jours (61 à 90), quatre chapitres (IX Le Port des fileuses, X L'Île de Circé, XI Les Écueils, XII Le Phare d'Atropos).

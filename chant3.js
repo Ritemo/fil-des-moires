@@ -118,7 +118,7 @@
         ['phaena', "Ils lui ont volé sa conque et lui en ont donné une autre. Il ne sait même pas qu'il souffle pour eux."],
         ['clotho', "Rends-lui sa conque, Errant. Une tempête de moins, c'est toujours ça."]
       ],
-      rencontres: [R('Les vagues hautes', ['harpie', 'stymphalide', 'nereide']), R('La galère des Effilés', ['effile', 'pirate', 'effile']), R('La proue', ['pirate', 'effile', 'kere'])],
+      rencontres: [R('Les vagues hautes', ['harpie', 'stymphalide', 'nereide'], { pvMax: 0.85 }), R('La galère des Effilés', ['effile', 'pirate', 'effile'], { pvMax: 0.85 }), R('La proue', ['pirate', 'effile', 'kere'], { pvMax: 0.85 })],
       fin: {
         victoire: ['phaena', "La conque d'or est à bord. Elle est froide. Et la note grave approche."],
         defaite: ['phaena', "La galère s'éloigne avec la conque. Demain, Triton viendra nous chercher lui-même."]
@@ -153,7 +153,7 @@
         ['phaena', "Les lions ne bougent pas. Leurs fils sont doux. Ils étaient des hommes, eux aussi."],
         ['kelos', "Kelos se met en boule contre l'Errant. Pour une fois, il ne fait pas semblant de ne pas avoir peur."]
       ],
-      rencontres: [R('La plage aux lions', ['pourceau', 'pourceau']), R('La forêt', ['pourceau', 'stymphalide']), R('La fumée bleue', ['pourceau', 'biche', 'pourceau'])],
+      rencontres: [R('La plage aux lions', ['pourceau', 'pourceau', 'pourceau']), R('La forêt', ['pourceau', 'stymphalide', 'pourceau']), R('La fumée bleue', ['pourceau', 'biche', 'pourceau'])],
       fin: {
         victoire: ['phaena', "Quand un pourceau tombe, il redevient un homme quelques instants. Il dit merci, puis il s'endort."],
         defaite: ['phaena', "Ils sont nombreux, et ils ne veulent pas vraiment nous faire du mal. C'est le plus difficile."]
@@ -184,7 +184,7 @@
         ['circe', "Et toi, la petite oracle. Tes yeux s'éteignent. Je pourrais les rallumer. Je peux presque tout, ici."],
         ['phaena', "Ne l'écoute pas, Errant. Ou plutôt, écoute-la bien. Elle ne ment jamais. Elle choisit seulement ce qu'elle dit."]
       ],
-      rencontres: [R('Le vestibule', ['pourceau', 'automate']), R('La salle des toiles', ['pourceau', 'pourceau', 'biche']), R('Les lions du trône', ['pourceau', 'automate', 'pourceau'])],
+      rencontres: [R('Le vestibule', ['pourceau', 'automate', 'pourceau']), R('La salle des toiles', ['pourceau', 'pourceau', 'biche']), R('Les lions du trône', ['pourceau', 'automate', 'pourceau'])],
       fin: {
         victoire: ['circe', "Tu as abîmé mes gardes. Ce n'est pas grave, j'en fabrique tous les jours. Reviens demain : je t'offrirai à boire."],
         defaite: ['circe', "Déjà fatigué ? Repose-toi, petit tisserand. Demain, je t'offrirai à boire."]
@@ -202,7 +202,7 @@
         ['hermes', "Tu me dois déjà quelque chose, d'ailleurs. Je n'oublie jamais un passage sans payer.", 'j57=ruse'],
         ['clotho', "Bats-toi d'abord contre ses servants. Tu choisiras ensuite comment entrer chez elle."]
       ],
-      rencontres: [R('La cour', ['pourceau', 'pourceau']), R('Le cellier', ['automate', 'pourceau', 'biche']), R('La table de Circé', ['pourceau', 'automate', 'pourceau'])],
+      rencontres: [R('La cour', ['pourceau', 'pourceau', 'stymphalide']), R('Le cellier', ['automate', 'pourceau', 'biche']), R('La table de Circé', ['pourceau', 'automate', 'pourceau'])],
       fin: {
         victoire: ['circe', "Tu as faim, tu as soif. La coupe t'attend. Prends-la, ou ne la prends pas : c'est la seule chose que je te laisse choisir."],
         defaite: ['circe', "Même vaincu, tu as soif. La coupe t'attend."]
@@ -476,7 +476,7 @@
       nouveau: "Un choix t'attend à la fin de l'épreuve, quelle qu'en soit l'issue.",
       maree: true, invite: 'lysandre_amie', inviteSi: 'j48=nom',
       scene: [
-        ['atropos', "Le fil de la petite oracle. Il ne tient plus qu'à moi. Tu veux savoir pourquoi ?"],
+        ['atropos', "Aux Portes du Tartare, je t'ai proposé de couper le fil de la petite oracle. Aujourd'hui, il ne tient plus qu'à moi. Tu veux savoir pourquoi ?"],
         ['atropos', "Parce que ton fuseau ne tourne pas comme les autres, Errant. Il use tout ce qui le regarde. Le premier Errant a usé mes sœurs, presque."],
         ['atropos', "Je te propose un marché : je coupe son fil, et je le noue au tien. Elle vivra tant que tu vivras. Pas un jour de plus."],
         ['clotho', "Ne lui fais pas confiance. Ou fais-lui confiance, mais garde ta main sur ton propre fil."],

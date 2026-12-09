@@ -313,13 +313,14 @@
       ]
     },
     pourceau: {
-      id: 'pourceau', nom: 'Marin changé en pourceau', emoji: '🐖', affinite: 'sylve', pvMax: 135, attaque: 28, defense: 12, vitesse: 100,
+      id: 'pourceau', nom: 'Marin changé en pourceau', emoji: '🐖', affinite: 'sylve', pvMax: 170, attaque: 32, defense: 12, vitesse: 100,
       comportement: 'aleatoire', mortel: true,
       desc: "Un marin qui a bu le vin de Circé. Il grogne, il fouit, mais ses yeux sont encore ceux d'un homme qui voudrait rentrer chez lui.",
-      special: "Un homme sous un sort : on ne le lie pas. Sa Charge le fait reculer d'un cran dans la file. La Flamme le blesse (et le sort se brise s'il tombe).",
+      special: "Un homme sous un sort : on ne le lie pas. Sa Charge repousse sa cible dans la file ; tous les 3 tours, Bousculade sur toute l'équipe. La Flamme le blesse (et le sort se brise s'il tombe).",
       competences: [
         { id: 'groin', nom: 'Coup de groin', type: 'attaque', cible: 'ennemi', puissance: 28, poids: 'leger', affinite: 'airain' },
-        { id: 'charge_p', nom: 'Charge', type: 'attaque', cible: 'ennemi', puissance: 32, recul: 20, poids: 'normal', affinite: 'sylve' }
+        { id: 'charge_p', nom: 'Charge', type: 'attaque', cible: 'ennemi', puissance: 32, recul: 20, poids: 'normal', affinite: 'sylve' },
+        { id: 'bousculade', nom: 'Bousculade', type: 'attaque', cible: 'ennemi', zone: true, puissance: 20, poids: 'normal', affinite: 'sylve', chaque: 3 }
       ]
     },
     pirate: {
@@ -334,7 +335,7 @@
       ]
     },
     triton: {
-      id: 'triton', nom: 'Triton de la tempête', emoji: '🧜‍♂️', affinite: 'vent', pvMax: 3000, attaque: 56, defense: 22, vitesse: 112,
+      id: 'triton', nom: 'Triton de la tempête', emoji: '🧜‍♂️', affinite: 'vent', pvMax: 3600, attaque: 60, defense: 22, vitesse: 112,
       comportement: 'aleatoire', gardien: true,
       desc: "Le fils de Poséidon souffle dans sa conque pour calmer ou lever la mer. Quelqu'un lui a volé sa conque d'or ; il souffle maintenant dans une conque noire, et la mer ne se calme plus.",
       special: "Vent : la Foudre le blesse, le Roc lui résiste. Tous les 3 tours, Conque des tempêtes sur toute l'équipe : elle repousse tout le monde dans la file.",
@@ -368,7 +369,7 @@
       ]
     },
     charybde: {
-      id: 'charybde', nom: 'Charybde', emoji: '🌀', affinite: 'onde', pvMax: 2900, attaque: 60, defense: 26, vitesse: 80,
+      id: 'charybde', nom: 'Charybde', emoji: '🌀', affinite: 'onde', pvMax: 3800, attaque: 66, defense: 26, vitesse: 100,
       comportement: 'aleatoire', gardien: true,
       desc: "Trois fois par jour, elle avale la mer et la recrache. Les navires qui passent trop près ne laissent même pas d'épave.",
       special: "Lente mais terrible. Tous les 3 tours, Tourbillon sur toute l'équipe : il repousse tout le monde dans la file. À marée haute, son Onde frappe encore plus fort. La Sylve la blesse.",
@@ -379,7 +380,7 @@
       ]
     },
     ketos: {
-      id: 'ketos', nom: 'Kétos, le monstre des abysses', emoji: '🐳', affinite: 'onde', pvMax: 3400, attaque: 64, defense: 26, vitesse: 95,
+      id: 'ketos', nom: 'Kétos, le monstre des abysses', emoji: '🐳', affinite: 'onde', pvMax: 4400, attaque: 64, defense: 26, vitesse: 105,
       mecanique: 'ketos', comportement: 'aleatoire', gardien: true,
       desc: "Le monstre que Poséidon envoya contre Andromède. Persée l'avait cru mort. Il dormait sous le troisième Sceau, et le Sceau s'est fendu.",
       special: "Il suit la marée. Marée haute : il plonge et encaisse 40 % de moins. Marée basse : il s'échoue et encaisse 30 % de plus. Garde tes gros coups pour la marée basse. Tous les 3 tours, Raz-de-marée sur toute l'équipe. La Sylve le blesse.",
