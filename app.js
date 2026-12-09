@@ -247,7 +247,7 @@
       if (id === 'corbeau') return ouvrirCorbeau();
       ouvrirTresors();
       if (id === 'offrande') { if (P.offrandeDisponible(profil, d)) ouvrirAmphore(); return; }
-      if (id === 'defi') { toast(b.title); return; }
+      if (id === 'defi') { toast(b.title); document.querySelector('[data-onglet=tresors]').click(); return; }
       const t = document.querySelector('[data-act=' + id + ']'); if (t) t.click();
     });
   }
@@ -256,6 +256,7 @@
     partie = null;
     setTimeout(listeAujourdhui, 0);
     setTimeout(evenementsDuRecit, 400);
+    setTimeout(chargerAutresAccueil, 3000);
     const rattraper = profil.derniereDate === aujourdhui() && (profil.rattrapage || 0) > 0;
     const fait = profil.derniereDate === aujourdhui() && !rattraper;
     const jour = fait ? Math.max(1, profil.joursJoues) : profil.joursJoues + 1;
@@ -472,6 +473,27 @@
     const [autres] = await Promise.all([autresJoueurs(), relever().catch(() => false)]);
     autresDefi = avecAnnonces(autres);
     poser(autresDefi); listeAujourdhui();
+    annoncerDefi(d);
+    // Réserves qui débordent : suggérer un colis
+    const tot = Object.values(profil.activites.materiaux || {}).reduce((a, b) => a + b, 0), z = $('defiSemaine');
+    if (autres.length && tot >= 150 && z) z.insertAdjacentHTML('beforeend', `<div class="small" style="margin:4px 0 8px">📦 Tes réserves débordent (${tot} matériaux) : ${echapper(autres[0].nom)} en manque peut-être. Envoie-lui un colis depuis la Forge, rubrique Atelier.</div>`);
+  }
+  // Quand le défi de la semaine est atteint, le Corbeau prévient tout le monde (une fois par semaine)
+  function annoncerDefi(d) {
+    if (!S.conf() || !autresDefi || !autresDefi.length) return;
+    const e = A.etatDefi(profil, d, autresDefi), sem = A.semaine(d);
+    if (!e.ok || profil.activites.defi.annonce) return;
+    const deja = corbeau.liste.some(m => m.type === 'msg' && /^🎯 Défi/.test(m.texte || '') && A.semaine(jourDe(m.t)) === sem);
+    profil.activites.defi.annonce = true; sauver();
+    if (!deja) S.poster({ texte: '🎯 Défi « ' + e.nom + ' » réussi à vous deux ! Venez réclamer votre récompense dans l\'Agora.' });
+  }
+  // Charge les autres tisserands en arrière-plan pour la liste « Aujourd'hui » (défi, Titan à deux)
+  let chargeAujourdhui = false;
+  async function chargerAutresAccueil() {
+    if (chargeAujourdhui || autresDefi || !S.conf() || typeof A === 'undefined' || !profil.activites) return;
+    chargeAujourdhui = true;
+    const [autres] = await Promise.all([autresJoueurs(), relever().catch(() => false)]);
+    autresDefi = avecAnnonces(autres); listeAujourdhui(); annoncerDefi(aujourdhui());
   }
   let autresDefi = null;
 
@@ -539,10 +561,13 @@
       <div class="palier"><span class="ic">🗡️</span><span><b>Affûter une carte</b> : +${A.AFFUTAGE.doublons} doublons (${reste}/${A.AFFUTAGE.parJour} aujourd'hui)<br>${cout(A.AFFUTAGE.cout)}<br>
         <select id="affuteSel" class="porterSel choixAtelier">${cartes.map(x => `<option value="${x.id}">${x.c.nom} · niv. ${x.n.niveau} · ${x.n.doublons || 0}/${(P.coutAmelioration(profil, x.id) || {}).doublons || '?'} doublons</option>`).join('')}</select></span>
         <button id="affuteGo" ${reste > 0 && cartes.length ? '' : 'disabled'}>Affûter</button></div>
+      <div class="sousTitre">🎒 Le barda</div><p class="small">Fabrique des objets ; avant une épreuve, emporte-en jusqu'à ${A.BARDA_MAX}. Chacun sert pour toute l'épreuve, puis il est consommé. ${A.STOCK_MAX} de chaque au plus.</p>
+      ${A.BARDA.map(o => `<div class="palier"><span class="ic">${o.emoji}</span><span><b>${o.nom}</b> <span class="small">(${A.stockBarda(profil)[o.id] || 0}/${A.STOCK_MAX})</span><br><span class="small">${o.desc}</span><br>${cout(o.recette)}</span><button data-fabrique="${o.id}">Fabriquer</button></div>`).join('')}
       <div id="colisZone"></div>`;
   }
   function brancherAtelier() {
     const L = $('lexiqueCorps'), d = aujourdhui();
+    L.querySelectorAll('[data-fabrique]').forEach(b => b.onclick = () => { const o = A.fabriquer(profil, b.dataset.fabrique); if (o) { SON.jouer('evolue'); sauver(); toast(o.emoji + ' ' + o.nom + ' rangé dans ton barda.'); ouvrirForge(); } else toast('Pas assez de matériaux, ou réserve pleine.'); });
     L.querySelectorAll('[data-transmu]').forEach(b => b.onclick = () => { if (A.transmuter(profil, b.dataset.transmu)) { SON.jouer('evolue'); sauver(); ouvrirForge(); } else toast('Pas assez de matériaux.'); });
     if ($('affuteGo')) $('affuteGo').onclick = () => { const id = $('affuteSel').value;
       if (A.affuter(profil, d, id)) { SON.jouer('evolue'); sauver(); const cc = profil.cartes[id], ca = P.coutAmelioration(profil, id);
@@ -683,21 +708,29 @@
 
   // ----- Les Astragales d'Hermès -----
   function ouvrirAstragales(dernier) {
-    const d = aujourdhui(), x = A.etatAstragales(profil, d);
-    const os = c => c.map(v => `<span class="osselet">${v}</span>`).join('');
-    const res = dernier ? `<div class="astra"><div><span class="small">Toi</span><div>${os(dernier.toi)}</div><b>${dernier.vt.nom}</b></div><div><span class="small">Hermès</span><div>${os(dernier.lui)}</div><b>${dernier.vh.nom}</b></div></div>
+    const d = aujourdhui(), x = A.etatAstragales(profil, d), encours = x.encours;
+    const os = (c, relancables) => c.map((v, i) => relancables ? `<button class="osselet choisir" data-os="${i}">${v}</button>` : `<span class="osselet">${v}</span>`).join('');
+    const res = dernier ? `<div class="astra"><div><span class="small">Toi${dernier.relances.length ? ' (' + dernier.relances.length + ' relancé' + (dernier.relances.length > 1 ? 's' : '') + ')' : ''}</span><div>${os(dernier.toi)}</div><b>${dernier.vt.nom}</b></div><div><span class="small">Hermès</span><div>${os(dernier.lui)}</div><b>${dernier.vh.nom}</b></div></div>
       <p class="${dernier.issue === 'gagne' ? 'vert' : dernier.issue === 'perdu' ? 'rouge' : ''}"><b>${dernier.issue === 'gagne' ? '🎉 Gagné : +' + dernier.gain + ' drachmes' : dernier.issue === 'perdu' ? 'Perdu : ' + dernier.gain + ' drachmes' : 'Égalité : ta mise t\'est rendue'}</b></p>` : '';
+    const jeu = encours ? `<div class="astra"><div style="grid-column:1/3"><span class="small">Ton lancer : ${A.valeurCoup(encours.toi).nom}. Touche jusqu'à 2 osselets à relancer, ou garde-les.</span><div>${os(encours.toi, true)}</div></div></div>
+      <div style="display:flex;gap:8px"><button class="principal" id="astraFin" style="flex:1">Garder</button><button id="astraRel" style="flex:1" disabled>Relancer la sélection</button></div>`
+      : x.parties >= A.PARTIES_MAX ? '<p>Hermès range ses osselets : « Assez pour aujourd\'hui, mortel. Reviens demain. »</p>'
+      : `<button class="principal" id="astraGo" style="width:100%" ${profil.drachmes >= A.MISE ? '' : 'disabled'}>Lancer (mise ${A.MISE} 🪙)</button>`;
     ouvrirModale('🎲 Les Astragales d\'Hermès', `${introAct('astragales')}
       <div class="bourse"><span>Parties : ${x.parties}/${A.PARTIES_MAX}</span><span>Bilan du jour : ${x.bilan >= 0 ? '+' : ''}${x.bilan} 🪙</span></div>
-      ${res}
-      <p class="small">Quatre osselets (faces 1, 3, 4, 6). Le plus gros total gagne. Le Coup de Vénus (quatre faces différentes) bat tout et rapporte le triple ; le Chien (quatre 1) perd tout.</p>
-      ${x.parties >= A.PARTIES_MAX ? '<p>Hermès range ses osselets : « Assez pour aujourd\'hui, mortel. Reviens demain. »</p>'
-        : `<button class="principal" id="astraGo" style="width:100%" ${profil.drachmes >= A.MISE ? '' : 'disabled'}>Lancer (mise ${A.MISE} 🪙)</button>`}`);
-    if ($('astraGo')) $('astraGo').onclick = () => {
-      const r = A.jouerAstragales(profil, d); if (!r) return;
-      SON.jouer(r.issue === 'gagne' ? 'victoire' : r.issue === 'perdu' ? 'rate' : 'clic'); sauver(); majBandeau(); ouvrirAstragales(r);
-      document.querySelectorAll('.osselet').forEach((o, i) => { o.style.animationDelay = (i * 60) + 'ms'; });
-    };
+      ${res}${jeu}
+      <p class="small">Quatre osselets (faces 1, 3, 4, 6). Tu peux relancer 2 osselets une fois, puis Hermès lance les siens. Le plus gros total gagne. Le Coup de Vénus (quatre faces différentes) bat tout et rapporte le triple ; quatre faces identiques valent 50 plus la face ; le Chien (quatre 1) perd tout.</p>`);
+    const choix = [];
+    document.querySelectorAll('[data-os]').forEach(b => b.onclick = () => {
+      const i = +b.dataset.os, k = choix.indexOf(i);
+      if (k >= 0) choix.splice(k, 1); else if (choix.length < 2) choix.push(i); else return;
+      b.classList.toggle('on', choix.includes(i)); $('astraRel').disabled = !choix.length; SON.jouer('clic');
+    });
+    const finir = rel => { const r = A.finirAstragales(profil, d, rel); if (!r) return; SON.jouer(r.issue === 'gagne' ? 'victoire' : r.issue === 'perdu' ? 'rate' : 'clic'); sauver(); majBandeau(); ouvrirAstragales(r);
+      document.querySelectorAll('.osselet').forEach((o, i) => { o.style.animationDelay = (i * 60) + 'ms'; }); };
+    if ($('astraFin')) $('astraFin').onclick = () => finir([]);
+    if ($('astraRel')) $('astraRel').onclick = () => finir(choix);
+    if ($('astraGo')) $('astraGo').onclick = () => { if (A.lancerAstragales(profil, d)) { SON.jouer('clic'); sauver(); majBandeau(); ouvrirAstragales(); document.querySelectorAll('.osselet').forEach((o, i) => { o.style.animationDelay = (i * 60) + 'ms'; }); } };
   }
 
   // ----- Arène -----
@@ -940,7 +973,7 @@
     const especes = [...new Set(liens.map(l => l.espece))];
     const cases = liens.slice().sort((a, b) => especes.indexOf(a.espece) - especes.indexOf(b.espece));
     const tuile = l => { const c = D.CREATURES.find(x => x.id === l.espece), t = P.trait(l.trait), actif = profil.lienActif === l.uid;
-      return `<button class="caseEnclos${actif ? ' actif' : ''}" data-uid="${l.uid}" style="--a:${aff(c.affinite).couleur}"><span class="ico">${c.emoji}</span><b>${l.surnom}</b><span class="small">${t ? t.nom : ''}</span><span class="small effetTrait">${t ? t.desc : ''}</span>${(() => { const tid = profil.activites && A.portesDe(profil.activites)[l.uid], ta = tid && A.talisman(tid); return ta ? `<span class="small">${ta.emoji} ${ta.nom}</span>` : ''; })()}${actif ? '<span class="badge">⚔️ En équipe</span>' : ''}</button>`; };
+      return `<button class="caseEnclos${actif ? ' actif' : ''}" data-uid="${l.uid}" style="--a:${aff(c.affinite).couleur}"><span class="ico">${c.emoji}</span><b>${l.surnom}</b><span class="small">${t ? t.nom : ''}</span><span class="small effetTrait">${t ? t.desc : ''}</span><span class="small">🔗 lien ${P.niveauLien(l)}/5</span>${(() => { const tid = profil.activites && A.portesDe(profil.activites)[l.uid], ta = tid && A.talisman(tid); return ta ? `<span class="small">${ta.emoji} ${ta.nom}</span>` : ''; })()}${actif ? '<span class="badge">⚔️ En équipe</span>' : ''}</button>`; };
     let vides = ''; for (let i = cases.length; i < P.LIENS_MAX; i++) vides += '<div class="caseEnclos vide">·</div>';
     const html = intro + `<div class="bourse"><span>🐾 ${liens.length} / ${P.LIENS_MAX} créatures</span><span>${profil.creature === 'griffon' ? '🦅 Kelos en équipe' : ''}</span></div>
       <div class="enclos">${cases.map(tuile).join('')}${vides}</div>
@@ -963,6 +996,7 @@
       <div class="sousTitre">Ses cartes (communes à son espèce)</div><div>${cartes || '<span class="small">aucune</span>'}</div>
       <div class="sousTitre">Surnom</div><div class="saisieMsg"><input id="surnom" maxlength="20" value="${echapper(l.surnom)}"><button id="renommer">Renommer</button></div>
       <button class="principal" id="lienEquipe" style="width:100%;margin-top:10px" ${actif ? 'disabled' : ''}>${actif ? '⚔️ Déjà dans l\'équipe' : 'Mettre dans l\'équipe'}</button>
+      ${(() => { const n = P.niveauLien(l), prochain = P.SEUILS_LIEN[n]; return `<p class="small">🔗 Lien de niveau <b>${n}</b>/5${n > 1 ? ' (+' + 5 * (n - 1) + ' % de PV et d\'attaque)' : ''} · ${l.combats || 0} épreuve(s) gagnée(s) ensemble${prochain !== undefined ? ', niveau suivant à ' + prochain : ''}.</p>`; })()}
       ${(() => { const tal = profil.activites && A.portesDe(profil.activites)[uid] && A.talisman(A.portesDe(profil.activites)[uid]); return `<p class="small">Talisman : ${tal ? tal.emoji + ' ' + tal.nom + ' (' + tal.effet(profil.activites.talismans[tal.id]) + ')' : 'aucun'}. On le choisit à la Forge.</p>`; })()}
       <button id="lienLiberer" style="width:100%;margin-top:8px">Libérer cette créature</button>
       <button class="lien" id="lienRetour" style="margin-top:8px">← L'Enclos</button>`);
@@ -1139,7 +1173,7 @@
     };
     return true;
   }
-  $('versionJeu').innerHTML = 'Version 1.27.2 · illustrations Fluent Emoji (MIT)<br>Décors : peintures du domaine public (Chichkine, Friedrich, Böcklin, von Klenze), Wikimedia Commons';
+  $('versionJeu').innerHTML = 'Version 1.34.0 · illustrations Fluent Emoji (MIT)<br>Décors : peintures du domaine public (Chichkine, Friedrich, Böcklin, von Klenze), Wikimedia Commons';
   $('reglagesOk').onclick = () => { if (partie && ecranAvantReglages) ecran(ecranAvantReglages); else accueil(); };
   $('reglageClotho').onchange = e => { profil.clotho = e.target.value; sauver(); };
 
@@ -1263,9 +1297,26 @@
     const r = partie.ep.rencontres[partie.rencontre];
     $('introTitre').textContent = r.nom + ' · ce qui t\'attend';
     $('introListe').innerHTML = (partie.mode ? partie.ennemis : P.ennemisPourJoueur(r, profil, partie.jour)).map(ficheEnnemi).join('');
+    afficherBarda();
     ecran('intro');
     if (partie.rencontre === 0 && !(partie.mode === 'labyrinthe' && partie.salle > 1)) avertirTalismans();
   }
+  // Le barda : jusqu'à 2 objets emportés pour l'épreuve du jour (choisis avant la première rencontre)
+  function afficherBarda() {
+    const z = $('introBarda'); z.innerHTML = '';
+    if (typeof A === 'undefined' || !profil.activites || partie.mode) return;
+    if (partie.barda) { if (partie.barda.length) z.innerHTML = '<div class="barda small">🎒 Dans ton barda : ' + partie.barda.map(id => { const o = A.BARDA.find(x => x.id === id); return o.emoji + ' ' + o.nom; }).join(', ') + '</div>'; return; }
+    const st = A.stockBarda(profil), dispo = A.BARDA.filter(o => st[o.id] > 0);
+    if (!dispo.length) return;
+    partie.bardaChoix = partie.bardaChoix || [];
+    z.innerHTML = `<div class="barda"><b>🎒 Ton barda</b> <span class="small">(jusqu'à ${A.BARDA_MAX} objets pour toute l'épreuve)</span><div class="objets">${dispo.map(o => `<button class="objet${partie.bardaChoix.includes(o.id) ? ' on' : ''}" data-objet="${o.id}" title="${o.desc}">${o.emoji} ${o.nom} ×${st[o.id]}</button>`).join('')}</div><div class="small" id="bardaDesc">${partie.bardaChoix.map(id => A.BARDA.find(x => x.id === id).desc).join(' ') || 'Touche un objet pour l\'emporter.'}</div></div>`;
+    z.querySelectorAll('[data-objet]').forEach(b => b.onclick = () => {
+      const id = b.dataset.objet, i = partie.bardaChoix.indexOf(id);
+      if (i >= 0) partie.bardaChoix.splice(i, 1); else if (partie.bardaChoix.length < A.BARDA_MAX) partie.bardaChoix.push(id); else return toast('Deux objets au plus.');
+      SON.jouer('clic'); afficherBarda();
+    });
+  }
+  const aBarda = id => !!(partie && partie.barda && partie.barda.includes(id));
   // Un talisman porté par un personnage qui ne combat pas, alors qu'un combattant n'en a pas : on le signale (une fois par jour)
   function avertirTalismans() {
     if (typeof A === 'undefined' || !profil.activites || profil.activites.avisTalisman === aujourdhui()) return;
@@ -1277,11 +1328,14 @@
     const t = A.talisman(portes[oisifs[0]]);
     toast('💡 ' + t.emoji + ' ' + t.nom + ' est porté par ' + porteurNom(oisifs[0]) + ', qui ne combat pas. ' + nus[0].nom + ' pourrait le porter (Forge).');
   }
-  $('btnCombat').onclick = () => { ecran('combat'); lancerRencontre(); };
+  $('btnCombat').onclick = () => {
+    if (partie && !partie.mode && !partie.barda && typeof A !== 'undefined' && profil.activites) { partie.barda = A.emporter(profil, partie.bardaChoix || []); if (partie.barda.length) sauver(); }
+    ecran('combat'); lancerRencontre(); };
 
   function lienDuJour() {
     const b = P.lienBonus(profil);
     if (partie.ep.lienBonus) D.CREATURES.forEach(c => { b[c.id] = (b[c.id] || 0) + partie.ep.lienBonus; });
+    if (aBarda('filet')) D.CREATURES.forEach(c => { b[c.id] = (b[c.id] || 0) + 0.15; });
     return b;
   }
   function lancerRencontre() {
@@ -1293,7 +1347,12 @@
       allies: partie.mode ? copie(partie.allies) : A.appliquerTalisman(P.equipeDuJoueur(partie.ep, profil, partie.jour), profil.activites).concat(partie.ep.invite ? [P.invite(partie.ep.invite, profil)] : []),
       chaleur: !partie.mode && !!partie.ep.chaleur,
       ennemis: partie.mode ? copie(partie.ennemis) : P.ennemisPourJoueur(r, profil, partie.jour), reprise: partie.reprise, gloire: partie.gloire,
-      gloireActive: partie.mode ? false : partie.ep.gloire, secondSouffle: partie.mode ? false : P.secondSouffle(profil), lienBonus: partie.mode ? {} : lienDuJour() });
+      gloireActive: partie.mode ? false : partie.ep.gloire, secondSouffle: partie.mode ? false : P.secondSouffle(profil) || (aBarda('ambroisie') && !partie.ambroisieBue), lienBonus: partie.mode ? {} : lienDuJour() });
+    // Barda : huile et pelote valent pour chaque rencontre de l'épreuve
+    if (!partie.mode) partie.etat.unites.filter(u => u.camp === 'allie').forEach(u => {
+      if (aBarda('huile')) u.attaque = Math.round(u.attaque * 1.1);
+      if (aBarda('pelote') && partie.rencontre >= 0) u.energie = Math.min(u.energieMax || 5, (u.energie || 0) + 1);
+    });
     const o = profil.activites && profil.activites.oracle;
     if (!partie.mode && !partie.echo && partie.rencontre === 0 && o && o.presage === partie.jour) {
       partie.etat.unites.filter(u => u.camp === 'allie').forEach(u => { u.etats.critique = true; });
@@ -1355,10 +1414,11 @@
     if (partie.mode === 'labyrinthe' && partie.etat.fini === 'victoire') return salleSuivante();
     if (partie.mode) return terminerActivite();
     const etat = partie.etat;
+    if (aBarda('ambroisie') && !etat.secondSouffle && !P.secondSouffle(profil)) partie.ambroisieBue = true;
     if (etat.fini === 'victoire' && partie.rencontre < partie.ep.rencontres.length - 1) {
       partie.reprise = {};
       etat.unites.filter(u => u.camp === 'allie').forEach(u => {
-        const pv = u.ko ? Math.round(u.pvMax * 0.25) : Math.min(u.pvMax, u.pv + Math.round(u.pvMax * D.SOIN_ENTRE));
+        const pv = u.ko ? Math.round(u.pvMax * 0.25) : Math.min(u.pvMax, u.pv + Math.round(u.pvMax * (D.SOIN_ENTRE + (aBarda('baume') ? 0.25 : 0))));
         partie.reprise[u.id] = { pv, energie: u.energie };
       });
       partie.gloire = etat.gloire;
@@ -1398,6 +1458,7 @@
       profil.rangs = rangs; profil.joursJoues = partie.jour; profil.derniereDate = auj;
       g = P.gains(victoire, etoiles);
       g = P.bonusDuJour(g, partie.ep);
+      if (victoire) { const pl = P.progresserLien(profil); if (pl) setTimeout(() => toast('🔗 ' + (pl.lien.surnom || pl.lien.espece) + ' : lien de niveau ' + pl.niveau + ' (+' + 5 * (pl.niveau - 1) + ' % de PV et d\'attaque)'), 2500); }
       const sceau = partie.ep.sceau || 'maia';
       if (victoire && partie.ep.final && !profil.histoire.sceaux.includes(sceau)) {
         profil.histoire.sceaux.push(sceau);
@@ -1470,7 +1531,7 @@
     const equipee = (profil.equipement[h.id] || []).includes(id);
     return `<div class="tuile ${opts.grande ? 'grande' : ''} ${c.evoluee ? 'evoluee' : ''} ${equipee && opts.montrerEquipe ? 'equipee' : ''}" style="--r:${P.COULEURS_RARETE[r]}" data-id="${id}">
       ${c.cout ? `<div class="cout">🔹${c.cout}</div>` : ''}
-      <div class="art" style="--a:${a.couleur}"><span>${c.art || a.icone}</span><div class="affb" title="${a.nom}">${a.icone}</div><div class="nv">${c.evoluee ? '✦ ' : ''}Nv ${niveau}</div></div>
+      <div class="art" style="--a:${a.couleur}"><span>${c.art || a.icone}</span><div class="affb" title="${a.nom}">${a.icone}</div><div class="nv">${c.evoluee ? "✦ " : ""}Nv ${niveau}${possede && possede.eveil ? " " + "🌟".repeat(possede.eveil) : ""}</div></div>
       <div class="nom">${c.nom}</div>
       <div class="sous">${h.emoji} ${h.nom}</div>
       ${possede ? barreDoublons(id, opts.ajout) : ''}
@@ -1614,7 +1675,7 @@
     $('colListe').innerHTML = boutonEnclos + blocCreature + groupes.map(h => {
       const ids = h.competences.filter(c => c.type !== 'garde' && (!c.secret || profil.cartes[c.id])).map(c => c.id);
       const eq = profil.equipement[h.id] || [];
-      return `<h3>${h.emoji} ${h.nom} <span class="small">${eq.length}/${P.SLOTS} équipées</span></h3><div class="grille">` + ids.map(id => tuileCarte(id, { montrerEquipe: true })).join('') + '</div>';
+      return `<h3>${h.emoji} ${h.nom} <span class="small">${eq.length}/${P.slots(profil, h.id)} équipées</span></h3><div class="grille">` + ids.map(id => tuileCarte(id, { montrerEquipe: true })).join('') + '</div>';
     }).join('');
     $('colListe').querySelectorAll('.choixCrea').forEach(t => t.onclick = () => { P.choisirLien(profil, t.dataset.lien); sauver(); ouvrirCollection(true); });
     if ($('voirEnclos')) $('voirEnclos').onclick = () => ouvrirEnclos(() => ouvrirCollection(preparation));
@@ -1632,7 +1693,7 @@
     const evo = D.EVOLUTIONS[id];
     const a = aff(c.affinite);
     const fort = (M.FORT_CONTRE[c.affinite] || []).map(x => aff(x).icone + ' ' + aff(x).nom).join(', ');
-    const p = n => c.puissance ? Math.round(c.puissance * P.multiplicateurCarte(n)) : null;
+    const p = n => c.puissance ? Math.round(c.puissance * P.multiplicateurCarte(n) * (1 + P.EVEIL_BONUS * (possede.eveil || 0))) : null;
     const equipee = (profil.equipement[h.id] || []).includes(id);
     $('titreModale').textContent = c.nom;
     $('onglets').innerHTML = '';
@@ -1644,15 +1705,19 @@
       ${cout ? `<div class="ligne">Pour le niveau ${possede.niveau + 1} : 🃏 ${possede.doublons}/${cout.doublons} exemplaires et 🪙 ${cout.drachmes} (tu as ${profil.drachmes})</div>` : '<div class="ligne">Niveau maximum atteint.</div>'}
       ${evo && !c.evoluee ? `<div class="ligne evoLigne">✦ <b>Évolution au niveau 5</b> : ${evo.art} ${evo.nom}. ${evo.desc}${possede.niveau >= P.NIVEAU_MAX_CARTE ? ` Coût : 🪙 ${D.COUT_EVOLUTION} (tu as ${profil.drachmes}).` : ''}</div>` : ''}
       ${c.evoluee ? '<div class="ligne evoLigne">✦ <b>Carte évoluée.</b></div>' : ''}
+      ${possede.niveau >= P.NIVEAU_MAX_CARTE ? (() => { const ce = P.coutEveil(profil, id), e = possede.eveil || 0, m = profil.activites ? profil.activites.materiaux : {};
+        return `<div class="ligne evoLigne">🌟 <b>Éveil ${'✦'.repeat(e)}${'✧'.repeat(P.EVEIL_MAX - e)}</b> : +${Math.round(P.EVEIL_BONUS * 100)} % de puissance par étoile.${ce ? ` Prochaine étoile : 🃏 ${possede.doublons}/${ce.doublons} exemplaires, ${Object.keys(ce.materiaux).map(k => (A.MATERIAUX[k].emoji) + ' ' + (m[k] || 0) + '/' + ce.materiaux[k]).join(', ')}.` : ' Éveil complet.'}</div>`; })() : ''}
       <div style="display:flex;gap:8px;margin-top:10px">
         ${cout ? `<button class="${P.peutAmeliorer(profil, id) ? 'principal' : ''}" id="ficheAm" style="flex:1" ${P.peutAmeliorer(profil, id) ? '' : 'disabled'}>⬆ Améliorer (🪙${cout.drachmes})</button>` : ''}
         ${!cout && evo && !c.evoluee ? `<button class="${P.peutEvoluer(profil, id) ? 'principal' : ''}" id="ficheEvo" style="flex:1" ${P.peutEvoluer(profil, id) ? '' : 'disabled'}>✦ Faire évoluer (🪙${D.COUT_EVOLUTION})</button>` : ''}
+        ${!cout && (c.evoluee || !evo) && P.coutEveil(profil, id) ? `<button class="${P.peutEveiller(profil, id) ? 'principal' : ''}" id="ficheEveil" style="flex:1" ${P.peutEveiller(profil, id) ? '' : 'disabled'}>🌟 Éveiller</button>` : ''}
         ${c.prouesse ? '' : `<button id="ficheEq" style="flex:1">${equipee ? 'Retirer' : 'Équiper'}</button>`}
       </div><div class="small" id="ficheMsg"></div>`;
     $('modale').classList.add('visible');
     if ($('ficheAm')) $('ficheAm').onclick = () => { if (P.ameliorer(profil, id)) { sauver(); ouvrirFiche(id); ouvrirCollection(modePreparation); $('modale').classList.add('visible'); rejouer(document.querySelector('#lexiqueCorps .tuile'), 'monte'); SON.jouer('niveau'); } };
     if ($('ficheEvo')) $('ficheEvo').onclick = () => { if (P.evoluer(profil, id)) { sauver(); ouvrirCollection(modePreparation); ouvrirFiche(id); rejouer(document.querySelector('#lexiqueCorps .tuile'), 'evolue'); SON.jouer('evolue'); particules(document.querySelector('#lexiqueCorps .tuile'), '✦', 14); } };
-    if ($('ficheEq')) $('ficheEq').onclick = () => { if (!P.basculerEquipement(profil, h.id, id)) { $('ficheMsg').textContent = '4 cartes déjà équipées pour ce héros : retire-en une d\'abord.'; return; } sauver(); ouvrirCollection(modePreparation); ouvrirFiche(id); };
+    if ($('ficheEveil')) $('ficheEveil').onclick = () => { if (P.eveiller(profil, id)) { sauver(); ouvrirCollection(modePreparation); ouvrirFiche(id); rejouer(document.querySelector('#lexiqueCorps .tuile'), 'evolue'); SON.jouer('evolue'); particules(document.querySelector('#lexiqueCorps .tuile'), '🌟', 14); } };
+    if ($('ficheEq')) $('ficheEq').onclick = () => { if (!P.basculerEquipement(profil, h.id, id)) { $('ficheMsg').textContent = P.slots(profil, h.id) + ' cartes déjà équipées pour ce héros : retire-en une d\'abord.'; return; } sauver(); ouvrirCollection(modePreparation); ouvrirFiche(id); };
   }
 
   // ---------- Choix : Voie, Voie secondaire, Serment ----------

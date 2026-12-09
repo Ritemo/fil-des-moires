@@ -91,6 +91,29 @@
     ajouterMateriaux(profil, c); return c;
   }
 
+  // ====================== LE BARDA ======================
+  // Des objets fabriqués à l'Atelier ; avant une épreuve, on en emporte jusqu'à 2. Chacun sert pour toute l'épreuve, puis il est consommé.
+  const BARDA = [
+    { id: 'ambroisie', nom: 'Ambroisie', emoji: '🍯', desc: 'Le premier héros qui tombe se relève avec 25 % de ses PV (une fois par épreuve).', recette: { perle: 2, laine: 3 } },
+    { id: 'huile', nom: 'Huile de lutteur', emoji: '🫒', desc: "+10 % d'attaque pour toute l'équipe.", recette: { olivier: 6, laine: 1 } },
+    { id: 'pelote', nom: "Pelote d'Ariane", emoji: '🧶', desc: '+1 Énergie au départ de chaque rencontre.', recette: { laine: 6 } },
+    { id: 'baume', nom: 'Baume de Péon', emoji: '🧪', desc: "Entre deux rencontres, l'équipe récupère 25 % de PV en plus.", recette: { olivier: 4, eclat: 2 } },
+    { id: 'filet', nom: "Filet d'Héphaïstos", emoji: '🕸️', desc: '+15 % de chances de lier une créature.', recette: { airain: 6, laine: 2 } }
+  ];
+  const BARDA_MAX = 2, STOCK_MAX = 5;
+  const stockBarda = profil => { const a = profil.activites; a.barda = a.barda || {}; return a.barda; };
+  function fabriquer(profil, id) {
+    const o = BARDA.find(x => x.id === id), st = stockBarda(profil);
+    if (!o || (st[id] || 0) >= STOCK_MAX || !assez(profil, o.recette)) return null;
+    retirer(profil, o.recette); st[id] = (st[id] || 0) + 1; return o;
+  }
+  // Prend les objets choisis dans la besace (renvoie ceux réellement emportés)
+  function emporter(profil, ids) {
+    const st = stockBarda(profil), pris = [];
+    (ids || []).slice(0, BARDA_MAX).forEach(id => { if ((st[id] || 0) > 0) { st[id]--; pris.push(id); } });
+    return pris;
+  }
+
   // ====================== ORACLE DE DELPHES ======================
   // [question, [3 réponses], indice de la bonne, explication]
   const QUESTIONS = [
@@ -477,6 +500,26 @@
     const gain = issue === 'gagne' ? (vt.score === 100 ? 3 * MISE : MISE) : issue === 'perdu' ? -MISE : 0;
     x.parties++; x.bilan += gain; profil.drachmes += gain;
     return { toi, lui, vt, vh, issue, gain, restantes: PARTIES_MAX - x.parties };
+  }
+
+  // En deux temps : on lance ses quatre osselets (la mise est engagée), on peut en relancer jusqu'à 2, puis Hermès lance les siens.
+  function lancerAstragales(profil, date, h) {
+    const x = etatAstragales(profil, date);
+    if (x.encours) return x.encours;
+    if (x.parties >= PARTIES_MAX || profil.drachmes < MISE) return null;
+    profil.drachmes -= MISE; x.encours = { toi: lancer(h || Math.random) };
+    return x.encours;
+  }
+  function finirAstragales(profil, date, relancer, h) {
+    const x = etatAstragales(profil, date), e = x.encours; if (!e) return null;
+    h = h || Math.random;
+    const toi = e.toi.slice(); (relancer || []).slice(0, 2).forEach(i => { if (i >= 0 && i < 4) toi[i] = FACES[Math.floor(h() * FACES.length)]; });
+    const lui = lancer(h), vt = valeurCoup(toi), vh = valeurCoup(lui);
+    const issue = vt.score > vh.score ? 'gagne' : vt.score < vh.score ? 'perdu' : 'egal';
+    const gain = issue === 'gagne' ? (vt.score === 100 ? 3 * MISE : MISE) : issue === 'perdu' ? -MISE : 0;
+    profil.drachmes += MISE + gain; // la mise revient, plus le gain (ou moins la perte)
+    delete x.encours; x.parties++; x.bilan += gain;
+    return { avant: e.toi, toi, lui, vt, vh, issue, gain, relances: (relancer || []).slice(0, 2), restantes: PARTIES_MAX - x.parties };
   }
 
   // ====================== ARÈNE DES OMBRES ======================
@@ -890,7 +933,7 @@
     DEBLOCAGE, NOMS, MATERIAUX, QUESTIONS, TALISMANS, LIEUX, TITANS, LIGUES, PALIERS, ACTIONS_TITAN, OBJECTIF_PAR_JOUEUR,
     initialiser, debloquee, ajouterMateriaux, joursDepuis,
     oracleDuJour, oracleFait, repondreOracle,
-    HUILE, AIGUISER, payer, forgeAchevee,
+    HUILE, AIGUISER, payer, forgeAchevee, BARDA, BARDA_MAX, STOCK_MAX, stockBarda, fabriquer, emporter,
     TRANSMUTATIONS, AFFUTAGE, transmuter, affutagesRestants, affuter, preparerColis, annulerColis, colisRecu, recevoirColis,
     lireAnnonce, rangsConnus,
     DEFIS, GAINS_DEFI, defiDeLaSemaine, etatDefi, reclamerDefi, semainePrec, recompensesPrec, reclamerPalierPrec, reclamerDefiPrec,
@@ -898,7 +941,7 @@
     talisman, coutForge, peutForger, forger, appliquerTalisman, PORTEURS, portesDe, porteursDe, porter, migrerPortes,
     lieuxOuverts, lieuDuJour, explorateurs, explorateursEnclos, migrerExpeditions, partirExpedition, expeditionPrete, expeditionsPretes, recolterExpedition, DUREES, PLACES_EXPEDITION,
     BIENFAITS, salleLabyrinthe, deuxBienfaits, etatLabyrinthe, finLabyrinthe, gainsProfondeur,
-    MISE, PARTIES_MAX, valeurCoup, etatAstragales, jouerAstragales,
+    MISE, PARTIES_MAX, lancerAstragales, finirAstragales, valeurCoup, etatAstragales, jouerAstragales,
     ligue, equipeHorsChant, equipeOmbre, areneFaite, resultatArene,
     semaine, titanDeLaSemaine, etatTitan, titanFait, totalTitan, uniteTitan, ENSEMBLE, ensembleTitan, reclamerEnsemble, palierFranchi, enregistrerTitan, paliersAReclamer, reclamerPalier,
     enAttente,

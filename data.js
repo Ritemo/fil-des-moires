@@ -606,6 +606,10 @@
 
   // Lexique consultable à tout moment
   const LEXIQUE = [
+    { cat: 'Cartes', icone: '🌟', terme: 'Éveil', texte: "Une carte au niveau maximum (évoluée si elle peut l'être) peut encore s'éveiller, jusqu'à 3 étoiles : +6 % de puissance par étoile. Chaque étoile coûte des exemplaires de la carte, des éclats d'oracle et des perles. Le bouton est dans sa fiche." },
+    { cat: 'Cartes', icone: '🃏', terme: 'Emplacements', texte: "Un héros porte 4 cartes. Phaéna et Kelos passent à 5 après le Sceau de Maïa ; l'Errant passe à 6 quand il a choisi sa deuxième Voie." },
+    { cat: 'Combat', icone: '🎒', terme: 'Barda', texte: "Des objets fabriqués à l'Atelier avec tes matériaux. Avant une épreuve, tu en emportes jusqu'à 2 : Ambroisie (le premier héros qui tombe se relève), Huile de lutteur (+10 % d'attaque), Pelote d'Ariane (+1 énergie au départ), Baume (+25 % de soin après chaque rencontre), Filet (lier une créature plus facilement). Ils sont consommés au lancement." },
+    { cat: 'Créatures', icone: '🧵', terme: 'Lien', texte: "Plus une créature liée combat à tes côtés, plus votre lien grandit (niveaux 1 à 5, après 3, 7, 12 et 18 victoires) : +5 % de PV et d'attaque par niveau. Le niveau se voit dans l'Enclos." },
     { cat: 'Cartes', icone: '✦', terme: 'Évolution', texte: "Une carte au niveau 5 peut évoluer une fois, contre 300 drachmes : elle change de nom et d'illustration, et gagne un effet (critique, étourdissement, coût réduit, double coup...). Le détail est dans sa fiche." },
     { cat: 'Récit', icone: '📜', terme: 'Chant', texte: "Une saison de 30 jours, dans une région, autour d'un Sceau. Le Chant I se passe dans les Vals d'Aelwen, le Chant II sous les Monts du Nord (la Forge sous la Montagne), chacun en quatre chapitres. La Chronique (📜, sur la Tapisserie) garde tout ce que tu y as vécu." },
     { cat: 'Récit', icone: '🤝', terme: 'Invité', texte: "Au Chant II, un allié de passage peut rejoindre ton équipe pour quelques épreuves, selon tes choix. Tu le diriges comme tes héros." },

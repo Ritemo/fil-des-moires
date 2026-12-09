@@ -118,6 +118,18 @@ verifier(A.migrerExpeditions(anc).length === 1 && A.expeditionPrete(anc, '2026-1
   const neuf = profil(); A.initialiser(neuf); neuf.activites.titan = { semaine: '2026-11-30', degats: 0, essais: [], paliers: [] };
   verifier(!A.recompensesPrec(neuf, '2026-12-01', autres, 100).paliers.length, 'Semaine dernière : rien sans trace de sa semaine'); }
 
+// Barda
+{ const q = profil(); A.initialiser(q); q.activites.materiaux = { airain: 20, olivier: 20, laine: 20, eclat: 10, perle: 10 };
+  verifier(A.fabriquer(q, 'pelote') && A.stockBarda(q).pelote === 1 && q.activites.materiaux.laine === 14, 'Barda : fabrication');
+  A.fabriquer(q, 'huile'); A.fabriquer(q, 'ambroisie');
+  const pris = A.emporter(q, ['pelote', 'huile', 'ambroisie']);
+  verifier(pris.length === 2 && A.stockBarda(q).pelote === 0 && A.stockBarda(q).ambroisie === 1, 'Barda : deux objets emportés et consommés'); }
+
+// Astragales en deux temps
+{ const q = profil(); A.initialiser(q); q.drachmes = 100; let k = 0; const h = () => [0.1, 0.3, 0.6, 0.9][k++ % 4];
+  const e = A.lancerAstragales(q, '2026-12-09', h); verifier(e && q.drachmes === 90 && A.lancerAstragales(q, '2026-12-09', h) === e, 'Astragales : mise engagée au lancer, une seule partie en cours');
+  const r = A.finirAstragales(q, '2026-12-09', [0], () => 0.99); verifier(r && r.toi[0] === 6 && q.drachmes === 100 + r.gain, 'Astragales : relance et règlement'); }
+
 // Labyrinthe
 p = profil(); A.initialiser(p); p.vus = { satyre: 1, sanglier: 1, harpie: 1 };
 const s1 = A.salleLabyrinthe(p, 1, 42), s5 = A.salleLabyrinthe(p, 5, 42);

@@ -88,12 +88,47 @@
     profil.cartes[id].niveau++;
     return true;
   }
-  // Équiper / déséquiper une carte (4 au maximum par héros)
+  // ---------- Éveil (au-delà du niveau 5) : trois étoiles ✦, +6 % de puissance chacune ----------
+  const EVEIL_MAX = 3, EVEIL_BONUS = 0.06;
+  const COUT_EVEIL = [{ doublons: 4, materiaux: { eclat: 2, perle: 1 } }, { doublons: 6, materiaux: { eclat: 3, perle: 2 } }, { doublons: 8, materiaux: { eclat: 4, perle: 3 } }];
+  function coutEveil(profil, id) {
+    const c = profil.cartes[id];
+    if (!c || c.niveau < NIVEAU_MAX_CARTE || (c.eveil || 0) >= EVEIL_MAX) return null;
+    return COUT_EVEIL[c.eveil || 0];
+  }
+  function peutEveiller(profil, id) {
+    const cout = coutEveil(profil, id), m = (profil.activites && profil.activites.materiaux) || {};
+    return !!cout && (profil.cartes[id].doublons || 0) >= cout.doublons && Object.keys(cout.materiaux).every(k => (m[k] || 0) >= cout.materiaux[k]);
+  }
+  function eveiller(profil, id) {
+    if (!peutEveiller(profil, id)) return false;
+    const cout = coutEveil(profil, id), c = profil.cartes[id];
+    c.doublons -= cout.doublons;
+    Object.keys(cout.materiaux).forEach(k => { profil.activites.materiaux[k] -= cout.materiaux[k]; });
+    c.eveil = (c.eveil || 0) + 1;
+    return true;
+  }
+  // ---------- Emplacements : 4 cartes par héros ; l'Errant passe à 6 avec sa seconde Voie, Phaéna et Kelos à 5 après le Sceau de Maïa ----------
+  function slots(profil, herosId) {
+    if (herosId === 'errant' && profil.voie2) return 6;
+    if ((herosId === 'phaena' || herosId === 'griffon') && ((profil.histoire && profil.histoire.sceaux) || []).includes('maia')) return 5;
+    return SLOTS;
+  }
+  // ---------- Lien des créatures : une créature liée qui combat gagne des niveaux (PV et attaque +5 % par niveau) ----------
+  const SEUILS_LIEN = [0, 3, 7, 12, 18]; // combats gagnés pour atteindre les niveaux 1 à 5
+  const niveauLien = l => SEUILS_LIEN.filter(x => (l.combats || 0) >= x).length;
+  function progresserLien(profil) {
+    const la = lienActif(profil); if (!la || profil.creature !== la.espece) return null;
+    const avant = niveauLien(la); la.combats = (la.combats || 0) + 1;
+    const apres = niveauLien(la);
+    return apres > avant ? { lien: la, niveau: apres } : null;
+  }
+  // Équiper / déséquiper une carte (4 emplacements par héros, plus selon la progression)
   function basculerEquipement(profil, herosId, carteId) {
     const liste = profil.equipement[herosId] || (profil.equipement[herosId] = []);
     const i = liste.indexOf(carteId);
     if (i >= 0) { if (liste.length > 1) liste.splice(i, 1); return true; }
-    if (liste.length >= SLOTS) return false;
+    if (liste.length >= slots(profil, herosId)) return false;
     liste.push(carteId);
     return true;
   }
@@ -121,13 +156,15 @@
       comps.forEach(c => {
         const carte = profil.cartes[c.id];
         c.niveau = carte ? carte.niveau : 1;
-        if (c.puissance) c.puissance = Math.round(c.puissance * multiplicateurCarte(c.niveau));
+        c.eveil = carte ? carte.eveil || 0 : 0;
+        if (c.puissance) c.puissance = Math.round(c.puissance * multiplicateurCarte(c.niveau) * (1 + EVEIL_BONUS * c.eveil));
       });
       const m = multiplicateurEquipe(profil.niveau);
       const u = Object.assign({}, h, { competences: comps, pvMax: Math.round(h.pvMax * m), attaque: Math.round(h.attaque * m) });
       appliquerPassifs(u, profil);
       const la = lienActif(profil);
-      if (la && la.espece === u.id && profil.creature === u.id) { const t = trait(la.trait); if (t) { t.appliquer(u); u.traitNom = t.nom; u.traitDesc = t.desc; } if (la.surnom) u.nom = la.surnom; u.lienUid = la.uid; }
+      if (la && la.espece === u.id && profil.creature === u.id) { const t = trait(la.trait); if (t) { t.appliquer(u); u.traitNom = t.nom; u.traitDesc = t.desc; } if (la.surnom) u.nom = la.surnom; u.lienUid = la.uid;
+        const nl = niveauLien(la); if (nl > 1) { u.pvMax = Math.round(u.pvMax * (1 + 0.05 * (nl - 1))); u.attaque = Math.round(u.attaque * (1 + 0.05 * (nl - 1))); u.niveauLien = nl; } }
       return u;
     });
   }
@@ -355,7 +392,7 @@
     if (option.type === 'carte') {
       profil.cartes[option.id] = { niveau: 1, doublons: 0 };
       const h = carteInfo(option.id).heros.id;
-      if ((profil.equipement[h] || []).length < SLOTS) profil.equipement[h].push(option.id);
+      if ((profil.equipement[h] || []).length < slots(profil, h)) profil.equipement[h].push(option.id);
     } else if (option.type === 'doublons') {
       profil.cartes[option.id].doublons += option.nombre;
     } else if (option.type === 'drachmes') profil.drachmes += option.nombre;
@@ -440,7 +477,7 @@
     peutEvoluer, evoluer, carteEvoluee, lierCreature, liable, noterCodex, lienBonus, appliquerChoix, bonusDuJour,
     choixEnAttente, choisirVoie, choisirSerment, gloireDepart, secondSouffle, appliquerPassifs,
     QUALITES, ROUTE, offrandeDisponible, ouvrirOffrande, remplirAmphore, qualiteSerie, prochainPalier, reclamerRoute, ecartJours,
-    NIVEAU_MAX_CARTE, NIVEAU_MAX_EQUIPE, SLOTS, LIENS_MAX, TRAITS, trait, lienActif, choisirLien, libererLien, NOMS_RARETE, COULEURS_RARETE,
+    NIVEAU_MAX_CARTE, NIVEAU_MAX_EQUIPE, SLOTS, slots, EVEIL_MAX, EVEIL_BONUS, coutEveil, peutEveiller, eveiller, SEUILS_LIEN, niveauLien, progresserLien, LIENS_MAX, TRAITS, trait, lienActif, choisirLien, libererLien, NOMS_RARETE, COULEURS_RARETE,
     initialiser, rarete, carteInfo, coutAmelioration, peutAmeliorer, ameliorer, basculerEquipement,
     equipeDuJoueur, ennemisPourJoueur, butin, xpPourNiveau, gains, ajouterXp, herosDisponibles, genererDon, appliquerDon,
     multiplicateurCarte, multiplicateurEquipe, invite, departager

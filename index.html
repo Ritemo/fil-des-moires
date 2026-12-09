@@ -533,6 +533,11 @@
   .bulle .recevoir { margin-top: 6px; }
   #cine .fumee { animation: fumee 4s ease-out infinite; } @keyframes fumee { from { transform: translateY(0); opacity: .6; } to { transform: translateY(-70px) scale(1.6); opacity: 0; } }
   .carteReglage.alerte { border-color: var(--or); background: rgba(224,176,79,.12); flex-wrap: wrap; font-size: 14px; }
+  button.osselet.choisir { border: 2px solid transparent; padding: 0; cursor: pointer; } button.osselet.choisir.on { border-color: var(--or); transform: translateY(-4px); }
+  #introBarda .barda { background: var(--carte); border: 1px solid var(--bord); border-radius: 12px; padding: 8px 10px; margin-bottom: 8px; }
+  #introBarda .objets { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  #introBarda .objet { border-radius: 10px; padding: 6px 8px; font-size: 13px; }
+  #introBarda .objet.on { border-color: var(--or); background: rgba(224,176,79,.2); }
   label.option { display: flex; gap: 8px; align-items: center; margin: 8px 0; font-size: 14px; } label.option input { width: 20px; height: 20px; accent-color: var(--or); }
   .finConseil { text-align: center; margin-top: 2px; opacity: .85; }
   .defi { background: var(--carte); border: 1px solid var(--bord); border-radius: 12px; padding: 10px 12px; margin: 8px 0; display: flex; flex-direction: column; gap: 4px; }
@@ -706,6 +711,7 @@
     <div class="info" id="introTitre"></div>
     <div id="introListe" class="bestiaire"></div>
     <div style="flex:1"></div>
+    <div id="introBarda"></div>
     <button class="principal" id="btnCombat">Au combat</button>
   </section>
 
