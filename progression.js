@@ -235,10 +235,21 @@
     return true;
   }
   // Les ennemis suivent le niveau de l'équipe à partir du jour 4
+  // Le butin rend l'équipe plus forte : les ennemis en reprennent la moitié, pour que l'équipement aide sans tout écraser.
+  // bonus = puissance moyenne (en fraction) de l'arme et de la parure portées par l'Errant, Phaéna et Kelos
+  const COMPENSATION_BUTIN = 0.5;
+  function bonusButin(profil) {
+    const B = typeof window !== 'undefined' ? window.Butin : require('./butin.js');
+    const b = profil.activites && profil.activites.butin; if (!B || !b || !b.portes) return 0;
+    let total = 0;
+    ['errant', 'phaena', 'griffon'].forEach(x => ['arme', 'parure'].forEach(t => { const uid = (b.portes[x] || {})[t], o = uid && b.sac.find(y => y.uid === uid); if (o) total += B.puissance(o); }));
+    return total / 3 / 100;
+  }
   function ennemisPourJoueur(r, profil, jour) {
     const e = D.ennemisDeRencontre(r);
     if (jour <= 3) return e;
-    const m = 1.04 + 0.07 * (profil.niveau - 1) + 0.012 * (Math.min(jour, 30) - 4) + 0.004 * Math.max(0, jour - 30); // après le Chant I, la pente ralentit
+    let m = 1.04 + 0.07 * (profil.niveau - 1) + 0.012 * (Math.min(jour, 30) - 4) + 0.004 * Math.max(0, jour - 30); // après le Chant I, la pente ralentit
+    m *= 1 + COMPENSATION_BUTIN * bonusButin(profil);
     return e.map(x => Object.assign(x, { pvMax: Math.round(x.pvMax * m), attaque: Math.round(x.attaque * m) }));
   }
 
@@ -479,7 +490,7 @@
     QUALITES, ROUTE, offrandeDisponible, ouvrirOffrande, remplirAmphore, qualiteSerie, prochainPalier, reclamerRoute, ecartJours,
     NIVEAU_MAX_CARTE, NIVEAU_MAX_EQUIPE, SLOTS, slots, EVEIL_MAX, EVEIL_BONUS, coutEveil, peutEveiller, eveiller, SEUILS_LIEN, niveauLien, progresserLien, LIENS_MAX, TRAITS, trait, lienActif, choisirLien, libererLien, NOMS_RARETE, COULEURS_RARETE,
     initialiser, rarete, carteInfo, coutAmelioration, peutAmeliorer, ameliorer, basculerEquipement,
-    equipeDuJoueur, ennemisPourJoueur, butin, xpPourNiveau, gains, ajouterXp, herosDisponibles, genererDon, appliquerDon,
+    equipeDuJoueur, ennemisPourJoueur, bonusButin, COMPENSATION_BUTIN, butin, xpPourNiveau, gains, ajouterXp, herosDisponibles, genererDon, appliquerDon,
     multiplicateurCarte, multiplicateurEquipe, invite, departager
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = Progression;
