@@ -118,12 +118,41 @@ verifier(A.migrerExpeditions(anc).length === 1 && A.expeditionPrete(anc, '2026-1
   const neuf = profil(); A.initialiser(neuf); neuf.activites.titan = { semaine: '2026-11-30', degats: 0, essais: [], paliers: [] };
   verifier(!A.recompensesPrec(neuf, '2026-12-01', autres, 100).paliers.length, 'Semaine dernière : rien sans trace de sa semaine'); }
 
-// Barda
-{ const q = profil(); A.initialiser(q); q.activites.materiaux = { airain: 20, olivier: 20, laine: 20, eclat: 10, perle: 10 };
-  verifier(A.fabriquer(q, 'pelote') && A.stockBarda(q).pelote === 1 && q.activites.materiaux.laine === 14, 'Barda : fabrication');
-  A.fabriquer(q, 'huile'); A.fabriquer(q, 'ambroisie');
-  const pris = A.emporter(q, ['pelote', 'huile', 'ambroisie']);
-  verifier(pris.length === 2 && A.stockBarda(q).pelote === 0 && A.stockBarda(q).ambroisie === 1, 'Barda : deux objets emportés et consommés'); }
+// Butin : migration du barda, coffres, raretés, garanties, porter, vendre, effets en combat
+{ const B = require('../butin.js');
+  const q = profil(); A.initialiser(q); q.activites.materiaux = { airain: 0, olivier: 0, laine: 0, eclat: 0, perle: 0 }; q.activites.barda = { ambroisie: 1, pelote: 2 };
+  const mb = A.migrerButin(q);
+  verifier(mb && !q.activites.barda && q.activites.materiaux.perle === 2 && q.activites.materiaux.laine === 15, 'Butin : barda remboursé');
+  verifier(mb.coffres.length === 3 && mb.coffres[2].rarete >= 2, 'Butin : trois coffres de bienvenue (le dernier au moins rare)');
+  verifier(A.migrerButin(q) === null, 'Butin : migration une seule fois');
+  // Répartition des raretés et garanties sur 2000 coffres
+  const r = profil(); A.initialiser(r); const n = [0, 0, 0, 0, 0]; let maxSansEpique = 0, sans = 0;
+  for (let k = 0; k < 2000; k++) { const o = B.ouvrirCoffre(r, 't' + k, { etoiles: 3 }).objet; n[o.rarete]++; sans = o.rarete >= 3 ? 0 : sans + 1; maxSansEpique = Math.max(maxSansEpique, sans); }
+  verifier(n[0] > n[1] && n[1] > n[2] && n[2] > n[3], 'Butin : raretés décroissantes ' + n.join('/'));
+  verifier(maxSansEpique < B.GARANTIE_EPIQUE, 'Butin : un épique au moins tous les ' + B.GARANTIE_EPIQUE + ' coffres');
+  verifier(n[4] >= 6 && n[4] <= 6 + 0, 'Butin : chaque légendaire est unique (' + n[4] + ')');
+  verifier(B.etat(r).sac.length <= B.SAC_MAX && r.drachmes > 1000, 'Butin : sac plafonné, le surplus vendu');
+  // Valeurs fixes et bornées
+  B.etat(r).sac.forEach(o => { const s2 = o.stats; verifier(!s2.attaque || s2.attaque <= 0.10, 'Butin : attaque bornée ' + o.nom); verifier(!s2.pv || s2.pv <= 0.12, 'Butin : PV bornés ' + o.nom); });
+  // Porter et appliquer
+  const u = profil(); A.initialiser(u); B.etat(u);
+  const leg = B.creerObjet(4, B.hasardDe('x'), B.etat(u)); B.etat(u).sac.push(leg);
+  const autre = ['errant', 'phaena', 'griffon'].find(x => x !== leg.heros);
+  verifier(!B.porter(u, autre, leg.uid) && B.porter(u, leg.heros, leg.uid), 'Butin : un légendaire ne va qu\'à son héros');
+  const arme = { uid: 'z1', type: 'arme', rarete: 2, nom: 'Test', emoji: '🗡️', stats: { attaque: 0.1 } }; B.etat(u).sac.push(arme);
+  B.porter(u, 'errant', 'z1');
+  const sans2 = A.equipeHorsChant(Object.assign({}, u, { activites: Object.assign({}, u.activites, { butin: { sac: [], portes: {} } }) })).find(x => x.id === 'errant');
+  const avec = A.equipeHorsChant(u).find(x => x.id === 'errant');
+  verifier(Math.abs(avec.attaque / sans2.attaque - 1.1) < 0.03, 'Butin : +10 % d\'attaque appliqué (' + sans2.attaque + ' → ' + avec.attaque + ')');
+  const d0 = u.drachmes, p0 = B.vendre(u, 'z1');
+  verifier(p0 === B.RARETES[2].prix && u.drachmes === d0 + p0 && !B.objetPorte(u, 'errant', 'arme'), 'Butin : vente');
+  // Coupe d'Hébé : le porteur se relève une fois
+  const M2 = require('../engine.js'), D2 = require('../data.js');
+  const al = JSON.parse(JSON.stringify(D2.HEROS[1])); al.releve = 0.3;
+  const en = JSON.parse(JSON.stringify(D2.ENNEMIS.satyre)); en.attaque = 900; en.vitesse = 300;
+  const e = M2.creerCombat({ graine: 3, allies: [al], ennemis: [en] }); let evs = [];
+  for (let k = 0; k < 10 && !e.fini; k++) { const x = M2.acteurSuivant(e); evs = evs.concat(x.camp === 'ennemi' ? M2.tourEnnemi(e, x) || [] : M2.agir(e, x.uid, 'garde', x.uid) || []); M2.verifierFin(e); }
+  verifier(evs.filter(x => x.type === 'releve' && x.hebe).length === 1, 'Butin : la Coupe d\'Hébé relève son porteur une seule fois'); }
 
 // Astragales en deux temps
 { const q = profil(); A.initialiser(q); q.drachmes = 100; let k = 0; const h = () => [0.1, 0.3, 0.6, 0.9][k++ % 4];

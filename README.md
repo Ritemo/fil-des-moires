@@ -152,14 +152,16 @@ Vérification : `<adresse du script>/exec?version=1` affiche le journal des dern
 
 Quatre bêtes et esprits supplémentaires peuvent surgir dans les épreuves : l'Oiseau du Stymphale (Airain) et la Biche de Cérynie (Lumière, elle soigne ses alliés), que l'on peut lier, la Lampade (Flamme, nymphe d'Hécate) et le Gégénès aux six bras (Roc, lent et solide). Chaque jour sans Gardien, une ou deux rencontres peuvent remplacer un ennemi habituel par l'une de ces bêtes, selon la région du chapitre ; le tirage dépend seulement du numéro du jour, donc tous les tisserands affrontent les mêmes. Un jour de chasse aux créatures, seules des bêtes qu'on peut lier apparaissent. Le message d'avant l'épreuve annonce la « rencontre inattendue ».
 
-## Profondeur pour la suite : Éveil, barda, lien
+## Profondeur pour la suite : Éveil, butin, lien
 
 - **Éveil** : une carte au maximum peut gagner jusqu'à 3 étoiles (+6 % de puissance chacune), contre des exemplaires, des éclats et des perles. Les doublons et les matériaux gardent donc un usage.
-- **Emplacements** : l'Errant porte 6 cartes une fois sa deuxième Voie choisie ; Phaéna et Kelos 5 après le Sceau de Maïa.
-- **Barda** : l'Atelier fabrique des objets (ambroisie, huile, pelote, baume, filet) avec les matériaux ; on en emporte 2 au plus par épreuve, choisis sur l'écran d'avant combat. Stock de 5 par objet.
+- **Emplacements** : l'Errant porte 6 cartes une fois sa deuxième Voie choisie ; Phaéna et Kelos 5 après le Sceau de Maïa. Avec plus de 4 cartes, les boutons du combat passent sur trois colonnes.
+- **Butin** (fichier `butin.js`) : chaque personnage porte un talisman (forgé), une **arme** et une **parure** (trouvées). Un coffre à chaque épreuve gagnée, aux salles 5 et 10 du Labyrinthe, à 50 % et 100 % du Titan. Cinq raretés aux valeurs fixes (pas de mauvais tirage) : commun (un bonus), peu commun (un bonus plus fort), rare (deux bonus), épique (deux bonus et un effet : vol de vie, étourdissement ou épines), légendaire (six objets uniques, deux par héros, avec un effet à eux, dont la Coupe d'Hébé qui relève Phaéna une fois par épreuve). Au moins un épique tous les 12 coffres, un légendaire au plus tard au 40e. Sac de 30 objets ; on vend ce qui ne sert pas (Cartes, onglet Équipement). Équilibrage vérifié par simulation : les jours ordinaires restent autour de 90 % de victoires, les Gardiens deviennent plus abordables sans être donnés.
+- Le **barda** (objets à usage unique, version 1.34.0) a été retiré : les stocks ont été remboursés en matériaux, et trois coffres de bienvenue ont été offerts.
+- **Hermès rachète les matériaux** en trop (jusqu'à 150 drachmes par jour).
 - **Lien des créatures** : chaque victoire avec une créature active fait monter son lien (5 niveaux, +5 % de PV et d'attaque par niveau).
 - **Astragales** : après le lancer, on peut relancer jusqu'à 2 osselets avant que Hermès ne joue.
-- Le défi de la semaine réussi est annoncé par le Corbeau, et l'appli suggère d'envoyer un colis quand les réserves débordent.
+- **Journée légère** : l'accueil ne montre plus qu'une liste « Aujourd'hui » de ce qui attend vraiment (épreuve, offrande, expédition de retour, défi réussi, messages). L'Agora est un bonus, sans compteur.
 
 ## Jouer à deux
 

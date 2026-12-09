@@ -6,6 +6,7 @@
   const D = node ? require('./data.js') : racine.Donnees;
   const M = node ? require('./engine.js') : racine.Moteur;
   const P = node ? require('./progression.js') : racine.Progression;
+  const B = node ? require('./butin.js') : racine.Butin;
 
   // Jours joués nécessaires pour ouvrir chaque activité (une par jour, pour les découvrir une à une)
   const DEBLOCAGE = { oracle: 3, forge: 4, arene: 4, expedition: 5, titan: 6, marchand: 4, labyrinthe: 7, astragales: 4 };
@@ -91,28 +92,26 @@
     ajouterMateriaux(profil, c); return c;
   }
 
-  // ====================== LE BARDA ======================
-  // Des objets fabriqués à l'Atelier ; avant une épreuve, on en emporte jusqu'à 2. Chacun sert pour toute l'épreuve, puis il est consommé.
-  const BARDA = [
-    { id: 'ambroisie', nom: 'Ambroisie', emoji: '🍯', desc: 'Le premier héros qui tombe se relève avec 25 % de ses PV (une fois par épreuve).', recette: { perle: 2, laine: 3 } },
-    { id: 'huile', nom: 'Huile de lutteur', emoji: '🫒', desc: "+10 % d'attaque pour toute l'équipe.", recette: { olivier: 6, laine: 1 } },
-    { id: 'pelote', nom: "Pelote d'Ariane", emoji: '🧶', desc: '+1 Énergie au départ de chaque rencontre.', recette: { laine: 6 } },
-    { id: 'baume', nom: 'Baume de Péon', emoji: '🧪', desc: "Entre deux rencontres, l'équipe récupère 25 % de PV en plus.", recette: { olivier: 4, eclat: 2 } },
-    { id: 'filet', nom: "Filet d'Héphaïstos", emoji: '🕸️', desc: '+15 % de chances de lier une créature.', recette: { airain: 6, laine: 2 } }
-  ];
-  const BARDA_MAX = 2, STOCK_MAX = 5;
-  const stockBarda = profil => { const a = profil.activites; a.barda = a.barda || {}; return a.barda; };
-  function fabriquer(profil, id) {
-    const o = BARDA.find(x => x.id === id), st = stockBarda(profil);
-    if (!o || (st[id] || 0) >= STOCK_MAX || !assez(profil, o.recette)) return null;
-    retirer(profil, o.recette); st[id] = (st[id] || 0) + 1; return o;
+  // ====================== LE BUTIN (passage du barda au butin, version 1.35.0) ======================
+  // Le barda (objets à usage unique) est remplacé par l'équipement trouvé (butin.js). Ses stocks sont remboursés en matériaux.
+  const RECETTES_BARDA = { ambroisie: { perle: 2, laine: 3 }, huile: { olivier: 6, laine: 1 }, pelote: { laine: 6 }, baume: { olivier: 4, eclat: 2 }, filet: { airain: 6, laine: 2 } };
+  const COFFRES_BIENVENUE = [0, 1, 2]; // trois coffres : au moins commun, peu commun, rare
+  function migrerButin(profil) {
+    const a = profil.activites; if (!a) return null;
+    const res = { rembourse: null, coffres: [] };
+    if (a.barda) {
+      const r = {}; Object.keys(a.barda).forEach(id => { const rec = RECETTES_BARDA[id], n = a.barda[id] || 0; if (rec && n > 0) Object.keys(rec).forEach(k => { r[k] = (r[k] || 0) + rec[k] * n; }); });
+      if (Object.keys(r).length) { ajouterMateriaux(profil, r); res.rembourse = r; }
+      delete a.barda;
+    }
+    if (!a.butin && (profil.joursJoues || 0) >= DEBLOCAGE.forge) {
+      B.etat(profil);
+      COFFRES_BIENVENUE.forEach((min, k) => res.coffres.push(B.ouvrirCoffre(profil, 'bienvenue|' + (profil.pseudo || '') + '|' + k, { min }).objet));
+    }
+    return res.rembourse || res.coffres.length ? res : null;
   }
-  // Prend les objets choisis dans la besace (renvoie ceux réellement emportés)
-  function emporter(profil, ids) {
-    const st = stockBarda(profil), pris = [];
-    (ids || []).slice(0, BARDA_MAX).forEach(id => { if ((st[id] || 0) > 0) { st[id]--; pris.push(id); } });
-    return pris;
-  }
+  const chantDe = profil => (profil.histoire && profil.histoire.debutChant2 && (profil.joursJoues || 0) >= profil.histoire.debutChant2) ? 2 : 1;
+  const coffre = (profil, graine, opt) => B.ouvrirCoffre(profil, graine, Object.assign({ chant: chantDe(profil) }, opt)).objet;
 
   // ====================== ORACLE DE DELPHES ======================
   // [question, [3 réponses], indice de la bonne, explication]
@@ -345,7 +344,8 @@
       const id = cle && (portes[cle] || (cle !== 'errant' && cle !== 'phaena' ? portes.compagnon : null)), n = id && act.talismans && act.talismans[id], t = id && talisman(id);
       if (t && n) { t.appliquer(u, n); u.talismanPorte = t.emoji; }
     });
-    return equipe;
+    // Arme et parure trouvées (butin.js), avec la même clé de porteur
+    return B ? B.appliquer(equipe, act, porteurDe) : equipe;
   }
 
   // ====================== EXPÉDITIONS ======================
@@ -472,6 +472,10 @@
     Object.keys(g1.materiaux).forEach(k => { const d = g1.materiaux[k] - (g0.materiaux[k] || 0); if (d > 0) gains.materiaux[k] = d; });
     profil.drachmes += gains.drachmes; ajouterMateriaux(profil, gains.materiaux);
     if (profondeur >= 5) noterPenchant(profil, 'honneur', 1, date, 'labyrinthe');
+    // Butin : un coffre en passant la salle 5, un meilleur en passant la salle 10 (une fois par jour)
+    gains.coffres = [];
+    if (avant < 5 && profondeur >= 5) gains.coffres.push(coffre(profil, 'laby|' + date + '|5', { etoiles: 2 }));
+    if (avant < 10 && profondeur >= 10) gains.coffres.push(coffre(profil, 'laby|' + date + '|10', { etoiles: 3, min: 2 }));
     return { profondeur, best: profondeur, gains, nouveau: true };
   }
 
@@ -658,6 +662,7 @@
     const p = PALIERS.filter(x => avant < objectif * x.pct / 100 && apres >= objectif * x.pct / 100).pop();
     return p ? p.pct : null;
   }
+  const coffreTitan = (profil, date, pct) => pct === 50 || pct === 100 ? coffre(profil, 'titan|' + date + '|' + pct, pct === 100 ? { min: 2, etoiles: 3 } : { etoiles: 2 }) : null;
   function reclamerPalier(profil, date, pct) {
     const t = etatTitan(profil, date), p = PALIERS.find(x => x.pct === pct);
     if (!p || t.paliers.includes(pct)) return null;
@@ -665,8 +670,10 @@
     profil.drachmes += p.gains.drachmes; ajouterMateriaux(profil, p.gains.materiaux);
     if (p.gains.fil) profil.filsReserve = Math.min(3, (profil.filsReserve || 0) + p.gains.fil);
     if (pct === 100) profil.activites.titansVaincus = (profil.activites.titansVaincus || 0) + 1;
+    // Butin : un coffre à 50 %, un coffre au moins rare quand le Titan tombe
+    const c = coffreTitan(profil, date, pct);
     const fragment = pct >= 50 && pct % 50 === 0 ? donnerFragment(profil, hasardDe('titan-frag|' + date + pct)) : null;
-    return Object.assign({}, p, { fragment });
+    return Object.assign({}, p, { fragment, coffre: c });
   }
 
 
@@ -740,7 +747,7 @@
     if (pct === 100) a.titansVaincus = (a.titansVaincus || 0) + 1;
     profil.drachmes += p.gains.drachmes; ajouterMateriaux(profil, p.gains.materiaux);
     if (p.gains.fil) profil.filsReserve = Math.min(3, (profil.filsReserve || 0) + p.gains.fil);
-    return p;
+    return Object.assign({}, p, { coffre: coffreTitan(profil, 'prec|' + date, pct) });
   }
   function reclamerDefiPrec(profil, date, autres, pctAnnonce) {
     const r = recompensesPrec(profil, date, autres, pctAnnonce); if (!r.defi.ok || r.defi.pris) return null;
@@ -865,6 +872,16 @@
     return profil.activites.marchand;
   }
   function marchandNeuf(profil, date) { return !etatMarchand(profil, date).vu; }
+  // Hermès rachète les matériaux en trop (lot de 5, ou 1 perle), jusqu'à 150 drachmes par jour
+  const RACHAT = { airain: 10, olivier: 10, laine: 10, eclat: 25, perle: 15 }; // drachmes pour un lot
+  const LOT_RACHAT = { airain: 5, olivier: 5, laine: 5, eclat: 5, perle: 1 }, RACHAT_MAX = 150;
+  function rachatDuJour(profil, date) { const a = profil.activites; if (!a.rachat || a.rachat.date !== date) a.rachat = { date, total: 0 }; return a.rachat; }
+  function revendre(profil, date, mat) {
+    const r = rachatDuJour(profil, date), n = LOT_RACHAT[mat], prix = RACHAT[mat];
+    if (!n || (profil.activites.materiaux[mat] || 0) < n || r.total + prix > RACHAT_MAX) return null;
+    profil.activites.materiaux[mat] -= n; profil.drachmes += prix; r.total += prix;
+    return { mat, n, prix, reste: RACHAT_MAX - r.total };
+  }
   function acheter(profil, date, id) {
     const m = etatMarchand(profil, date), art = etalage(profil, date).find(x => x.id === id);
     if (!art || m.achats.includes(id) || profil.drachmes < art.prix) return null;
@@ -933,7 +950,7 @@
     DEBLOCAGE, NOMS, MATERIAUX, QUESTIONS, TALISMANS, LIEUX, TITANS, LIGUES, PALIERS, ACTIONS_TITAN, OBJECTIF_PAR_JOUEUR,
     initialiser, debloquee, ajouterMateriaux, joursDepuis,
     oracleDuJour, oracleFait, repondreOracle,
-    HUILE, AIGUISER, payer, forgeAchevee, BARDA, BARDA_MAX, STOCK_MAX, stockBarda, fabriquer, emporter,
+    HUILE, AIGUISER, payer, forgeAchevee, migrerButin, chantDe,
     TRANSMUTATIONS, AFFUTAGE, transmuter, affutagesRestants, affuter, preparerColis, annulerColis, colisRecu, recevoirColis,
     lireAnnonce, rangsConnus,
     DEFIS, GAINS_DEFI, defiDeLaSemaine, etatDefi, reclamerDefi, semainePrec, recompensesPrec, reclamerPalierPrec, reclamerDefiPrec,
@@ -948,7 +965,7 @@
     PENCHANTS, scoresPenchant, dominante, noterPenchant, majDominante,
     FETES, feteDuJour, prochaineFete,
     SERIES, FRAGMENTS, donnerFragment, serieComplete,
-    ARTICLES, etalage, etatMarchand, marchandNeuf, acheter,
+    ARTICLES, etalage, etatMarchand, marchandNeuf, acheter, RACHAT, LOT_RACHAT, RACHAT_MAX, rachatDuJour, revendre,
     HAUTS_FAITS, verifierHautsFaits, titresDisponibles, nomTitre
   };
   if (node) module.exports = Activites; else racine.Activites = Activites;

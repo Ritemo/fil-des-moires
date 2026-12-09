@@ -61,6 +61,7 @@
     u.energieMax = u.energieMax || 5;
     u.hubris = 0;
     u.etats = {}; // brulure: {tours, degats}, etourdi: tours, cauterise: tours
+    if (u.premierCritique) u.etats.critique = true; // butin : le premier coup est critique
     u.gardePar = null;
     u.prochain = 0;
     u.tetes = u.tetes || 0;
@@ -184,6 +185,13 @@
   }
 
   function tomber(etat, u, evenements) {
+    // Butin légendaire (Coupe d'Hébé) : son porteur se relève une fois
+    if (u.releve && !u.releveUse) {
+      u.releveUse = true;
+      u.pv = Math.round(u.pvMax * u.releve); u.etats = {};
+      evenements.push({ type: 'releve', cible: u.uid, hebe: true });
+      return;
+    }
     if (u.camp === 'allie' && etat.secondSouffle) {
       etat.secondSouffle = false;
       u.pv = Math.round(u.pvMax * 0.25); u.etats = {};
@@ -275,7 +283,8 @@
       cible.etats.brulure = { tours: comp.brulure.tours, degats: comp.brulure.degats };
       evenements.push({ type: 'etat', cible: cible.uid, etat: 'brulure' });
     }
-    if (comp.etourdit && cible.pv > 0 && etat.hasard() < comp.etourdit) {
+    const etourdit = (comp.etourdit || 0) + (attaquant.etourdirBonus || 0);
+    if (etourdit && cible.pv > 0 && etat.hasard() < etourdit) {
       cible.etats.etourdi = 1;
       evenements.push({ type: 'etat', cible: cible.uid, etat: 'etourdi' });
     }
@@ -294,8 +303,9 @@
       }
     }
     // Soif de la Kère : elle boit une part des dégâts
-    if (comp.drain && attaquant.pv > 0) {
-      const soin = Math.min(attaquant.pvMax - attaquant.pv, Math.round(degats * comp.drain));
+    const drain = (comp.drain || 0) + (attaquant.volVie || 0);
+    if (drain && attaquant.pv > 0) {
+      const soin = Math.min(attaquant.pvMax - attaquant.pv, Math.round(degats * drain));
       if (soin > 0) { attaquant.pv += soin; evenements.push({ type: 'soin', source: attaquant.uid, cible: attaquant.uid, soin }); }
     }
     // Mécanique de Talos : l'Onde refroidit son bronze et le fend
@@ -307,6 +317,13 @@
     if (cible.mecanique === 'cyclope' && comp.affinite === 'lumiere' && cible.pv > 0 && !cible.etats.aveugle) {
       cible.etats.aveugle = true;
       evenements.push({ type: 'aveugle', cible: cible.uid });
+    }
+    // Butin : les épines renvoient une part des dégâts reçus
+    if (cible.epines && attaquant.pv > 0 && attaquant.uid !== cible.uid) {
+      const r2 = Math.max(1, Math.round(degats * cible.epines));
+      attaquant.pv = Math.max(0, attaquant.pv - r2);
+      evenements.push({ type: 'degats', source: cible.uid, cible: attaquant.uid, degats: r2, mult: 1, critique: false, affinite: cible.affinite });
+      if (attaquant.pv <= 0) tomber(etat, attaquant, evenements);
     }
     if (cible.pv <= 0) tomber(etat, cible, evenements);
   }
