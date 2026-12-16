@@ -154,6 +154,21 @@ verifier(A.migrerExpeditions(anc).length === 1 && A.expeditionPrete(anc, '2026-1
   for (let k = 0; k < 10 && !e.fini; k++) { const x = M2.acteurSuivant(e); evs = evs.concat(x.camp === 'ennemi' ? M2.tourEnnemi(e, x) || [] : M2.agir(e, x.uid, 'garde', x.uid) || []); M2.verifierFin(e); }
   verifier(evs.filter(x => x.type === 'releve' && x.hebe).length === 1, 'Butin : la Coupe d\'Hébé relève son porteur une seule fois'); }
 
+// Colis avec drachmes, Éveil payé en drachmes, équiper le meilleur
+{ const q = profil(); A.initialiser(q); q.drachmes = 300; q.activites.materiaux.laine = 10;
+  const c = A.preparerColis(q, { laine: 4, drachmes: 200 });
+  verifier(c && c.drachmes === 200 && q.drachmes === 100 && q.activites.materiaux.laine === 6, 'Colis : drachmes retirées');
+  verifier(A.preparerColis(q, { drachmes: 500 }) === null, 'Colis : pas plus de drachmes qu\'on n\'en a');
+  A.annulerColis(q, c); verifier(q.drachmes === 300 && q.activites.materiaux.laine === 10, 'Colis : annulation rend tout');
+  const r = profil(); A.initialiser(r); const d0 = r.drachmes || 0;
+  verifier(A.recevoirColis(r, { id: 'x1', colis: { perle: 2, drachmes: 900 } }).drachmes === 500 && r.drachmes === d0 + 500, 'Colis : drachmes reçues, plafonnées à 500');
+  const P2 = require('../progression.js');
+  const e = profil(); A.initialiser(e); const id = Object.keys(e.cartes)[0]; e.cartes[id].niveau = P2.NIVEAU_MAX_CARTE; e.cartes[id].doublons = 1; e.activites.materiaux.eclat = 9; e.activites.materiaux.perle = 9; e.drachmes = 1000;
+  verifier(P2.drachmesEveil(e, id) === 3 * P2.PRIX_EXEMPLAIRE && P2.eveiller(e, id) && e.cartes[id].eveil === 1 && e.drachmes === 1000 - 180 && e.cartes[id].doublons === 0, 'Éveil : exemplaires manquants payés en drachmes');
+  const B2 = require('../butin.js'); const t = profil(); A.initialiser(t); for (let k = 0; k < 8; k++) B2.ouvrirCoffre(t, 'eq' + k, { etoiles: 3 });
+  const f = B2.equiperMeilleur(t, ['errant', 'phaena']);
+  verifier(f.length >= 3 && B2.emplacementsVides(t, ['errant', 'phaena']).length === 0 && B2.equiperMeilleur(t, ['errant', 'phaena']).length === 0, 'Butin : équiper le meilleur, une seule fois'); }
+
 // Astragales en deux temps
 { const q = profil(); A.initialiser(q); q.drachmes = 100; let k = 0; const h = () => [0.1, 0.3, 0.6, 0.9][k++ % 4];
   const e = A.lancerAstragales(q, '2026-12-09', h); verifier(e && q.drachmes === 90 && A.lancerAstragales(q, '2026-12-09', h) === e, 'Astragales : mise engagée au lancer, une seule partie en cours');

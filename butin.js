@@ -178,6 +178,28 @@
     return { total, n };
   }
 
+  // Équiper le meilleur : pour chaque porteur (dans l'ordre donné), la meilleure arme et la meilleure parure libres,
+  // si elles valent mieux que ce qu'il porte. Renvoie la liste des changements.
+  function equiperMeilleur(profil, porteurs) {
+    const b = etat(profil), faits = [];
+    porteurs.forEach(x => ['arme', 'parure'].forEach(t => {
+      const pris = new Set(Object.keys(b.portes).filter(p => p !== x).map(p => b.portes[p][t]).filter(Boolean));
+      const actuel = objetPorte(profil, x, t);
+      const o = b.sac.filter(y => y.type === t && peutPorter(y, x) && !pris.has(y.uid)).sort((p, q) => puissance(q) - puissance(p))[0];
+      if (o && (!actuel || puissance(o) > puissance(actuel)) && (!actuel || o.uid !== actuel.uid)) { porter(profil, x, o.uid); faits.push({ qui: x, objet: o }); }
+    }));
+    return faits;
+  }
+  // Un emplacement vide alors qu'un objet libre pourrait le remplir (pour ces porteurs)
+  function emplacementsVides(profil, porteurs) {
+    const b = etat(profil), portes = new Set(Object.values(b.portes).flatMap(v => Object.values(v)));
+    const vides = [];
+    porteurs.forEach(x => ['arme', 'parure'].forEach(t => {
+      if (!objetPorte(profil, x, t) && b.sac.some(y => y.type === t && peutPorter(y, x) && !portes.has(y.uid))) vides.push({ qui: x, type: t });
+    }));
+    return vides;
+  }
+
   // ---------- Effet en combat ----------
   function appliquerObjet(u, o) {
     const s = o.stats || {};
@@ -215,7 +237,7 @@
 
   const Butin = {
     RARETES, STATS, TYPES, EFFETS, LEGENDAIRES, SAC_MAX, GARANTIE_EPIQUE, GARANTIE_LEGENDAIRE,
-    etat, ouvrirCoffre, tirerRarete, creerObjet, hasardDe, porter, retirer, porteur, objetPorte, peutPorter, vendre, vendreJusqua,
+    etat, ouvrirCoffre, equiperMeilleur, emplacementsVides, tirerRarete, creerObjet, hasardDe, porter, retirer, porteur, objetPorte, peutPorter, vendre, vendreJusqua,
     appliquer, appliquerObjet, texteStats, texteEffet, texteTirage, puissance, legendaire
   };
   if (node) module.exports = Butin; else racine.Butin = Butin;

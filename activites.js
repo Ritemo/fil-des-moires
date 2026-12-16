@@ -78,18 +78,30 @@
     return true;
   }
   // Colis : on retire les matériaux tout de suite ; le destinataire les récupère dans le Corbeau
+  // Un colis : des matériaux (99 au plus de chaque) et des drachmes (COLIS_DRACHMES_MAX au plus)
+  const COLIS_DRACHMES_MAX = 500;
   function preparerColis(profil, colis) {
-    const c = {}; Object.keys(colis || {}).forEach(k => { const n = Math.floor(colis[k] || 0); if (n > 0 && MATERIAUX[k]) c[k] = n; });
-    if (!Object.keys(c).length || !assez(profil, c)) return null;
-    retirer(profil, c); return c;
+    const c = {}; Object.keys(colis || {}).forEach(k => { const n = Math.floor(colis[k] || 0); if (n > 0 && MATERIAUX[k]) c[k] = Math.min(99, n); });
+    const dr = Math.min(COLIS_DRACHMES_MAX, Math.floor((colis || {}).drachmes || 0));
+    if (dr > (profil.drachmes || 0)) return null;
+    if ((!Object.keys(c).length && dr <= 0) || !assez(profil, c)) return null;
+    retirer(profil, c);
+    if (dr > 0) { profil.drachmes -= dr; c.drachmes = dr; }
+    return c;
   }
-  function annulerColis(profil, colis) { ajouterMateriaux(profil, colis); }
+  function annulerColis(profil, colis) {
+    const c = Object.assign({}, colis); if (c.drachmes) { profil.drachmes = (profil.drachmes || 0) + c.drachmes; delete c.drachmes; }
+    ajouterMateriaux(profil, c);
+  }
   function colisRecu(profil, id) { return (profil.activites.colisRecus || []).includes(id); }
   function recevoirColis(profil, message) {
     if (!message || !message.colis || colisRecu(profil, message.id)) return null;
     const a = profil.activites; a.colisRecus = (a.colisRecus || []).concat(message.id).slice(-100);
     const c = {}; Object.keys(message.colis).forEach(k => { if (MATERIAUX[k]) c[k] = Math.min(99, Math.floor(message.colis[k]) || 0); });
-    ajouterMateriaux(profil, c); return c;
+    ajouterMateriaux(profil, c);
+    const dr = Math.min(COLIS_DRACHMES_MAX, Math.floor(message.colis.drachmes || 0));
+    if (dr > 0) { profil.drachmes = (profil.drachmes || 0) + dr; c.drachmes = dr; }
+    return c;
   }
 
   // ====================== LE BUTIN (passage du barda au butin, version 1.35.0) ======================
@@ -951,7 +963,7 @@
     initialiser, debloquee, ajouterMateriaux, joursDepuis,
     oracleDuJour, oracleFait, repondreOracle,
     HUILE, AIGUISER, payer, forgeAchevee, migrerButin, chantDe,
-    TRANSMUTATIONS, AFFUTAGE, transmuter, affutagesRestants, affuter, preparerColis, annulerColis, colisRecu, recevoirColis,
+    TRANSMUTATIONS, AFFUTAGE, transmuter, affutagesRestants, affuter, COLIS_DRACHMES_MAX, preparerColis, annulerColis, colisRecu, recevoirColis,
     lireAnnonce, rangsConnus,
     DEFIS, GAINS_DEFI, defiDeLaSemaine, etatDefi, reclamerDefi, semainePrec, recompensesPrec, reclamerPalierPrec, reclamerDefiPrec,
     CHAMPIONS, championsDuJour, equipeChampion, FORCE_CHAMPION,

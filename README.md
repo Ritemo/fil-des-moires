@@ -89,7 +89,7 @@ Le robot **Voix** (GitHub Actions, `.github/workflows/voix.yml`) enregistre chaq
 
 ## Rattrapage des jours manqués
 
-Une épreuve par jour, mais un oubli ne pénalise pas : chaque jour manqué donne droit à une épreuve de rattrapage (3 au maximum en réserve). La réserve est calculée à la fin de la première épreuve jouée après l'absence ; l'accueil propose alors « Rattraper un jour ».
+Une épreuve par jour, mais un oubli ne pénalise pas : chaque jour manqué donne droit à une épreuve de rattrapage (5 au maximum en réserve). Avec du retard, le bouton « ⚡ Express » joue l'histoire du jour et seulement sa dernière rencontre (2 étoiles au plus). La réserve est calculée à la fin de la première épreuve jouée après l'absence ; l'accueil propose alors « Rattraper un jour ».
 
 ## Le monde : Moires, penchant, Oracle, fragments, Hermès, fêtes, hauts faits
 
@@ -189,6 +189,13 @@ Il commence le lendemain de la victoire sur l'Hydre éveillée (le jeu note ce j
 - Une deuxième tapisserie (motif : Campé, fond de lave) ; celle du Chant I reste dans la Chronique. Quatre fragments « Le premier Errant » (disponibles après le Sceau de Maïa) et deux hauts faits.
 - Décors : quatre peintures du domaine public téléchargées par le robot Décors (`outils/decors.py`, il les cherche sur Wikimedia Commons).
 - Si Campé n'est pas vaincue au jour 60 du récit, la finale revient chaque jour (un peu plus facile à chaque tentative). Ensuite, des épreuves générées avec les ennemis des Forges, en attendant le Chant III.
+
+## Utile maintenant
+
+Sur l'accueil, sous le bouton de l'épreuve, un encadré « Utile maintenant » montre au plus trois actions qui font vraiment progresser, chacune avec son bouton : un choix de Voie ou de Serment en attente, des emplacements de butin vides (« Équiper le meilleur » en un geste), des cartes à améliorer ou à éveiller, le Titan de la semaine pas encore frappé, des réserves qui débordent. La pastille de l'onglet Cartes ne s'allume que si un personnage de l'équipe a un emplacement vide alors qu'un objet l'attend.
+
+- **Éveil** : les exemplaires qui manquent se paient en drachmes (60 chacun).
+- **Colis** : on peut y mettre jusqu'à 500 drachmes (script en version 19).
 
 ## La trame de fond (fichier `quete.js`)
 

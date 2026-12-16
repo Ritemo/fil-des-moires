@@ -8,7 +8,7 @@
  */
 const NOM_FICHIER = 'fil-des-moires-sauvegarde.json';
 
-const VERSION_SCRIPT = 18;
+const VERSION_SCRIPT = 19;
 const NOM_MESSAGES = 'fil-des-moires-messagerie.json';
 const DEPOT = 'Ritemo/fil-des-moires';
 const ADRESSE_JEU = 'https://ritemo.github.io/fil-des-moires/';
@@ -332,6 +332,7 @@ function posterMessage(joueur, msg) {
     // Un colis de matériaux pour un autre tisserand : il le récupère dans le Corbeau
     const MATS = ['airain', 'olivier', 'laine', 'eclat', 'perle'], colis = {};
     MATS.forEach(function (k) { const n = Math.floor(Number(msg.colis[k]) || 0); if (n > 0) colis[k] = Math.min(99, n); });
+    const dr = Math.floor(Number(msg.colis.drachmes) || 0); if (dr > 0) colis.drachmes = Math.min(500, dr); // version 19 : des drachmes aussi
     if (!Object.keys(colis).length) return { ok: false, erreur: 'vide' };
     const pour = String(msg.pour === undefined ? '' : msg.pour).toLowerCase();
     if (tousLesJoueurs().indexOf(pour) < 0 || pour === joueur) return { ok: false, erreur: 'destinataire' };

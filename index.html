@@ -306,7 +306,7 @@
   body.fixe #app { height: 100vh; height: 100dvh; height: var(--hauteur, 100dvh); min-height: 0; overflow: hidden; }
   body.fixe .ecran.onglet.actif { min-height: 0; overflow-y: auto; gap: 8px; padding-bottom: 4px; }
   body.fixe #accueil > * { flex-shrink: 0; }
-  body.fixe #accueil > #parchAccueil { flex: 0 1 auto; min-height: 0; overflow-y: auto; }
+  body.fixe #accueil > #parchAccueil { flex: 0 0 auto; } /* le récit du jour ne se tasse jamais : l'accueil défile */
   #parchAccueil h2 { margin-top: 2px; }
   #parchAccueil .precedemment { margin: 8px 0 0; }
   header h1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
@@ -566,6 +566,12 @@
   .indice { font-size: 14px; line-height: 1.35; padding: 5px 0; border-bottom: 1px solid var(--bord); }
   .indice .j { color: var(--or); font-size: 12px; margin-right: 4px; }
   .parchemin.demain { margin-top: 8px; font-size: 14px; }
+  .utile { background: var(--carte); border: 1px solid var(--or); border-radius: 12px; padding: 8px 10px; margin: 8px 0; }
+  .utile .t { color: var(--or); font-variant: small-caps; font-size: 15px; margin-bottom: 2px; }
+  .ligneU { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px solid var(--bord); }
+  .ligneU:first-of-type { border-top: none; }
+  .ligneU .e { font-size: 20px; flex: none; } .ligneU .tx { flex: 1; font-size: 13.5px; line-height: 1.3; }
+  .ligneU button { flex: none; padding: 6px 10px; font-size: 13px; }
   .sceneModale { display: flex; flex-direction: column; gap: 8px; margin: 6px 0; } .sceneModale .replique { opacity: 1; transform: none; }
   details.cachees { margin: 6px 0 12px; }
   details.cachees summary { cursor: pointer; color: var(--doux); font-size: 14px; padding: 6px 0; }
@@ -658,9 +664,11 @@
       <div class="apercuJour" id="apercuJour"></div>
     </div>
     <div id="demainAccueil"></div>
-    <div id="queteAccueil"></div>
     <div class="info" id="etatJour"></div>
     <button class="principal" id="btnJouer">Commencer l'épreuve</button>
+    <button id="btnExpress" style="display:none;margin-top:6px">⚡ Express : l'histoire du jour et sa dernière rencontre seulement (2 ★ au plus)</button>
+    <div id="utileAccueil"></div>
+    <div id="queteAccueil"></div>
     <button id="btnEcho">Rejouer en Écho (sans récompense)</button>
   </section>
 

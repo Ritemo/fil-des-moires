@@ -96,14 +96,21 @@
     if (!c || c.niveau < NIVEAU_MAX_CARTE || (c.eveil || 0) >= EVEIL_MAX) return null;
     return COUT_EVEIL[c.eveil || 0];
   }
+  // Les exemplaires qui manquent peuvent se payer en drachmes (PRIX_EXEMPLAIRE chacun)
+  const PRIX_EXEMPLAIRE = 60;
+  function drachmesEveil(profil, id) {
+    const cout = coutEveil(profil, id); if (!cout) return 0;
+    return Math.max(0, cout.doublons - (profil.cartes[id].doublons || 0)) * PRIX_EXEMPLAIRE;
+  }
   function peutEveiller(profil, id) {
     const cout = coutEveil(profil, id), m = (profil.activites && profil.activites.materiaux) || {};
-    return !!cout && (profil.cartes[id].doublons || 0) >= cout.doublons && Object.keys(cout.materiaux).every(k => (m[k] || 0) >= cout.materiaux[k]);
+    return !!cout && (profil.drachmes || 0) >= drachmesEveil(profil, id) && Object.keys(cout.materiaux).every(k => (m[k] || 0) >= cout.materiaux[k]);
   }
   function eveiller(profil, id) {
     if (!peutEveiller(profil, id)) return false;
     const cout = coutEveil(profil, id), c = profil.cartes[id];
-    c.doublons -= cout.doublons;
+    profil.drachmes -= drachmesEveil(profil, id);
+    c.doublons = Math.max(0, (c.doublons || 0) - cout.doublons);
     Object.keys(cout.materiaux).forEach(k => { profil.activites.materiaux[k] -= cout.materiaux[k]; });
     c.eveil = (c.eveil || 0) + 1;
     return true;
@@ -489,7 +496,7 @@
     peutEvoluer, evoluer, carteEvoluee, lierCreature, liable, noterCodex, lienBonus, appliquerChoix, bonusDuJour,
     choixEnAttente, choisirVoie, choisirSerment, gloireDepart, secondSouffle, appliquerPassifs,
     QUALITES, ROUTE, offrandeDisponible, ouvrirOffrande, remplirAmphore, qualiteSerie, prochainPalier, reclamerRoute, ecartJours,
-    NIVEAU_MAX_CARTE, NIVEAU_MAX_EQUIPE, SLOTS, slots, EVEIL_MAX, EVEIL_BONUS, coutEveil, peutEveiller, eveiller, SEUILS_LIEN, niveauLien, progresserLien, LIENS_MAX, TRAITS, trait, lienActif, choisirLien, libererLien, NOMS_RARETE, COULEURS_RARETE,
+    NIVEAU_MAX_CARTE, NIVEAU_MAX_EQUIPE, SLOTS, slots, EVEIL_MAX, EVEIL_BONUS, PRIX_EXEMPLAIRE, coutEveil, drachmesEveil, peutEveiller, eveiller, SEUILS_LIEN, niveauLien, progresserLien, LIENS_MAX, TRAITS, trait, lienActif, choisirLien, libererLien, NOMS_RARETE, COULEURS_RARETE,
     initialiser, rarete, carteInfo, coutAmelioration, peutAmeliorer, ameliorer, basculerEquipement,
     equipeDuJoueur, ennemisPourJoueur, bonusButin, COMPENSATION_BUTIN, butin, xpPourNiveau, gains, ajouterXp, herosDisponibles, genererDon, appliquerDon,
     multiplicateurCarte, multiplicateurEquipe, invite, departager
