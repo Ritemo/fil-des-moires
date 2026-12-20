@@ -200,7 +200,7 @@
     pastille('collection', videsB.length ? '<span class="point"></span>' : '');
     const d0 = aujourdhui(), tresor = (profil.joursJoues >= 1 && P.offrandeDisponible(profil, d0)) || P.choixEnAttente(profil) || (A.debloquee(profil, 'expedition') && A.expeditionPrete(profil, d0));
     pastille('tresors', tresor ? '<span class="point"></span>' : '');
-    const fait = profil.derniereDate === aujourdhui() && !(profil.rattrapage > 0);
+    const fait = profil.derniereDate === aujourdhui() && !peutEncore();
     pastille('accueil', fait ? '' : '<span class="point"></span>');
   }
   document.querySelectorAll('#ongletsBas button').forEach(b => b.onclick = () => ({
@@ -282,7 +282,7 @@
   const Q = () => window.Quete;
   // L'épreuve que montre l'accueil (celle du jour, ou la dernière si elle est faite)
   function epreuveAccueil() {
-    const rattraper = profil.derniereDate === aujourdhui() && (profil.rattrapage || 0) > 0, fait = profil.derniereDate === aujourdhui() && !rattraper;
+    const rattraper = peutEncore(), fait = profil.derniereDate === aujourdhui() && !rattraper;
     const jour = fait ? Math.max(1, profil.joursJoues) : profil.joursJoues + 1;
     return E.epreuve(jour, aujourdhui(), profil.histoire);
   }
@@ -361,8 +361,8 @@
   function listeAujourdhui() {
     const d = aujourdhui(), el = $('aujourdhui'); if (!el) return;
     const items = [];
-    const fait = profil.derniereDate === d && !(profil.rattrapage > 0);
-    if (!fait) items.push({ id: 'epreuve', emo: '⚔️', nom: profil.rattrapage > 0 && profil.derniereDate === d ? 'Rattrapage' : 'Épreuve' });
+    const fait = profil.derniereDate === d && !peutEncore();
+    if (!fait) items.push({ id: 'epreuve', emo: '⚔️', nom: peutEncore() ? 'Rattrapage' : 'Épreuve' });
     if (profil.joursJoues >= 1 && P.offrandeDisponible(profil, d)) items.push({ id: 'offrande', emo: '🏺', nom: 'Offrande' });
     if (typeof A !== 'undefined' && profil.activites && A.debloquee(profil, 'expedition') && A.expeditionPrete(profil, d)) items.push({ id: 'expedition', emo: '🗺️', nom: 'Expédition de retour', info: '🎁' });
     if (typeof A !== 'undefined' && profil.activites && autresDefi && autresDefi.length) {
@@ -401,7 +401,7 @@
     setTimeout(evenementsDuRecit, 400);
     setTimeout(chargerAutresAccueil, 3000);
     setTimeout(annoncerButin, 900);
-    const rattraper = profil.derniereDate === aujourdhui() && (profil.rattrapage || 0) > 0;
+    const rattraper = peutEncore();
     const fait = profil.derniereDate === aujourdhui() && !rattraper;
     const jour = fait ? Math.max(1, profil.joursJoues) : profil.joursJoues + 1;
     const ep = E.epreuve(jour, aujourdhui(), profil.histoire);
@@ -417,10 +417,12 @@
     $('btnJouer').style.display = fait ? 'none' : 'block';
     $('btnJouer').textContent = rattraper ? 'Rattraper un jour : jour ' + jour : 'Commencer l\'épreuve';
     // Du retard : on peut jouer en express (l'histoire du jour, puis la dernière rencontre seulement)
-    $('btnExpress').style.display = !fait && (profil.rattrapage || 0) > 0 && ep.rencontres.length > 1 ? 'block' : 'none';
+    $('btnExpress').style.display = !fait && enRetard() && ep.rencontres.length > 1 ? 'block' : 'none';
     $('btnEcho').style.display = fait ? 'block' : 'none';
     const dernier = profil.rangs[profil.rangs.length - 1];
-    $('etatJour').textContent = rattraper ? '🧵 Tu as manqué ' + (profil.rattrapage > 1 ? 'des jours' : 'un jour') + ' : tu peux rattraper ' + profil.rattrapage + ' épreuve' + (profil.rattrapage > 1 ? 's' : '') + ' en plus aujourd\'hui ou plus tard.'
+    const resteJour = MAX_PAR_JOUR - jouesAujourdhui();
+    $('etatJour').textContent = rattraper && (profil.rattrapage || 0) > 0 ? '🧵 Tu as manqué ' + (profil.rattrapage > 1 ? 'des jours' : 'un jour') + ' : tu peux rattraper ' + profil.rattrapage + ' épreuve' + (profil.rattrapage > 1 ? 's' : '') + ' en plus aujourd\'hui ou plus tard.'
+      : rattraper ? '🧵 Tu as ' + retardAutre() + ' jour' + (retardAutre() > 1 ? 's' : '') + ' de retard sur l\'autre joueur : tu peux jouer jusqu\'à ' + MAX_PAR_JOUR + ' épreuves par jour pour le rattraper (encore ' + Math.min(resteJour, retardAutre()) + ' aujourd\'hui).'
       : fait && dernier ? 'Épreuve du jour terminée : ' + (dernier.victoire ? 'victoire ' + '★'.repeat(dernier.etoiles) : 'défaite') + '. Nouvelle épreuve demain.' : '';
     $('reglageClotho').value = profil.clotho;
     // Précédemment
@@ -547,7 +549,7 @@
     if (r.erreur || !r.liste) return cacheAutres ? cacheAutres.liste : [];
     const moi = (S.conf() && S.conf().joueur) || '';
     const liste = r.liste.filter(j => j.joueur !== undefined ? j.joueur !== moi : j.nom !== profil.pseudo)
-      .map(j => ({ nom: j.nom, joueur: j.joueur, niveau: j.niveau, titan: j.act && j.act.titan, titanPrec: j.act && j.act.titanPrec, trophees: j.act && j.act.trophees, labyrinthe: j.act && j.act.labyrinthe, fiche: j.fiche ? Object.assign({}, j.fiche, { niveau: j.niveau, activites: j.act }) : null }));
+      .map(j => ({ nom: j.nom, joueur: j.joueur, niveau: j.niveau, jour: j.jour, titan: j.act && j.act.titan, titanPrec: j.act && j.act.titanPrec, trophees: j.act && j.act.trophees, labyrinthe: j.act && j.act.labyrinthe, fiche: j.fiche ? Object.assign({}, j.fiche, { niveau: j.niveau, activites: j.act }) : null }));
     cacheAutres = { date: aujourdhui(), t: Date.now(), liste };
     return liste;
   }
@@ -651,9 +653,21 @@
     if (chargeAujourdhui || autresDefi || !S.conf() || typeof A === 'undefined' || !profil.activites) return;
     chargeAujourdhui = true;
     const [autres] = await Promise.all([autresJoueurs(), relever().catch(() => false)]);
-    autresDefi = avecAnnonces(autres); listeAujourdhui(); annoncerDefi(aujourdhui());
+    autresDefi = avecAnnonces(autres); noterAvanceAutre(autres); listeAujourdhui(); annoncerDefi(aujourdhui());
   }
   let autresDefi = null;
+  // ---------- Rattraper l'autre joueur : jusqu'à MAX_PAR_JOUR épreuves par jour tant qu'on est derrière lui ----------
+  const MAX_PAR_JOUR = 5;
+  const jouesAujourdhui = () => (profil.jourJoue && profil.jourJoue.date === aujourdhui() ? profil.jourJoue.n : profil.derniereDate === aujourdhui() ? 1 : 0);
+  // Jours de retard sur le joueur le plus avancé (dernière valeur connue, gardée dans le profil pour marcher hors ligne)
+  const retardAutre = () => Math.max(0, (profil.avanceAutre || 0) - profil.joursJoues);
+  // Une épreuve de plus est possible aujourd'hui : rattrapage des jours manqués, ou retard sur l'autre joueur
+  const peutEncore = () => profil.derniereDate === aujourdhui() && ((profil.rattrapage || 0) > 0 || (retardAutre() > 0 && jouesAujourdhui() < MAX_PAR_JOUR));
+  const enRetard = () => (profil.rattrapage || 0) > 0 || retardAutre() > 0;
+  function noterAvanceAutre(autres) {
+    const max = Math.max(0, ...(autres || []).map(x => x.jour || 0));
+    if (max && max !== profil.avanceAutre) { const avant = peutEncore(); profil.avanceAutre = max; sauver(); if (peutEncore() !== avant && $('accueil').classList.contains('actif')) accueil(); }
+  }
 
   // ----- Oracle -----
   function ouvrirOracle() {
@@ -1344,7 +1358,7 @@
     };
     return true;
   }
-  $('versionJeu').innerHTML = 'Version 1.38.0 · illustrations Fluent Emoji (MIT)<br>Décors : peintures du domaine public (Chichkine, Friedrich, Böcklin, von Klenze), Wikimedia Commons';
+  $('versionJeu').innerHTML = 'Version 1.38.1 · illustrations Fluent Emoji (MIT)<br>Décors : peintures du domaine public (Chichkine, Friedrich, Böcklin, von Klenze), Wikimedia Commons';
   $('reglagesOk').onclick = () => { if (partie && ecranAvantReglages) ecran(ecranAvantReglages); else accueil(); };
   $('reglageClotho').onchange = e => { profil.clotho = e.target.value; sauver(); };
 
@@ -1612,8 +1626,9 @@
     if (!partie.echo) {
       // Rattrapage : chaque jour manqué donne droit à une épreuve de plus (5 au maximum en réserve)
       const avant = profil.derniereDate, auj = aujourdhui();
-      if (avant === auj) { profil.rattrapage = Math.max(0, (profil.rattrapage || 0) - 1); rang.rattrapage = true; }
+      if (avant === auj) { if ((profil.rattrapage || 0) > 0) profil.rattrapage--; rang.rattrapage = true; } // sinon : épreuve en plus grâce au retard sur l'autre joueur
       else if (avant) profil.rattrapage = Math.min(5, (profil.rattrapage || 0) + Math.max(0, P.ecartJours(avant, auj) - 1));
+      profil.jourJoue = { date: auj, n: jouesAujourdhui() + 1 };
       profil.rangs = rangs; profil.joursJoues = partie.jour; profil.derniereDate = auj;
       g = P.gains(victoire, etoiles);
       g = P.bonusDuJour(g, partie.ep);

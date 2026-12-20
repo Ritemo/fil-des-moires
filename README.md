@@ -89,7 +89,7 @@ Le robot **Voix** (GitHub Actions, `.github/workflows/voix.yml`) enregistre chaq
 
 ## Rattrapage des jours manqués
 
-Une épreuve par jour, mais un oubli ne pénalise pas : chaque jour manqué donne droit à une épreuve de rattrapage (5 au maximum en réserve). Avec du retard, le bouton « ⚡ Express » joue l'histoire du jour et seulement sa dernière rencontre (2 étoiles au plus). La réserve est calculée à la fin de la première épreuve jouée après l'absence ; l'accueil propose alors « Rattraper un jour ».
+Une épreuve par jour, mais un oubli ne pénalise pas : chaque jour manqué donne droit à une épreuve de rattrapage (5 au maximum en réserve). Le joueur en retard sur l'autre (d'après le classement du script) peut jouer jusqu'à 5 épreuves par jour tant qu'il est derrière (`MAX_PAR_JOUR` dans app.js). Avec du retard, le bouton « ⚡ Express » joue l'histoire du jour et seulement sa dernière rencontre (2 étoiles au plus). La réserve est calculée à la fin de la première épreuve jouée après l'absence ; l'accueil propose alors « Rattraper un jour ».
 
 ## Le monde : Moires, penchant, Oracle, fragments, Hermès, fêtes, hauts faits
 
