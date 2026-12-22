@@ -66,14 +66,12 @@
   .unite .e { font-size: 38px; line-height: 1.1; }
   .unite.gardien .e { font-size: 56px; }
   .unite .nom { font-size: 12px; font-weight: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .unite .aff { font-size: 11px; color: var(--doux); }
   .barre { position: relative; height: 8px; background: #120d0a; border-radius: 4px; overflow: hidden; margin-top: 4px; }
   .barre i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--pv); transition: width .35s; }
   .barre i.ghost { background: #fff3d6; transition: width .9s .35s; }
   .barre i.perte { background: #ff6b5b; animation: clignote .6s 3; }
   .barre.bas i.vrai { background: var(--pvbas); }
   @keyframes clignote { 50% { opacity: .25; } }
-  .pvtxt { font-size: 10px; color: var(--doux); }
   .pips { display: flex; justify-content: center; gap: 3px; margin-top: 3px; }
   .pips b { width: 8px; height: 8px; border-radius: 50%; background: #120d0a; border: 1px solid var(--energie); }
   .pips b.on { background: var(--energie); }
@@ -82,7 +80,6 @@
   .intention { font-size: 11px; background: #3b1f18; border: 1px solid #7a3b2c; border-radius: 8px; padding: 3px 4px; margin: -2px 0 4px; line-height: 1.3; }
   .intention.grand { background: #5a1d14; border-color: #e05b4b; animation: pulse 1.4s 2; }
   .intention.combo { border-color: #c79bff; box-shadow: 0 0 10px rgba(170,110,255,.5); }
-  .comboEnn { display: block; color: #e3c6ff; font-weight: bold; }
   .apercu { position: absolute; left: 50%; top: -10px; transform: translateX(-50%); background: #111; border: 1px solid var(--or); color: #ffe7a8; font-size: 12px; padding: 2px 7px; border-radius: 10px; white-space: nowrap; z-index: 4; }
   .apercu.fort { border-color: #ffd34d; color: #ffd34d; } .apercu.faible { border-color: #888; color: #bbb; }
   .unite.actif { box-shadow: 0 0 0 2px var(--or), 0 0 14px rgba(224,176,79,.5); }
@@ -512,6 +509,32 @@
   .unite .fr b { font-weight: normal; border-radius: 4px; padding: 0 1px; } .unite .fr b.ok { background: rgba(80,200,120,.35); } .unite .fr b.non { background: rgba(220,80,80,.3); opacity: .8; }
   .unite .ph2 { font-size: 10px; background: #c0392b; color: #fff; border-radius: 4px; padding: 0 3px; vertical-align: middle; }
   .unite.phase2 { animation: auraRouge 1.6s ease-in-out infinite; }
+  /* Carte de combat épurée : affinité en pastille, PV dans la barre, rôle et faiblesse en coins */
+  .unite .affU { position: absolute; left: -8px; top: -2px; font-size: 13px; width: 20px; height: 20px; line-height: 20px; border-radius: 50%; background: color-mix(in srgb, var(--affc) 35%, #000); }
+  .unite .barre { height: 12px; }
+  .unite .barre .pvtxt { position: absolute; inset: 0; font-size: 9px; line-height: 12px; color: #fff; text-shadow: 0 1px 2px #000; font-weight: bold; }
+  .unite .coin { position: absolute; top: 4px; font-size: 11px; line-height: 1; padding: 2px 3px; border-radius: 6px; background: rgba(0,0,0,.35); }
+  .unite .coin.g { left: 4px; } .unite .coin.d { right: 4px; background: rgba(60,160,90,.35); }
+  .unite .intention ~ .coin { top: 30px; }
+  .etats { display: flex; justify-content: center; align-items: center; gap: 2px; flex-wrap: nowrap; }
+  .etats .plus { font-size: 10px; color: var(--doux); }
+  .intention { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; font-size: 12px; }
+  .intention b { color: #ffd49a; } .intention .inom { display: block; font-size: 10px; color: #ffb3a8; overflow: hidden; text-overflow: ellipsis; }
+  .ficheEtats div { margin: 4px 0; font-size: 13px; }
+  .voyage { margin: 8px 0; padding: 8px 6px; background: var(--carte); border: 1px solid var(--bord); border-radius: 12px; }
+  .voyage .vl { display: flex; align-items: center; justify-content: space-between; }
+  .voyage .vl i { flex: 1; height: 2px; background: var(--bord); margin: 0 1px; min-width: 4px; }
+  .voyage .vc { display: flex; flex-direction: column; align-items: center; width: 26px; color: var(--doux); }
+  .voyage .vc span { width: 24px; height: 24px; line-height: 24px; text-align: center; border-radius: 50%; border: 1px solid var(--bord); font-size: 12px; background: #120d0a; }
+  .voyage .vc small { font-size: 9px; margin-top: 2px; }
+  .voyage .vc.fait span { border-color: #5fd17a; color: #5fd17a; } .voyage .vc.rate span { border-color: #e05b4b; color: #e05b4b; }
+  .voyage .vc.g span { font-size: 15px; border-color: var(--or); }
+  .voyage .vc.auj span { box-shadow: 0 0 0 2px var(--or), 0 0 10px rgba(224,176,79,.6); } .voyage .vc.auj small { color: var(--or); font-weight: bold; }
+  .voyage .vt { text-align: center; margin-top: 6px; }
+  .bulleG { position: absolute; transform: translateX(-50%); max-width: 230px; background: #f5e6c8; color: #2a1a10; border-radius: 12px; padding: 6px 10px; font-size: 13px; line-height: 1.3; text-align: center; box-shadow: 0 4px 14px rgba(0,0,0,.5); pointer-events: none; animation: bulleG 3.6s ease forwards; z-index: 5; }
+  .bulleG::before { content: ''; position: absolute; top: -6px; left: 50%; margin-left: -6px; border: 6px solid transparent; border-top: 0; border-bottom-color: #f5e6c8; }
+  .bulleG.narr { background: #2b2030; color: #e9dcff; border: 1px solid #6b558a; } .bulleG.narr::before { border-bottom-color: #2b2030; }
+  @keyframes bulleG { 0% { opacity: 0; transform: translate(-50%, -6px) scale(.9); } 8%, 85% { opacity: 1; transform: translate(-50%, 0) scale(1); } 100% { opacity: 0; } }
   @keyframes auraRouge { 50% { box-shadow: 0 0 0 2px #e74c3c, 0 0 22px rgba(231,76,60,.7); } }
   .unite.reagira { box-shadow: 0 0 0 2px #d6a6ff, 0 0 16px rgba(190,130,255,.8); }
   .unite.arrivee { animation: arriveeU .6s ease-out; } @keyframes arriveeU { from { transform: translateY(-30px) scale(.6); opacity: 0; } }
@@ -636,6 +659,7 @@
   details.cachees summary { cursor: pointer; color: var(--doux); font-size: 14px; padding: 6px 0; }
   label.option { display: flex; gap: 8px; align-items: center; margin: 8px 0; font-size: 14px; } label.option input { width: 20px; height: 20px; accent-color: var(--or); }
   .finConseil { text-align: center; margin-top: 2px; opacity: .85; }
+  .parchemin.indice { text-align: left; padding: 10px 14px; margin-bottom: 10px; } .parchemin.indice div { margin-top: 4px; font-size: 13px; }
   .defi { background: var(--carte); border: 1px solid var(--bord); border-radius: 12px; padding: 10px 12px; margin: 8px 0; display: flex; flex-direction: column; gap: 4px; }
   .defi.reussi { border-color: var(--or); box-shadow: 0 0 12px rgba(224,176,79,.25); }
   .defi .t { color: var(--or); } .defi button { margin-top: 4px; }
@@ -726,9 +750,10 @@
     <div class="info" id="etatJour"></div>
     <button class="principal" id="btnJouer">Commencer l'épreuve</button>
     <button id="btnExpress" style="display:none;margin-top:6px">⚡ Express : l'histoire du jour et sa dernière rencontre seulement (2 ★ au plus)</button>
+    <div id="voyageAccueil"></div>
     <div id="utileAccueil"></div>
     <div id="queteAccueil"></div>
-    <button id="btnEcho">Rejouer en Écho (sans récompense)</button>
+    <button id="btnEcho">🎯 Entraînement</button>
   </section>
 
   <!-- Onglet Trésors : Offrande, choix en attente, Route de la Tapisserie -->

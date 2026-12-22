@@ -391,9 +391,28 @@
     if ($('modale').classList.contains('visible')) { if ((essai || 0) < 5) setTimeout(() => annoncerButin((essai || 0) + 1), 2500); return; }
     a.butinVu = true; sauver();
     ouvrirModale('🎁 Nouveau : le butin', `<p>Chaque personnage porte désormais <b>trois objets</b> : son talisman (forgé), une <b>arme</b> et une <b>parure</b>, trouvées dans des coffres.</p>
-      <p class="small">Un coffre à chaque épreuve gagnée (plus d'étoiles, meilleures chances), aux salles 5 et 10 du Labyrinthe, à 50 % et 100 % du Titan. Cinq raretés : commun, peu commun, rare, épique, légendaire (un objet unique par héros). Au moins un épique tous les ${BU().GARANTIE_EPIQUE} coffres. Ce qui ne sert pas se vend.</p>
+      <p class="small">Un coffre à chaque épreuve gagnée (plus d'étoiles, meilleures chances), à chaque victoire dans l'Arène, à 50 % et 100 % du Titan. Cinq raretés : commun, peu commun, rare, épique, légendaire (un objet unique par héros). Au moins un épique tous les ${BU().GARANTIE_EPIQUE} coffres. Ce qui ne sert pas se vend.</p>
       <p>Pour commencer, trois coffres :</p>` + b.sac.slice(0, 3).map(o => objetHtml(o)).join('') + '<p class="small">Tout se range dans Cartes, onglet 🎒 Équipement.</p>');
     brancherSac($('lexiqueCorps'), () => $('modale').classList.remove('visible'));
+  }
+  // Le fil du voyage : les jours autour d'aujourd'hui, et le prochain Gardien
+  function gardienDuJour(j) {
+    try { const ep = E.epreuve(j, aujourdhui(), profil.histoire), r = ep.rencontres[ep.rencontres.length - 1];
+      const id = r.ennemis.map(x => x.id || x).find(id => D.ENNEMIS[id] && D.ENNEMIS[id].gardien); return id ? D.ENNEMIS[id] : null; } catch (e) { return null; }
+  }
+  function voyageHtml(jour, fait) {
+    if (profil.joursJoues < 2) return '';
+    const cases = [];
+    for (let j = Math.max(1, jour - 3); j <= jour + 5; j++) {
+      const rg = profil.rangs.find(r => r.jour === j && !r.echo), g = gardienDuJour(j);
+      const cls = j === jour ? (fait ? 'auj fait' : 'auj') : rg ? (rg.victoire ? 'fait' : 'rate') : '';
+      cases.push(`<div class="vc ${cls} ${g ? 'g' : ''}" title="Jour ${j}${g ? ' · ' + g.nom : ''}"><span>${g ? g.emoji : rg ? (rg.victoire ? '✓' : '✕') : '·'}</span><small>${j}</small></div>`);
+    }
+    let prochain = null;
+    for (let j = fait ? jour + 1 : jour; j <= jour + 20 && !prochain; j++) { const g = gardienDuJour(j); if (g) prochain = { g, j }; }
+    const dans = prochain ? prochain.j - (fait ? jour : jour - 1) : 0;
+    const txt = prochain ? (prochain.j === jour && !fait ? `👑 Aujourd'hui : ${prochain.g.emoji} ${prochain.g.nom}` : `👑 Prochain Gardien : ${prochain.g.emoji} ${prochain.g.nom}, dans ${dans} jour${dans > 1 ? 's' : ''}`) : '';
+    return `<div class="voyage"><div class="vl">${cases.join('<i></i>')}</div>${txt ? `<div class="small vt">${txt}</div>` : ''}</div>`;
   }
   function accueil() {
     ecran('accueil');
@@ -419,7 +438,7 @@
     $('btnJouer').textContent = rattraper ? 'Rattraper un jour : jour ' + jour : 'Commencer l\'épreuve';
     // Du retard : on peut jouer en express (l'histoire du jour, puis la dernière rencontre seulement)
     $('btnExpress').style.display = !fait && enRetard() && ep.rencontres.length > 1 ? 'block' : 'none';
-    $('btnEcho').style.display = fait ? 'block' : 'none';
+    $('btnEcho').style.display = profil.joursJoues >= 4 ? 'block' : 'none';
     const dernier = profil.rangs[profil.rangs.length - 1];
     const resteJour = MAX_PAR_JOUR - jouesAujourdhui();
     $('etatJour').textContent = rattraper && (profil.rattrapage || 0) > 0 ? '🧵 Tu as manqué ' + (profil.rattrapage > 1 ? 'des jours' : 'un jour') + ' : tu peux rattraper ' + profil.rattrapage + ' épreuve' + (profil.rattrapage > 1 ? 's' : '') + ' en plus aujourd\'hui ou plus tard.'
@@ -433,6 +452,7 @@
     // Aperçu : les rencontres du jour (les ennemis jamais vus restent des silhouettes)
     const vu = id => profil.codex[id] && profil.codex[id].vu;
     $('utileAccueil').innerHTML = utileHtml(); brancherUtile();
+    $('voyageAccueil').innerHTML = voyageHtml(jour, fait);
     $('queteAccueil').innerHTML = queteHtml(ep);
     if ($('voirSais')) $('voirSais').onclick = () => { SON.jouer('page'); ouvrirSais(); };
     if ($('voirChap')) $('voirChap').onclick = () => { SON.jouer('page'); pageChapitre(ep); };
@@ -569,12 +589,12 @@
       const proche = Math.min(...ex.map(e => e.fin)); return { txt: '⏳ retour dans ' + dureeTexte(proche - now) }; }
     if (id === 'labyrinthe') { const l = A.etatLabyrinthe(profil, d); return l.descentes ? { txt: '🌀 Meilleur du jour : salle ' + l.best } : { txt: 'Une descente t\'attend', pret: true }; }
     if (id === 'astragales') { const x = A.etatAstragales(profil, d); return x.parties < A.PARTIES_MAX ? { txt: (A.PARTIES_MAX - x.parties) + ' parties · ' + (x.bilan >= 0 ? '+' : '') + x.bilan + ' 🪙' } : { txt: '✅ ' + (x.bilan >= 0 ? '+' : '') + x.bilan + ' 🪙 aujourd\'hui' }; }
-    if (id === 'marchand') { const m = A.etatMarchand(profil, d); return !m.vu ? { txt: '🆕 Nouvel étalage cette semaine', pret: true } : { txt: m.achats.length + ' achat' + (m.achats.length > 1 ? 's' : '') + ' cette semaine' }; }
+    if (id === 'marchand') { const m = A.etatMarchand(profil, d), x = A.etatAstragales(profil, d), r = A.PARTIES_MAX - x.parties; return !m.vu ? { txt: '🆕 Nouvel étalage cette semaine', pret: true } : { txt: (r > 0 ? '🎲 ' + r + ' parties · ' : '') + m.achats.length + ' achat' + (m.achats.length > 1 ? 's' : '') }; }
     if (id === 'titan') { const T = A.titanDeLaSemaine(d); return A.titanFait(profil, d) ? { txt: '✅ ' + T.emoji + ' assaut du jour fait' } : { txt: T.emoji + ' ' + T.nom.split(',')[0] + ' t\'attend', pret: true }; }
     return { txt: '' };
   }
   function agoraHtml() {
-    return feteHtml() + '<div class="agora">' + ['oracle', 'arene', 'expedition', 'titan', 'labyrinthe', 'astragales', 'forge', 'marchand'].map(id => {
+    return feteHtml() + '<div class="agora">' + ['oracle', 'arene', 'expedition', 'titan', 'forge', 'marchand'].map(id => {
       const e = etatTuile(id), n = A.NOMS[id];
       return `<button class="activite${e.ferme ? ' fermee' : ''}${e.pret ? ' prete' : ''}" data-act="${id}"><span class="ico">${e.ferme ? '🔒' : n.emoji}</span><b>${n.court}</b><span class="etat">${e.txt}</span></button>`;
     }).join('') + '</div>';
@@ -967,19 +987,61 @@
   }
 
   // ----- Combat d'activité (Arène, Titan) -----
+  // ----- Entraînement : courtes leçons guidées, sans enjeu (et l'Écho, qui rejoue la dernière épreuve) -----
+  const LECONS = [
+    { id: 'reaction', emoji: '☯️', nom: 'Les réactions', ennemis: ['satyre', 'satyre'], but: 'Déclencher une réaction',
+      texte: "Frappe un ennemi avec une affinité : il garde une marque. Puis frappe-le avec une affinité qui forme une paire : le bouton de la carte devient violet. La roue ☯️ liste tes combos.",
+      ok: () => Object.values(St().reactions).reduce((a, b) => a + b, 0) > 0 },
+    { id: 'garde', emoji: '🛡️', nom: 'Parer un combo', ennemis: ['salamandre', 'stymphalide'], but: 'Effacer une marque avec la Garde',
+      texte: "Ces deux-là se coordonnent : l'un marque un héros, l'autre le fait réagir. Quand une annonce devient violette 💥, mets le héros visé en garde : la garde efface sa marque.",
+      ok: () => !!partie.marqueEffacee },
+    { id: 'interrompre', emoji: '✋', nom: 'Interrompre un grand coup', ennemis: ['salamandre', 'satyre'], but: 'Interrompre un grand coup ⚠️',
+      texte: "Quand un ennemi annonce ⚠️ un grand coup, étourdis-le avant qu'il joue : son coup est annulé.", aide: () => { const c = cartesQui(c => c.etourdit, 2); return c.length ? 'Tes cartes qui étourdissent : ' + c.join(', ') + '. Équipe-les avant.' : "Il te faut une carte qui étourdit : regarde dans Cartes."; },
+      ok: () => St().interruptions > 0 },
+    { id: 'provocation', emoji: '🛡️', nom: 'Les rôles ennemis', ennemis: ['automate', 'pourceau'], but: 'Gagner le combat',
+      texte: "L'automate a 🛡️ la provocation : tant qu'il tient, tes coups simples le visent. Abats-le d'abord. Touche longtemps une carte ennemie pour lire sa fiche.",
+      ok: () => partie.etat.fini === 'victoire' }
+  ];
+  const RECOMPENSE_LECON = 40;
+  function ouvrirEntrainement() {
+    const faites = profil.lecons || {};
+    const h = `<p class="small">Des combats courts pour apprendre une règle, sans risque. La première réussite de chaque leçon rapporte ${RECOMPENSE_LECON} 🪙.</p>` +
+      LECONS.map(l => `<div class="palier ${faites[l.id] ? 'fait' : ''}"><span class="ic">${faites[l.id] ? '✅' : l.emoji}</span><span><b>${l.nom}</b><br><span class="small">${l.but}</span></span><button data-lecon="${l.id}">${faites[l.id] ? 'Refaire' : 'Essayer'}</button></div>`).join('') +
+      (profil.joursJoues >= 1 ? `<div class="sousTitre">Écho</div><div class="palier"><span class="ic">🔁</span><span><b>Rejouer la dernière épreuve</b><br><span class="small">Sans récompense, pour tester une autre équipe.</span></span><button id="lancerEcho">Rejouer</button></div>` : '');
+    ouvrirModale('🎯 Entraînement', h);
+    $('lexiqueCorps').querySelectorAll('[data-lecon]').forEach(b => b.onclick = () => { $('modale').classList.remove('visible'); lancerLecon(LECONS.find(l => l.id === b.dataset.lecon)); });
+    if ($('lancerEcho')) $('lancerEcho').onclick = () => { $('modale').classList.remove('visible'); demarrer(true); };
+  }
+  function lancerLecon(l) {
+    const ennemis = P.ennemisPourJoueur({ nom: l.nom, ennemis: l.ennemis }, profil, Math.max(1, profil.joursJoues))
+      .map(e => Object.assign(e, { pvMax: Math.round(e.pvMax * 1.5), attaque: Math.round(e.attaque * 0.5) })); // solides mais peu dangereux : le temps d'essayer
+    lancerActivite('lecon', { titre: 'Entraînement · ' + l.nom, ennemis });
+    partie.lecon = l.id;
+    setTimeout(() => ouvrirModale(l.emoji + ' ' + l.nom, `<p>${l.texte}</p>${l.aide ? '<p class="small">' + l.aide() + '</p>' : ''}<p><b>Objectif :</b> ${l.but}.</p>`), 300);
+  }
   function lancerActivite(mode, o) {
     const allies = A.equipeHorsChant(profil);
     partie = { mode, lies: [], echo: true, jour: profil.joursJoues, adversaire: o.adversaire,
       ep: { titre: o.titre, rencontres: [{ nom: o.titre, ennemis: o.ennemis.map(e => e.id) }], gloire: false, equipe: {}, choix: null },
       rencontre: 0, reprise: null, gloire: 0, graine: Math.floor(Math.random() * 1e9), affUsage: {}, coupMax: null, kos: 0, vaincus: 0,
       totalEnnemis: o.ennemis.length, dernierEnnemi: null, pvAff: {}, allies, ennemis: o.ennemis, actions: 0 };
-    $('mode').textContent = { arene: 'Arène', titan: 'Titan', labyrinthe: 'Labyrinthe' }[mode] || '';
+    $('mode').textContent = { arene: 'Arène', titan: 'Titan', labyrinthe: 'Labyrinthe', lecon: 'Entraînement' }[mode] || '';
     presenterEnnemis();
   }
   function terminerActivite() {
     const etat = partie.etat, d = aujourdhui();
     let titre, resume, parole, gains;
-    if (partie.mode === 'labyrinthe') {
+    if (partie.mode === 'lecon') {
+      const l = LECONS.find(x => x.id === partie.lecon), reussi = l.ok();
+      profil.lecons = profil.lecons || {};
+      const premiere = reussi && !profil.lecons[l.id];
+      if (reussi) profil.lecons[l.id] = true;
+      gains = { drachmes: premiere ? RECOMPENSE_LECON : 0, materiaux: {} };
+      profil.drachmes += gains.drachmes;
+      titre = reussi ? '✅ Leçon réussie' : 'Leçon à refaire';
+      resume = l.nom + ' : ' + (reussi ? 'objectif atteint (' + l.but.toLowerCase() + ').' : 'objectif manqué (' + l.but.toLowerCase() + ').');
+      parole = reussi ? 'Voilà. Maintenant, tu le feras sans y penser.' : 'Recommence : ' + l.texte;
+    } else if (partie.mode === 'labyrinthe') {
       const prof = etat.fini === 'remonte' ? partie.salle : partie.salle - 1;
       const r = A.finLabyrinthe(profil, d, prof);
       gains = r.gains || { drachmes: 0, materiaux: {} };
@@ -1014,13 +1076,13 @@
     document.querySelector('#fin .tapis').style.display = 'none';
     $('finTitre').textContent = titre;
     $('finConseil').textContent = '';
-    $('finEtoiles').textContent = partie.mode === 'arene' ? (etat.fini === 'victoire' ? '🏆' : '✕') : partie.mode === 'labyrinthe' ? '🌀' : A.titanDeLaSemaine(d).emoji;
+    $('finEtoiles').textContent = partie.mode === 'lecon' ? '🎯' : partie.mode === 'arene' ? (etat.fini === 'victoire' ? '🏆' : '✕') : partie.mode === 'labyrinthe' ? '🌀' : A.titanDeLaSemaine(d).emoji;
     $('finGains').innerHTML = `<div class="bourse"><span>${resume}</span></div><div class="bourse"><span>🪙 +${gains.drachmes} drachmes</span>${matHtml(gains.materiaux || {}, true)}</div>`
       + (gains.coffres || []).map(coffreLigne).join('');
     $('finGains').querySelectorAll('.coffreL').forEach(c => c.onclick = () => montrerCoffres(gains.coffres));
     $('finQui').textContent = 'Clotho :'; $('finClotho').textContent = parole;
     $('btnRetour').disabled = false;
-    SON.jouer(etat.fini === 'victoire' || partie.mode === 'titan' || (partie.mode === 'labyrinthe' && gains.drachmes > 0) ? 'victoire' : 'defaite');
+    SON.jouer(etat.fini === 'victoire' || partie.mode === 'titan' || (partie.mode === 'lecon' && gains.drachmes > 0) || (partie.mode === 'labyrinthe' && gains.drachmes > 0) ? 'victoire' : 'defaite');
   }
 
   // ----- Annonce des nouveautés (une fois, à partir du 19 novembre 2026) -----
@@ -1201,12 +1263,15 @@
     const d = aujourdhui(), m = A.etatMarchand(profil, d);
     if (!m.vu) { m.vu = true; sauver(); rafraichirAgora(); }
     const art = A.etalage(profil, d);
-    const html = `${introAct('marchand')}<div class="bourse"><span>🪽 Étalage de la semaine</span><span>🪙 ${profil.drachmes}</span></div>` + art.map(x => {
+    const xa = A.etatAstragales(profil, d), resteOs = A.PARTIES_MAX - xa.parties;
+    const osselets = A.debloquee(profil, 'astragales') ? `<div class="palier"><span class="ic">🎲</span><span><b>Les osselets d'Hermès</b> : mise 10 drachmes, fais mieux que lui. ${resteOs > 0 ? resteOs + ' parties aujourd\'hui.' : 'Plus de parties aujourd\'hui.'}</span><button id="allerOs" ${resteOs > 0 ? '' : 'disabled'}>Jouer</button></div>` : '';
+    const html = `${introAct('marchand')}<div class="bourse"><span>🪽 Étalage de la semaine</span><span>🪙 ${profil.drachmes}</span></div>${osselets}` + art.map(x => {
       const pris = m.achats.includes(x.id), i = x.carte && P.carteInfo(x.carte);
       return `<div class="talisman"><div class="ico">${x.emoji}</div><div class="txt"><b>${x.nom}</b>${i ? `<div class="small">${i.carte.art || ''} ${i.carte.nom} (niv. ${profil.cartes[x.carte].niveau})</div>` : ''}
         <div class="boutons">${pris ? '<span class="small">✅ Acheté</span>' : x.fil && (profil.filsReserve || 0) >= 3 ? '<span class="small">Tu as déjà 3 Fils de réserve (maximum)</span>' : `<button data-art="${x.id}" ${profil.drachmes >= x.prix ? '' : 'disabled'}>🪙 ${x.prix}</button>`}</div></div></div>`;
     }).join('') + '<p class="small">Hermès revient lundi avec un nouvel étalage.</p><div id="achatRes"></div>' + rachatHtml(d);
     ouvrirModale('🪽 Le Marchand Hermès', html);
+    if ($('allerOs')) $('allerOs').onclick = () => ouvrirAstragales();
     $('lexiqueCorps').querySelectorAll('[data-rachat]').forEach(b => b.onclick = () => { const r = A.revendre(profil, d, b.dataset.rachat); if (!r) return;
       SON.jouer('amphore'); sauver(); majBandeau(); const y = $('lexiqueCorps').scrollTop; ouvrirMarchand(); $('lexiqueCorps').scrollTop = y; toast('🪙 +' + r.prix + ' drachmes (' + r.n + ' ' + A.MATERIAUX[r.mat].emoji + ')'); });
     $('lexiqueCorps').querySelectorAll('[data-art]').forEach(b => b.onclick = () => {
@@ -1359,7 +1424,7 @@
     };
     return true;
   }
-  $('versionJeu').innerHTML = 'Version 1.40.0 · illustrations Fluent Emoji (MIT)<br>Décors : peintures du domaine public (Chichkine, Friedrich, Böcklin, von Klenze), Wikimedia Commons';
+  $('versionJeu').innerHTML = 'Version 1.41.0 · illustrations Fluent Emoji (MIT)<br>Décors : peintures du domaine public (Chichkine, Friedrich, Böcklin, von Klenze), Wikimedia Commons';
   $('reglagesOk').onclick = () => { if (partie && ecranAvantReglages) ecran(ecranAvantReglages); else accueil(); };
   $('reglageClotho').onchange = e => { profil.clotho = e.target.value; sauver(); };
 
@@ -1526,6 +1591,13 @@
       chaleur: !partie.mode && !!partie.ep.chaleur, maree: !partie.mode && !!partie.ep.maree,
       ennemis: partie.mode ? copie(partie.ennemis) : P.ennemisPourJoueur(r, profil, partie.jour), reprise: partie.reprise, gloire: partie.gloire,
       gloireActive: partie.mode ? false : partie.ep.gloire, secondSouffle: partie.mode ? false : P.secondSouffle(profil), lienBonus: partie.mode ? {} : lienDuJour() });
+    // Soutien de Clotho : après une défaite contre ce Gardien, l'équipe revient un peu plus forte
+    const rev = !partie.mode && !partie.echo && profil.revanche ? Math.max(0, ...partie.etat.unites.filter(u => u.camp === 'ennemi' && u.gardien).map(u => profil.revanche[u.id] || 0)) : 0;
+    if (rev > 0) {
+      const k = 1 + rev * REVANCHE_BONUS;
+      partie.etat.unites.filter(u => u.camp === 'allie').forEach(u => { const p = u.pv / u.pvMax; u.pvMax = Math.round(u.pvMax * k); u.pv = Math.round(u.pvMax * p); u.attaque = Math.round(u.attaque * k); });
+      setTimeout(() => toast('🧵 Soutien de Clotho : +' + Math.round(100 * rev * REVANCHE_BONUS) + ' % de PV et d\'attaque pour cette revanche'), 800);
+    }
     // Coupe d'Hébé : une seule relève par épreuve, même sur plusieurs rencontres
     if (partie.hebeBue) partie.etat.unites.forEach(u => { if (u.camp === 'allie' && u.releve) u.releveUse = true; });
     const o = profil.activites && profil.activites.oracle;
@@ -1658,11 +1730,13 @@
     $('finEtoiles').textContent = victoire ? '★'.repeat(etoiles) + '☆'.repeat(3 - etoiles) : '✕';
     // Pourquoi pas 3 étoiles ? On le dit clairement
     const tombes = etat.unites.filter(u => u.camp === 'allie' && u.ko).map(u => u.nom);
+    if (!victoire && !partie.echo) noterRevanche(etat);
+    if (victoire && !partie.echo) etat.unites.filter(u => u.gardien).forEach(u => { if (profil.revanche) delete profil.revanche[u.id]; });
     $('finConseil').textContent = !victoire ? '' : etoiles === 3 ? 'Toute l\'équipe est restée debout : 3 étoiles.'
       : (tombes.length === 1 ? tombes[0] + ' est tombé(e)' : tombes.join(', ') + ' sont tombés') + ' : 3 étoiles si toute l\'équipe reste debout jusqu\'au bout. Pense à la Garde et aux soins.';
     $('finXp').textContent = partie.echo ? 'Écho : rang non tissé' : '';
     afficherGains(g, niveaux, niveauAvant, butin);
-    $('finBilan').innerHTML = bilanHtml(etat);
+    $('finBilan').innerHTML = (victoire ? '' : indiceDefaite(etat)) + bilanHtml(etat);
     $('finResume').textContent = rang.resume;
     const pers = parole && (C.PERSOS[parole[0]] || C.PERSOS.narrateur);
     $('finQui').textContent = pers ? (pers.emoji + ' ' + (pers.nom || '')).trim() + ' :' : 'Clotho :';
@@ -1679,6 +1753,39 @@
       if (!partie.echo) clotho('tapisserie');
       if (dons) proposerDon(dons); else $('btnRetour').disabled = false;
     });
+  }
+
+  // ---------- Après une défaite : un indice précis, et un soutien pour la revanche ----------
+  const REVANCHE_MAX = 2, REVANCHE_BONUS = 0.08;
+  function adversairePrincipal(etat) {
+    const en = etat.unites.filter(u => u.camp === 'ennemi');
+    return en.find(u => u.gardien && !u.ko) || en.find(u => u.gardien) || en.filter(u => !u.ko).sort((a, b) => b.pvMax - a.pvMax)[0] || partie.dernierEnnemi || en[0];
+  }
+  function noterRevanche(etat) {
+    const g = etat.unites.find(u => u.camp === 'ennemi' && u.gardien); if (!g) return;
+    profil.revanche = profil.revanche || {};
+    profil.revanche[g.id] = Math.min(REVANCHE_MAX, (profil.revanche[g.id] || 0) + 1);
+    sauver();
+  }
+  // Cartes possédées (équipées d'abord) qui répondent à un besoin
+  function cartesQui(filtre, max) {
+    const eq = new Set(Object.values(profil.equipement || {}).flat());
+    return Object.keys(profil.cartes).map(id => ({ id, i: P.carteInfo(id) })).filter(x => x.i && filtre(x.i.carte))
+      .sort((a, b) => eq.has(b.id) - eq.has(a.id)).slice(0, max || 3).map(x => aff(x.i.carte.affinite).icone + ' ' + x.i.carte.nom);
+  }
+  function indiceDefaite(etat) {
+    const u = adversairePrincipal(etat); if (!u) return '';
+    const l = [];
+    const f = u.affinite !== 'airain' ? faiblesses(u.affinite) : [], r = u.affinite !== 'airain' ? forces(u.affinite) : [];
+    if (f.length) { const c = cartesQui(c => c.type === 'attaque' && f.includes(c.affinite)); l.push(`${u.emoji} <b>${u.nom}</b> craint ${f.map(x => aff(x).icone + ' ' + aff(x).nom).join(' et ')}${c.length ? ' : ' + c.join(', ') : ''}.`); }
+    if (r.length) l.push(`Évite ${r.map(x => aff(x).icone + ' ' + aff(x).nom).join(' et ')} contre lui, il y résiste.`);
+    if (u.competences.some(c => c.grand || c.chaque)) { const c = cartesQui(c => c.etourdit, 2); l.push(`Ses grands coups ⚠️ s'interrompent en l'étourdissant${c.length ? ' : ' + c.join(', ') : ''}.`); }
+    if (etat.unites.some(x => x.camp === 'ennemi' && x.role === 'protecteur')) l.push('Abats d\'abord celui qui a 🛡️ la provocation : tant qu\'il tient, tes coups simples le visent.');
+    if (u.phase2) l.push('À mi-vie, il change de comportement : garde de l\'énergie et des soins pour ce moment.');
+    if (!l.length) l.push('Utilise la Garde sur le héros visé par une annonce violette 💥, et soigne avant que les PV ne tombent sous le tiers.');
+    const n = u.gardien && profil.revanche ? profil.revanche[u.id] || 0 : 0;
+    if (n) l.push(`🧵 Soutien de Clotho pour la revanche : +${Math.round(100 * n * REVANCHE_BONUS)} % de PV et d'attaque contre ${u.nom} (jusqu'à la victoire).`);
+    return `<div class="parchemin indice"><b>💡 Indice de Clotho</b>${l.map(x => `<div>${x}</div>`).join('')}</div>`;
   }
 
   // ---------- Cartes : tuiles illustrées et barres de doublons ----------
@@ -1891,7 +1998,7 @@
       if ($('talRien')) $('talRien').onclick = () => { A.porter(profil, x, null); sauver(); retour(); };
     } else {
       const objets = BU().etat(profil).sac.filter(o => o.type === type && BU().peutPorter(o, x)).sort((p, q) => BU().puissance(q) - BU().puissance(p));
-      ouvrirModale(porteurEmoji(x) + ' ' + porteurNom(x) + ' · ' + BU().TYPES[type].nom.toLowerCase(), (objets.length ? objets.map(o => objetHtml(o)).join('') : `<p>Aucune ${BU().TYPES[type].nom.toLowerCase()} dans ton sac. On en trouve dans les coffres : épreuves gagnées, Labyrinthe (salles 5 et 10), Titan.</p>`) +
+      ouvrirModale(porteurEmoji(x) + ' ' + porteurNom(x) + ' · ' + BU().TYPES[type].nom.toLowerCase(), (objets.length ? objets.map(o => objetHtml(o)).join('') : `<p>Aucune ${BU().TYPES[type].nom.toLowerCase()} dans ton sac. On en trouve dans les coffres : épreuves gagnées, victoires dans l'Arène, Titan.</p>`) +
         `<div class="boutons">${BU().objetPorte(profil, x, type) ? '<button id="objRien">Ne rien porter</button>' : ''}<button id="choixRetour">Retour</button></div>`);
       $('lexiqueCorps').querySelectorAll('[data-objet]').forEach(b => b.onclick = () => { BU().porter(profil, x, b.dataset.objet); SON.jouer('clic'); sauver(); retour(); });
       if ($('objRien')) $('objRien').onclick = () => { BU().retirer(profil, x, type); sauver(); retour(); };
@@ -2207,9 +2314,9 @@
     div.className = 'apercu';
     if (comp.type === 'attaque') {
       const est = M.estimer(acteur, u, comp);
-      div.textContent = '≈ ' + est.min + '-' + est.max + (est.mult > 1 ? ' · Efficace' : est.mult < 1 ? ' · Peu efficace' : '');
+      div.textContent = '≈ ' + est.min + '-' + est.max + (est.mult > 1 ? ' ▲' : est.mult < 1 ? ' ▼' : '');
       if (est.mult > 1) div.classList.add('fort'); if (est.mult < 1) div.classList.add('faible');
-      if (est.reaction) { const R = M.REACTIONS[est.reaction]; div.textContent += ' · ' + R.icone + ' ' + R.nom; div.classList.add('reac'); el.classList.add('reagira'); }
+      if (est.reaction) { const R = M.REACTIONS[est.reaction]; div.textContent += ' ' + R.icone; div.classList.add('reac'); el.classList.add('reagira'); }
       const moy = Math.min(u.pv, Math.round((est.min + est.max) / 2));
       const barre = el.querySelector('.barre');
       const perte = document.createElement('i'); perte.className = 'perte';
@@ -2235,12 +2342,18 @@
     nettoyerCibles();
     const ev = M.agir(partie.etat, acteur.uid, comp.id, cibleUid);
     const t = animer(ev);
-    setTimeout(() => { afficher(); ensuite(boucle, 300); }, t);
+    setTimeout(() => {
+      // Leçon : dès que l'objectif est atteint, on s'arrête là
+      const l = partie.mode === 'lecon' && LECONS.find(x => x.id === partie.lecon);
+      if (l && l.id !== 'provocation' && !partie.etat.fini && l.ok()) { partie.etat.fini = 'victoire'; banniere('Objectif atteint !', l.but, '🎯'); return ensuite(() => { cacherBanniere(); terminerActivite(); }, 1400); }
+      afficher(); ensuite(boucle, 300);
+    }, t);
   }
 
   // ---------- Affichage ----------
-  function intention(e) {
-    if (!e.intention || e.ko) return '';
+  // Annonce ennemie compacte : une seule ligne (le détail est dans la fiche, appui long)
+  function infoIntention(e) {
+    if (!e.intention || e.ko) return null;
     const c = e.competences.find(c => c.id === e.intention.competence);
     const etat = partie.etat;
     let cible = e.intention.cible ? M.unite(etat, e.intention.cible) : null;
@@ -2248,40 +2361,89 @@
     const ref = cible || M.vivants(etat, 'allie')[0];
     const est = ref ? M.estimer(e, ref, c) : null;
     const tetes = e.mecanique === 'hydre' && e.tetes > 1 && !c.zone ? ' ×' + e.tetes : '';
-    const qui = c.zone ? 'toute l\'équipe' : cible ? cible.emoji + ' ' + cible.nom : '?';
-    // Combo ennemi annoncé : la cible porte déjà la bonne marque, ou un autre ennemi va la poser
     const combo = cible && M.comboSur ? M.comboSur(etat, e, cible, c) : null;
-    if (combo) clotho('comboEnnemi');
-    const tag = combo ? `<span class="comboEnn">💥 ${M.REACTIONS[combo.reaction].icone} ${M.REACTIONS[combo.reaction].nom}${combo.avec ? ' avec ' + M.unite(etat, combo.avec).emoji : ''}</span>` : '';
-    return `<div class="intention ${e.intention.grand ? 'grand' : ''} ${combo ? 'combo' : ''}">${e.intention.grand ? '⚠️' : '🎯'} ${c.nom} → ${qui}${est ? ' · ≈' + Math.round((est.min + est.max) / 2) + tetes : ''}${tag}</div>`;
+    return { c, cible, est, tetes, combo, zone: !!c.zone, grand: !!e.intention.grand };
+  }
+  function intention(e) {
+    const i = infoIntention(e); if (!i) return '';
+    if (i.combo) clotho('comboEnnemi');
+    const R = i.combo && M.REACTIONS[i.combo.reaction];
+    const icone = i.grand ? '⚠️' : R ? '💥' + R.icone : '🎯';
+    const qui = i.zone ? '👥' : i.cible ? i.cible.emoji : '?';
+    const deg = i.est ? '≈' + Math.round((i.est.min + i.est.max) / 2) + i.tetes : '';
+    return `<div class="intention ${i.grand ? 'grand' : ''} ${i.combo ? 'combo' : ''}"><span class="ic">${icone}</span> ${qui} <b>${deg}</b>${i.grand ? `<span class="inom">${i.c.nom}</span>` : ''}</div>`;
+  }
+  // Tous les états d'une unité, avec leur explication (pour la ligne d'icônes et la fiche)
+  function listeEtats(u) {
+    const l = [], E = u.etats;
+    const mq = E.marque && M.MARQUES[E.marque];
+    if (mq) l.push({ i: mq.icone, n: E.marqueTours, t: mq.nom, d: "Marque : un coup d'une autre affinité peut déclencher une réaction. La garde l'efface.", marque: E.marque });
+    if (u.gardePar) l.push({ i: '🛡️', t: 'Protégé', d: 'Le prochain coup est amorti par la garde.' });
+    if (E.bouclier) l.push({ i: '🔰', t: 'Bouclier', d: 'Absorbe des dégâts.' });
+    if (E.etourdi) l.push({ i: '💫', t: 'Étourdi', d: 'Passe son prochain tour.' });
+    if (E.brulure) l.push({ i: '🔥', n: E.brulure.tours, t: 'Brûlure', d: 'Perd des PV au début de chaque tour.' });
+    if (E.poison) l.push({ i: '☠️', n: E.poison.tours, t: 'Poison', d: 'Perd des PV au début de chaque tour, cumulable.' });
+    if (E.affaibli) l.push({ i: '🥀', n: E.affaibli, t: 'Affaibli', d: "-25 % d'attaque." });
+    if (E.brisegarde) l.push({ i: '💢', n: E.brisegarde, t: 'Garde brisée', d: '-40 % de défense.' });
+    if (E.regen) l.push({ i: '💚', n: E.regen.tours, t: 'Régénération', d: 'Regagne des PV à chaque tour.' });
+    if (E.critique) l.push({ i: '👁️', t: 'Coup critique prêt', d: 'Le prochain coup sera critique.' });
+    if (E.aveugle) l.push({ i: '🙈', t: 'Aveuglé', d: 'Peut rater ses coups.' });
+    if (E.cauterise) l.push({ i: '♨️', n: E.cauterise, t: 'Cautérisé', d: 'Insensible aux brûlures.' });
+    return l;
   }
   function carte(u, acteur) {
     const pct = Math.round(100 * u.pv / u.pvMax);
     const avant = partie.pvAff[u.uid] != null ? partie.pvAff[u.uid] : pct;
-    let etats = '';
-    if (u.etats.brulure) etats += `<span title="Brûlure">🔥<sub>${u.etats.brulure.tours}</sub></span>`;
-    if (u.etats.etourdi) etats += '<span title="Étourdi">💫</span>';
-    if (u.etats.bouclier) etats += '<span title="Bouclier">🔰</span>';
-    if (u.etats.critique) etats += '<span title="Prochain coup critique">👁️</span>';
-    if (u.etats.aveugle) etats += '<span title="Aveuglé">🙈</span>';
-    if (u.etats.cauterise) etats += `<span title="Cautérisé">♨️<sub>${u.etats.cauterise}</sub></span>`;
-    if (u.gardePar) etats += '<span title="Protégé">🛡️</span>';
-    if (u.etats.poison) etats += `<span title="Poison">☠️<sub>${u.etats.poison.tours}</sub></span>`;
-    if (u.etats.affaibli) etats += `<span title="Affaibli : -25 % d'attaque">🥀<sub>${u.etats.affaibli}</sub></span>`;
-    if (u.etats.brisegarde) etats += `<span title="Garde brisée : -40 % de défense">💢<sub>${u.etats.brisegarde}</sub></span>`;
-    if (u.etats.regen) etats += `<span title="Régénération">💚<sub>${u.etats.regen.tours}</sub></span>`;
+    const L = listeEtats(u), MAXI = 4;
+    let etats = L.slice(0, MAXI).map(x => x.marque ? `<span class="marqueU" style="--c:${aff(x.marque).couleur}">${x.i}</span>` : `<span>${x.i}${x.n ? `<sub>${x.n}</sub>` : ''}</span>`).join('');
+    if (L.length > MAXI) etats += `<span class="plus">+${L.length - MAXI}</span>`;
+    if (u.mecanique === 'hydre') etats += `<span>🐍<sub>${u.tetes}</sub></span>`;
     const mq = u.etats.marque && M.MARQUES[u.etats.marque];
-    if (mq) etats = `<span class="marqueU" style="--c:${aff(u.etats.marque).couleur}" title="${mq.nom} : un coup d'une autre affinité peut déclencher une réaction">${mq.icone}</span>` + etats;
-    if (u.mecanique === 'hydre') etats += ' ' + '🐍'.repeat(u.tetes);
     const pips = u.camp === 'allie' ? `<div class="pips">${Array.from({ length: u.energieMax }, (_, i) => `<b class="${i < u.energie ? 'on' : ''}"></b>`).join('')}</div>` : '';
-    const role = u.role === 'protecteur' ? '<div class="role">🛡️ Provocation</div>' : u.role === 'saboteur' ? '<div class="role">🫳 Voleur d\'énergie</div>' : '';
-    const fr = u.camp === 'ennemi' && u.affinite !== 'airain' ? `<div class="fr" title="Faible contre / résiste à">${faiblesses(u.affinite).map(x => '<b class="ok">' + aff(x).icone + '</b>').join('')}${forces(u.affinite).map(x => '<b class="non">' + aff(x).icone + '</b>').join('')}</div>` : '';
+    const role = u.role === 'protecteur' ? '<span class="coin g" title="Provocation">🛡️</span>' : u.role === 'saboteur' ? '<span class="coin g" title="Voleur d\'énergie">🫳</span>' : '';
+    const faible = u.camp === 'ennemi' && u.affinite !== 'airain' ? faiblesses(u.affinite) : [];
+    const fr = faible.length ? `<span class="coin d" title="Faible contre">${faible.map(x => aff(x).icone).join('')}</span>` : '';
     return `<div class="unite ${u.ko ? 'ko' : ''} ${acteur && acteur.uid === u.uid ? 'actif' : ''} ${u.gardien ? 'gardien' : ''} ${u.enPhase2 ? 'phase2' : ''} ${mq ? 'marquee' : ''}" style="--affc:${aff(u.affinite).couleur};${mq ? '--mc:' + aff(u.etats.marque).couleur : ''}" data-uid="${u.uid}" data-pct="${pct}">
-      ${u.camp === 'ennemi' ? intention(u) : ''}
-      <div class="e">${u.emoji}${u.talismanPorte ? `<span class="talPorte">${u.talismanPorte}</span>` : ""}</div><div class="nom">${u.nom}${u.enPhase2 ? ' <span class="ph2">II</span>' : ''}</div><div class="aff">${aff(u.affinite).icone} ${aff(u.affinite).nom}${u.traitNom ? ` · <span title="${u.traitDesc}">${u.traitNom}</span>` : ''}</div>${fr}${role}
-      <div class="barre ${pct < 30 ? 'bas' : ''}"><i class="ghost" style="width:${Math.max(avant, pct)}%"></i><i class="vrai" style="width:${avant}%"></i></div><div class="pvtxt">${u.pv} / ${u.pvMax}</div>
+      ${u.camp === 'ennemi' ? intention(u) : ''}${role}${fr}
+      <div class="e">${u.emoji}<span class="affU">${aff(u.affinite).icone}</span>${u.talismanPorte ? `<span class="talPorte">${u.talismanPorte}</span>` : ''}</div><div class="nom">${u.nom}${u.enPhase2 ? ' <span class="ph2">II</span>' : ''}</div>
+      <div class="barre ${pct < 30 ? 'bas' : ''}"><i class="ghost" style="width:${Math.max(avant, pct)}%"></i><i class="vrai" style="width:${avant}%"></i><span class="pvtxt">${u.pv}</span></div>
       ${pips}<div class="etats">${etats}</div></div>`;
   }
+  // Fiche d'une unité en combat (appui long ou toucher hors ciblage)
+  function ficheUnite(u) {
+    const A = aff(u.affinite), etat = partie.etat;
+    let h = `<p>${A.icone} <b>${A.nom}</b> · ${u.pv} / ${u.pvMax} PV${u.camp === 'allie' ? ` · énergie ${u.energie}/${u.energieMax}` : ''}</p>`;
+    if (u.traitNom) h += `<p><b>${u.traitNom}</b> : ${u.traitDesc}</p>`;
+    if (u.affinite !== 'airain') {
+      const f = faiblesses(u.affinite), r = forces(u.affinite);
+      if (f.length) h += `<p>Faible contre : ${f.map(x => aff(x).icone + ' ' + aff(x).nom).join(', ')}</p>`;
+      if (r.length) h += `<p>Résiste à : ${r.map(x => aff(x).icone + ' ' + aff(x).nom).join(', ')}</p>`;
+    }
+    if (u.role === 'protecteur') h += '<p>🛡️ <b>Provocation</b> : tes coups simples doivent le viser tant qu\'il tient debout.</p>';
+    if (u.role === 'saboteur') h += '<p>🫳 <b>Voleur d\'énergie</b> : ses coups te volent de l\'énergie.</p>';
+    if (u.gardien && u.phase2 && !u.enPhase2) h += '<p>👑 Gardien : il changera de comportement à mi-vie.</p>';
+    const i = infoIntention(u);
+    if (i) {
+      h += `<p>${i.grand ? '⚠️' : '🎯'} Prochain coup : <b>${i.c.nom}</b> sur ${i.zone ? "toute l'équipe" : i.cible ? i.cible.emoji + ' ' + i.cible.nom : '?'}${i.est ? ', environ ' + Math.round((i.est.min + i.est.max) / 2) + ' dégâts' + i.tetes : ''}.${i.grand ? ' Coup puissant : un étourdissement peut l\'interrompre.' : ''}</p>`;
+      if (i.combo) { const R = M.REACTIONS[i.combo.reaction]; h += `<p>💥 Combo : ${R.icone} <b>${R.nom}</b>${i.combo.avec ? ' avec ' + M.unite(etat, i.combo.avec).nom : ''}. Parade : mets la cible en garde, étourdis ou abats l'ennemi.</p>`; }
+    }
+    const L = listeEtats(u);
+    if (L.length) h += '<div class="ficheEtats">' + L.map(x => `<div><span>${x.i}</span> <b>${x.t}</b>${x.n ? ' (' + x.n + ' tours)' : ''} : ${x.d}</div>`).join('') + '</div>';
+    ouvrirModale(u.emoji + ' ' + u.nom, h);
+  }
+  // Appui long sur une unité : sa fiche. Un toucher simple hors ciblage aussi.
+  let appuiFiche = null, ficheOuverte = false;
+  $('combat').addEventListener('pointerdown', ev => {
+    const el = ev.target.closest('.unite'); if (!el || !partie || !partie.etat) return;
+    ficheOuverte = false;
+    appuiFiche = setTimeout(() => { const u = M.unite(partie.etat, el.dataset.uid); if (u) { ficheOuverte = true; ficheUnite(u); } }, 450);
+  });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => $('combat').addEventListener(t, () => clearTimeout(appuiFiche)));
+  $('combat').addEventListener('click', ev => {
+    const el = ev.target.closest('.unite'); if (!el || !partie || !partie.etat) return;
+    if (ficheOuverte) { ev.stopPropagation(); ev.preventDefault(); ficheOuverte = false; return; }
+    if (!el.classList.contains('ciblable')) { const u = M.unite(partie.etat, el.dataset.uid); if (u) ficheUnite(u); }
+  }, true);
   function renderFile(fantome) {
     const etat = partie.etat;
     let liste;
@@ -2294,6 +2456,25 @@
       const grand = u.camp === 'ennemi' && u.intention && u.intention.grand && !liste.slice(0, i).some(q => q.uid === p.uid);
       return `<div class="jeton ${u.camp} ${i === 0 ? 'premier' : ''} ${p.fantome ? 'fantome' : ''}">${u.emoji}${grand ? '<span class="alerte">⚠️</span>' : ''}</div>`;
     }).join('');
+  }
+  // Bulle de parole au-dessus d'un Gardien (entrée en scène, quand il faiblit)
+  function bulleGardien(uid, texte) {
+    const el = carteEl(uid); if (!el || !texte) return;
+    const z = calqueFx(), r = el.getBoundingClientRect(), d = document.createElement('div');
+    const narr = /^\*.*\*$/.test(texte);
+    d.className = 'bulleG' + (narr ? ' narr' : '');
+    d.innerHTML = narr ? '<i>' + texte.slice(1, -1) + '</i>' : '« ' + texte + ' »';
+    d.style.left = Math.min(window.innerWidth - 120, Math.max(120, r.left + r.width / 2)) + 'px'; d.style.top = (r.bottom + 6) + 'px';
+    z.appendChild(d); setTimeout(() => d.remove(), T_(3600));
+  }
+  function parolesGardiens() {
+    if (partie.mode || !D.PAROLES_GARDIENS) return;
+    partie.dits = partie.dits || {};
+    partie.etat.unites.filter(u => u.camp === 'ennemi' && u.gardien && !u.ko && D.PAROLES_GARDIENS[u.id]).forEach(u => {
+      const p = D.PAROLES_GARDIENS[u.id];
+      if (!partie.dits[u.uid + 'e']) { partie.dits[u.uid + 'e'] = true; setTimeout(() => bulleGardien(u.uid, p[0]), T_(600)); }
+      else if (u.pv / u.pvMax <= 0.2 && !partie.dits[u.uid + 'b']) { partie.dits[u.uid + 'b'] = true; bulleGardien(u.uid, p[2]); }
+    });
   }
   function afficher(acteur) {
     const etat = partie.etat;
@@ -2308,6 +2489,7 @@
       partie.pvAff[el.dataset.uid] = +pct;
     }));
     renderFile();
+    parolesGardiens();
     $('gloire').style.width = etat.gloire + '%';
     $('gloireTxt').textContent = etat.gloire;
     $('filProgres').style.width = Math.round(100 * partie.vaincus / partie.totalEnnemis) + '%';
@@ -2559,6 +2741,7 @@
           const u = M.unite(etat, e.cible); SON.jouer('tete'); rejouer($('combat'), 'phaseEcran');
           banniere('⚠️ ' + u.nom + ' : deuxième phase', e.texte || 'Le Gardien se déchaîne.', e.renforts && e.renforts.length ? 'Des renforts arrivent !' : ''); $('banniere').classList.add('fort');
           journal('⚠️ ' + u.nom + ' entre dans sa deuxième phase.'); clotho('phase');
+          const pg = D.PAROLES_GARDIENS && D.PAROLES_GARDIENS[u.id]; if (pg && !partie.mode) setTimeout(() => bulleGardien(u.uid, pg[1]), T_(1600));
           afficher(M.acteurSuivant(etat)); // montre les renforts
           e.renforts && e.renforts.forEach(uid => rejouer(carteEl(uid), 'arrivee'));
         }); break;
@@ -2581,7 +2764,7 @@
           if (e.etat === 'regen') flotter(c, '💚 Régénération', 'info');
         }); break;
         case 'interception': plus(400, () => { SON.jouer('garde'); auraSoin(carteEl(e.gardien), '#8fc6ff'); rejouer(carteEl(e.gardien), 'touche'); flotter(carteEl(e.gardien), '🛡️ intercepte', 'info'); ajouterEffet(N(e.gardien) + ' intercepte'); journal(N(e.gardien) + ' intercepte le coup !'); }); break;
-        case 'marqueEffacee': plus(200, () => { flotter(carteEl(e.cible), '✨ marque effacée', 'info'); ajouterEffet('La garde efface la marque de ' + N(e.cible)); }); break;
+        case 'marqueEffacee': plus(200, () => { partie.marqueEffacee = true; flotter(carteEl(e.cible), '✨ marque effacée', 'info'); ajouterEffet('La garde efface la marque de ' + N(e.cible)); }); break;
         case 'garde': plus(350, () => { SON.jouer('garde'); auraSoin(carteEl(e.cible), '#8fc6ff'); flotter(carteEl(e.cible), '🛡️ protégé', 'info'); ajouterEffet(N(e.cible) + ' est protégé'); }); break;
         case 'presage': plus(350, () => { flotter(carteEl(e.cible), '⏩ joue ensuite', 'info'); ajouterEffet(N(e.cible) + ' joue juste après'); }); break;
         case 'bouclier': plus(220, () => { SON.jouer('garde'); flotter(carteEl(e.cible), '🔰', 'info'); ajouterEffet('Bouclier levé'); }); break;
@@ -2829,7 +3012,7 @@
   const revoirIntro = () => window.Cinematique && Cinematique.jouer(() => { profil.vus.intro = true; sauver(); });
   $('btnIntro').onclick = revoirIntro;
   $('btnTapisInfo').onclick = revoirIntro;
-  $('btnEcho').onclick = () => demarrer(true);
+  $('btnEcho').onclick = () => { SON.jouer('page'); ouvrirEntrainement(); };
   $('btnRetour').onclick = () => {
     VOIX.stop();
     if (partie && partie.mode) { partie = null; return ouvrirTresors(); }

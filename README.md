@@ -190,6 +190,16 @@ Il commence le lendemain de la victoire sur l'Hydre éveillée (le jeu note ce j
 - Décors : quatre peintures du domaine public téléchargées par le robot Décors (`outils/decors.py`, il les cherche sur Wikimedia Commons).
 - Si Campé n'est pas vaincue au jour 60 du récit, la finale revient chaque jour (un peu plus facile à chaque tentative). Ensuite, des épreuves générées avec les ennemis des Forges, en attendant le Chant III.
 
+## Combat épuré, entraînement, revanche, voyage (version 1.41.0)
+
+- **Écran de combat allégé** : l'affinité devient une pastille sur l'emoji, les PV s'affichent dans la barre, le rôle et les faiblesses passent en petits coins, les états tiennent sur une ligne (au-delà de 4 : « +n »). Les annonces ennemies tiennent sur une ligne : 🎯 cible et dégâts, 💥 et l'icône de la réaction en cas de combo, ⚠️ et le nom pour un grand coup.
+- **Fiche en combat** : toucher une carte (ou appui long pendant qu'on vise) ouvre sa fiche (affinité, faiblesses, résistances, rôle, états expliqués, prochain coup et combo annoncé).
+- **Entraînement 🎯** (remplace le bouton Écho, sous l'épreuve) : quatre leçons courtes et sans risque (réactions, parer un combo, interrompre un grand coup, rôles ennemis), 40 drachmes à la première réussite. L'Écho y est toujours.
+- **Après une défaite** : un indice précis de Clotho (ce que l'adversaire craint, avec tes cartes qui conviennent, ce qu'il résiste, comment l'interrompre). Contre un Gardien, soutien pour la revanche : +8 % de PV et d'attaque par défaite (16 % au plus), jusqu'à la victoire.
+- **Les Gardiens parlent** pendant le combat : en entrant, à la deuxième phase, quand ils faiblissent (data.js, PAROLES_GARDIENS).
+- **Le fil du voyage** sur l'accueil : les jours autour d'aujourd'hui (✓, ✕, Gardiens) et le prochain Gardien.
+- **Épuration de l'Agora** : le Labyrinthe disparaît (son coffre passe à l'Arène, un par victoire) et les osselets d'Hermès rejoignent la tuile d'Hermès. L'Agora passe de 8 à 6 tuiles. Le code du Labyrinthe reste dans activites.js, en sommeil.
+
 ## Combos ennemis (version 1.40.0)
 
 - Les ennemis se coordonnent : l'un pose une marque sur un héros, un autre vient la faire réagir. Quand un combo se prépare, l'annonce de l'ennemi devient violette (💥 et le nom de la réaction).

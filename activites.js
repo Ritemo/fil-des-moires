@@ -594,6 +594,8 @@
     a.trophees = Math.max(0, (a.trophees || 0) + delta);
     a.journal = [{ date, adversaire, victoire }].concat(a.journal || []).slice(0, 10);
     const gains = { drachmes: (victoire ? 25 : 5) * x, materiaux: victoire ? { airain: x } : {}, trophees: delta };
+    // Le Labyrinthe a disparu : son coffre passe à l'Arène (un par victoire, donc un par jour au plus)
+    if (victoire) gains.coffres = [coffre(profil, 'arene|' + date, { etoiles: 2 })];
     profil.drachmes += gains.drachmes; ajouterMateriaux(profil, gains.materiaux);
     if (victoire) noterPenchant(profil, 'honneur', 1, date, 'arene');
     return gains;
@@ -951,7 +953,6 @@
     if (debloquee(profil, 'oracle') && !oracleFait(profil, date)) n++;
     if (debloquee(profil, 'arene') && !areneFaite(profil, date)) n++;
     if (debloquee(profil, 'expedition') && (expeditionPrete(profil, date) || migrerExpeditions(profil).length < Math.min(PLACES_EXPEDITION, explorateursEnclos(profil).length))) n++;
-    if (debloquee(profil, 'labyrinthe') && !etatLabyrinthe(profil, date).descentes) n++;
     if (debloquee(profil, 'titan') && !titanFait(profil, date) && !(etatTitan(profil, date).paliers || []).includes(100)) n++;
     if (debloquee(profil, 'forge') && TALISMANS.some(t => peutForger(profil, t.id))) n++;
     if (debloquee(profil, 'marchand') && marchandNeuf(profil, date)) n++;

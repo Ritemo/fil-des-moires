@@ -755,10 +755,29 @@
     tete: "Une tête repousse. Chaque tête, c'est une morsure de plus à chacun de ses tours.",
     ko: "Un des tiens est tombé. Il se relèvera demain, mais l'épreuve du jour n'attend pas.",
     victoire: "Le fil tient. Pour aujourd'hui.",
-    defaite: "Le fil a cédé, pas rompu. Reviens demain, ou rejoue en Écho pour apprendre, sans récompense."
+    defaite: "Le fil a cédé, pas rompu. Lis l'indice ci-dessous, puis reviens. L'Entraînement 🎯 rejoue l'épreuve en Écho, sans récompense."
   };
 
   // Lexique consultable à tout moment
+  // Ce que disent les Gardiens pendant le combat : [à l'entrée, à la deuxième phase, quand ils faiblissent]. *texte* = narration
+  const PAROLES_GARDIENS = {
+    cyclope: ["Petit tisserand. Mes montagnes n'aiment pas les fils.", "Tu m'as fâché. Personne ne fâche un Cyclope !", "Mon œil... je ne vois plus tes fils..."],
+    chimere: ["*Trois gueules grondent, chacune sur un ton différent.*", "*La chèvre bêle, le serpent siffle, le lion rugit.*", "*La Chimère recule. Ses trois têtes hésitent.*"],
+    hydre: ["*Sept têtes se lèvent hors de l'eau noire.*", "*Chaque plaie bouillonne et se referme.*", "*L'Hydre plonge à moitié, elle cherche à fuir.*"],
+    sanglier: ["*Le Sanglier souffle un nuage de vapeur. Il t'a choisi.*", "*Il racle le sol jusqu'à la roche.*", "*Ses défenses tremblent. Il fatigue.*"],
+    lysandre: ["Ma Dame veut savoir de quoi tu es fait. Montre-moi.", "Encore un souvenir de moins. Je n'en ai plus besoin.", "Pourquoi est-ce que je me souviens de toi ?"],
+    hydre_eveillee: ["*L'Hydre éveillée ouvre des yeux qui n'ont jamais dormi.*", "*Les têtes coupées repoussent, deux par deux.*", "*L'étang lui-même semble la retenir.*"],
+    chimere_forges: ["*La Chimère sort de la fournaise, couverte de bronze fondu.*", "*Elle plonge dans la lave et en ressort plus rouge encore.*", "*Le bronze refroidit sur sa peau. Elle ralentit.*"],
+    arges: ["La lueur est à moi. Tu viens me la voler, toi aussi ?", "Mon enclume chante ! Écoute-la gronder !", "Le fil d'or... il me serrait trop fort..."],
+    lysandre_lame: ["Cette lame coupe les fils sans destin. Le tien, Errant.", "Atropos m'a promis que je n'aurais plus mal.", "Si je pose cette lame... qui serai-je ?"],
+    talos: ["*Le géant de bronze tourne la tête dans un grincement immense.*", "*Le métal en fusion coule dans ses veines et le ressoude.*", "*Le clou de sa cheville vacille.*"],
+    campe: ["Personne ne sort de ma prison. Personne.", "Mes serpents ont faim, tisserand. Très faim.", "Les Cyclopes... ils vont s'enfuir..."],
+    triton: ["La mer m'obéit. Et toi, tu es sur la mer.", "Néréides ! À moi !", "Ma conque... elle se fend..."],
+    circe: ["Encore des voyageurs. J'ai justement des cochons à nourrir.", "Un philtre pour moi, cette fois. Juste un.", "Tu résistes à mes charmes ? Personne n'y résiste..."],
+    scylla: ["*Six têtes se penchent hors de la falaise. Elles ont faim.*", "*Les six gueules hurlent ensemble.*", "*Scylla se replie dans sa grotte en gémissant.*"],
+    charybde: ["*La mer se creuse. Au fond, une bouche immense.*", "*Charybde avale la mer et reprend des forces.*", "*Le tourbillon faiblit. On aperçoit le fond.*"],
+    ketos: ["*Une ombre plus grande que le navire glisse sous la coque.*", "*Kétos fend le rocher d'un coup de queue.*", "*Le monstre des abysses cherche à replonger.*"]
+  };
   const LEXIQUE = [
     { cat: 'Combat', icone: '☯️', terme: 'Réactions', texte: "Un coup d'affinité laisse une marque sur sa cible (💧 Trempé, 🔥 Embrasé, 🌿 Enraciné, ⚡ Chargé, 🌪️ Soufflé, 🪨 Ébranlé, ☀️ Ébloui, 🌑 Voilé) pendant 2 de ses tours. Un coup d'une autre affinité qui forme une paire déclenche une réaction : Électrocution (Onde + Foudre), Brasier (Flamme + Vent), Incendie (Sylve + Flamme), Vapeur (Onde + Flamme), Éboulement (Roc + Vent), Pétrification (Roc + Sylve), Floraison (Onde + Sylve), Éclipse (Lumière + Ombre), Tempête (Foudre + Vent), Fracture (Roc + Foudre). La roue ☯️ en combat les détaille. Les ennemis peuvent en faire autant, et se coordonnent : leur annonce devient violette 💥 quand un combo se prépare. Se mettre en garde efface la marque du héros protégé." },
     { cat: 'Combat', icone: '☠️', terme: 'États', texte: "Poison : dégâts chaque tour, sans tenir compte de la défense. Affaibli : -25 % d'attaque. Garde brisée : -40 % de défense. Régénération : des PV chaque tour. Étourdi : perd son prochain tour." },
@@ -767,7 +786,7 @@
     { cat: 'Combat', icone: '⚠️', terme: 'Deuxième phase', texte: "À la moitié de ses PV, un Gardien passe en deuxième phase : selon lui, il enrage, se protège, se régénère ou appelle des renforts." },
     { cat: 'Cartes', icone: '🌟', terme: 'Éveil', texte: "Une carte au niveau maximum (évoluée si elle peut l'être) peut encore s'éveiller, jusqu'à 3 étoiles : +6 % de puissance par étoile. Chaque étoile coûte des exemplaires de la carte, des éclats d'oracle et des perles. Le bouton est dans sa fiche." },
     { cat: 'Cartes', icone: '🃏', terme: 'Emplacements', texte: "Un héros porte 4 cartes. Phaéna et Kelos passent à 5 après le Sceau de Maïa ; l'Errant passe à 6 quand il a choisi sa deuxième Voie." },
-    { cat: 'Combat', icone: '🎁', terme: 'Butin', texte: "Chaque personnage porte trois objets : un talisman (forgé), une arme et une parure (trouvées dans des coffres). Un coffre tombe à chaque épreuve gagnée, aux salles 5 et 10 du Labyrinthe, à 50 % et 100 % du Titan. Cinq raretés : commun, peu commun, rare (deux bonus), épique (deux bonus et un effet), légendaire (un objet unique par héros). Au moins un épique tous les 10 coffres. On équipe et on vend dans Cartes, onglet Équipement." },
+    { cat: 'Combat', icone: '🎁', terme: 'Butin', texte: "Chaque personnage porte trois objets : un talisman (forgé), une arme et une parure (trouvées dans des coffres). Un coffre tombe à chaque épreuve gagnée, à chaque victoire dans l'Arène, à 50 % et 100 % du Titan. Cinq raretés : commun, peu commun, rare (deux bonus), épique (deux bonus et un effet), légendaire (un objet unique par héros). Au moins un épique tous les 10 coffres. On équipe et on vend dans Cartes, onglet Équipement." },
     { cat: 'Créatures', icone: '🧵', terme: 'Lien', texte: "Plus une créature liée combat à tes côtés, plus votre lien grandit (niveaux 1 à 5, après 3, 7, 12 et 18 victoires) : +5 % de PV et d'attaque par niveau. Le niveau se voit dans l'Enclos." },
     { cat: 'Cartes', icone: '✦', terme: 'Évolution', texte: "Une carte au niveau 5 peut évoluer une fois, contre 300 drachmes : elle change de nom et d'illustration, et gagne un effet (critique, étourdissement, coût réduit, double coup...). Le détail est dans sa fiche." },
     { cat: 'Récit', icone: '📜', terme: 'Chant', texte: "Une saison de 30 jours, dans une région, autour d'un Sceau. Le Chant I se passe dans les Vals d'Aelwen, le Chant II sous les Monts du Nord (la Forge sous la Montagne), le Chant III en mer (les Îles du Couchant), chacun en quatre chapitres. La Chronique (📜, sur la Tapisserie) garde tout ce que tu y as vécu." },
@@ -814,18 +833,20 @@
     { cat: 'États', icone: '🔰', terme: 'Bouclier', texte: "Le prochain coup reçu est réduit de moitié." },
     { cat: 'États', icone: '🙈', terme: 'Aveuglé', texte: "Propre au Cyclope : touché par la Lumière, sa prochaine attaque a 45 % de chances de rater." },
     { cat: 'Épreuve', icone: '📅', terme: 'Épreuve du jour', texte: "Une nouvelle épreuve chaque jour. Une seule tentative compte pour les récompenses. Un jour manqué se rattrape plus tard (voir Rattrapage)." },
-    { cat: 'Épreuve', icone: '🔁', terme: 'Mode Écho', texte: "Rejouer l'épreuve après ta tentative, pour t'entraîner. Aucune récompense." },
+    { cat: 'Épreuve', icone: '🔁', terme: 'Mode Écho', texte: "Dans l'Entraînement 🎯 : rejouer la dernière épreuve pour tester une autre équipe. Aucune récompense." },
     { cat: 'Épreuve', icone: '⭐', terme: 'Étoiles', texte: "3 : victoire sans perte. 2 : un héros tombé. 1 : victoire de justesse." },
     { cat: 'Épreuve', icone: '⏪', terme: 'Rattrapage', texte: "Chaque jour manqué donne droit à une épreuve de plus, à jouer quand tu veux (3 au maximum en réserve). L'accueil propose alors « Rattraper un jour »." },
-    { cat: 'Agora', icone: '🏛️', terme: 'Agora', texte: "L'onglet des activités du jour : Oracle, Arène, Expéditions, Titan, Labyrinthe, Astragales, Forge et Marchand Hermès, en plus de l'Offrande et de la Route. Elles s'ouvrent une à une au fil des jours." },
+    { cat: 'Combat', icone: '🎯', terme: 'Entraînement', texte: "Sous le bouton de l'épreuve : des leçons courtes et sans risque (réactions, parer un combo, interrompre un grand coup, rôles ennemis), 40 drachmes à la première réussite. On y trouve aussi l'Écho : rejouer la dernière épreuve sans récompense." },
+    { cat: 'Combat', icone: '💡', terme: 'Revanche', texte: "Après une défaite, Clotho donne un indice précis sur l'adversaire. Contre un Gardien, chaque défaite donne aussi un soutien pour la revanche : +8 % de PV et d'attaque (jusqu'à +16 %), jusqu'à la victoire." },
+    { cat: 'Combat', icone: '🔎', terme: 'Fiche en combat', texte: "Touche une carte (ou appuie longtemps pendant que tu vises) pour lire sa fiche : affinité, faiblesses, rôle, états en cours, prochain coup et combo annoncé." },
+    { cat: 'Agora', icone: '🏛️', terme: 'Agora', texte: "L'onglet des activités du jour : Oracle, Arène, Expéditions, Titan, Forge et Hermès (son étalage et ses osselets), en plus de l'Offrande et de la Route. Elles s'ouvrent une à une au fil des jours." },
     { cat: 'Agora', icone: '🔮', terme: 'Oracle de Delphes', texte: "Une énigme mythologique par jour, la même pour tous. Bonne réponse : drachmes, éclat d'oracle, et le Présage de la Pythie (faiblesse du prochain gardien, et un coup critique pour toute l'équipe au début de l'épreuve)." },
     { cat: 'Agora', icone: '🏟️', terme: 'Arène des ombres', texte: "Un duel par jour contre l'ombre d'un autre tisserand (son équipe, pilotée par l'ordinateur, à 90 % de sa force). Victoire : +30 trophées ; défaite : -10. Les trophées font monter de ligue." },
     { cat: 'Agora', icone: '🗺️', terme: 'Expéditions', texte: "Jusqu'à trois créatures explorent en même temps les lieux déjà traversés, pour 2, 4 ou 8 heures. Au retour : matériaux, drachmes, parfois un fragment. Butin plus riche si l'affinité de la créature est celle du lieu. Le lieu du jour (⭐), le même pour tout le monde, double le butin et ajoute une perle aux longues expéditions." },
-    { cat: 'Agora', icone: '🔥', terme: 'Atelier', texte: "Dans la Forge : fondre l'airain en perle, brûler l'olivier en éclat, tisser de la laine, affûter une carte (+2 doublons, 3 fois par jour) ou envoyer un colis de matériaux à un autre tisserand par le Corbeau. Ailleurs : 10 olivier pour oindre l'équipe avant le Labyrinthe (un bienfait dès le départ), 12 airain pour aiguiser les armes avant le Titan (+15 % de dégâts)." },
+    { cat: 'Agora', icone: '🔥', terme: 'Atelier', texte: "Dans la Forge : fondre l'airain en perle, brûler l'olivier en éclat, tisser de la laine, affûter une carte (+2 doublons, 3 fois par jour) ou envoyer un colis de matériaux à un autre tisserand par le Corbeau. Ailleurs : 12 airain pour aiguiser les armes avant le Titan (+15 % de dégâts)." },
     { cat: 'Agora', icone: '🤝', terme: 'Défi de la semaine', texte: "Un objectif commun à tous les tisserands, du lundi au dimanche (étoiles, épreuves parfaites, victoires ou Titan). Une fois atteint, chacun réclame sa récompense dans l'Agora, jusqu'à la fin de la semaine suivante." },
     { cat: 'Agora', icone: '🏟️', terme: 'Champions', texte: "Chaque jour, deux personnages du récit attendent dans l'Arène, à la mesure de ton équipe. Les battre rapporte autant de trophées qu'une ombre." },
-    { cat: 'Agora', icone: '🌀', terme: 'Labyrinthe des Échos', texte: "Une descente de salle en salle contre les échos d'ennemis déjà croisés. Les PV se gardent, un bienfait au choix après chaque salle, une gardienne toutes les 5 salles. Rejouable à volonté : seule la meilleure profondeur du jour est récompensée (et 1 point d'Honneur dès la salle 5)." },
-    { cat: 'Agora', icone: '🎲', terme: 'Astragales', texte: "Le jeu d'osselets d'Hermès : mise 10 drachmes, quatre osselets, le plus gros total gagne. Coup de Vénus (faces toutes différentes) : imbattable et payé triple. Chien (quatre 1) : perdu. Dix parties par jour." },
+    { cat: 'Agora', icone: '🎲', terme: 'Astragales', texte: "Le jeu d'osselets d'Hermès : mise 10 drachmes, quatre osselets, le plus gros total gagne. Coup de Vénus (faces toutes différentes) : imbattable et payé triple. Chien (quatre 1) : perdu. Dix parties par jour, depuis la tuile d'Hermès." },
     { cat: 'Agora', icone: '🗿', terme: 'Titan de la semaine', texte: "Un boss commun du lundi au dimanche. Un assaut de 12 actions par jour ; les dégâts de tous les tisserands s'additionnent. Récompenses à 25, 50, 75 et 100 % de l'objectif." },
     { cat: 'Agora', icone: '⚒️', terme: 'Forge et talismans', texte: "Héphaïstos forge des talismans (3 niveaux) avec tes matériaux. Le talisman équipé renforce toute ton équipe, partout." },
     { cat: 'Agora', icone: '🪽', terme: 'Marchand Hermès', texte: "Quatre articles par semaine, renouvelés le lundi, chacun achetable une fois : matériaux, perles, Fil de réserve, exemplaires de cartes, fragments." },
@@ -838,7 +859,7 @@
     { cat: 'Épreuve', icone: '🐦‍⬛', terme: "Corbeau d'Hermès", texte: "La messagerie entre tisserands (icône du bandeau) : messages, présages rapides et réactions aux épreuves des autres." }
   ];
 
-  const Donnees = { INVITES, EVOLUTIONS, COUT_EVOLUTION, LIER, CREATURES, VOIES, SERMENTS, RARETES, CARTES_DEPART, EQUIPEMENT_DEPART, HEROS, ENNEMIS, JOURS, CLOTHO, LEXIQUE, epreuveDuJour, equipeDuJour, ennemisDeRencontre, SOIN_ENTRE };
+  const Donnees = { INVITES, EVOLUTIONS, COUT_EVOLUTION, LIER, CREATURES, VOIES, SERMENTS, RARETES, CARTES_DEPART, EQUIPEMENT_DEPART, HEROS, ENNEMIS, JOURS, CLOTHO, LEXIQUE, PAROLES_GARDIENS, epreuveDuJour, equipeDuJour, ennemisDeRencontre, SOIN_ENTRE };
   if (typeof module !== 'undefined' && module.exports) module.exports = Donnees;
   else racine.Donnees = Donnees;
 })(typeof window !== 'undefined' ? window : this);
