@@ -738,6 +738,7 @@
     discret: "Tu connais les bases. Désormais je me tais, sauf pour les nouveautés. Le bouton 💡 te donne un indice si tu en veux un.",
     poids: "Chaque action a un poids. Léger : tu rejoues vite. Lourd : tu frappes fort, mais tu recules dans la File. Le jeton en pointillés te montre où.",
     garde: "La Garde : protège un allié. Le prochain coup qui le vise sera pour toi, et tu n'en prendras que la moitié. Regarde les intentions pour savoir qui protéger.",
+    combo: "Le bouton violet : cette carte ferait réagir un ennemi déjà marqué. La roue ☯️ liste tous les combos de ton équipe, et la fiche de chaque carte dit avec quelles cartes elle réagit.",
     reaction: "Une réaction ! Ton coup a frappé une cible marquée par une autre affinité. Varie les affinités de ton équipe et enchaîne-les : la roue ☯️ en haut de l'écran donne toutes les paires.",
     interrompu: "Interrompu ! Étourdir un ennemi qui prépare une grande attaque (⚠️ dans son intention) la lui fait perdre, et te rapporte de la Gloire.",
     phase: "À mi-vie, un Gardien passe en deuxième phase : il se déchaîne, appelle des renforts ou se protège. Garde des forces pour la suite.",

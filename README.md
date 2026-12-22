@@ -190,6 +190,13 @@ Il commence le lendemain de la victoire sur l'Hydre éveillée (le jeu note ce j
 - Décors : quatre peintures du domaine public téléchargées par le robot Décors (`outils/decors.py`, il les cherche sur Wikimedia Commons).
 - Si Campé n'est pas vaincue au jour 60 du récit, la finale revient chaque jour (un peu plus facile à chaque tentative). Ensuite, des épreuves générées avec les ennemis des Forges, en attendant le Chant III.
 
+## Combos visibles et animations (version 1.39.1)
+
+- Pendant ton tour, un bouton de compétence entouré de violet indique qu'elle déclencherait une réaction sur un ennemi marqué (le nom de la réaction est écrit dessous).
+- La roue ☯️ affiche « Tes combos aujourd'hui » : les paires de cartes de ton équipe qui se combinent (exemple : Coup de torche puis Serres donne Brasier).
+- La fiche d'une carte liste ses combos avec les autres cartes de l'équipe.
+- Chaque réaction a sa propre animation (éclairs, flammes, colonne de feu, brume, rochers, pétrification, pétales, éclipse, tourbillon, fissure).
+
 ## Combats : réactions, états, rôles, Gardiens en deux phases (version 1.39.0)
 
 - **Marques et réactions** (`engine.js`, `MARQUES` et `REACTIONS`) : un coup d'affinité (pas l'Airain) marque sa cible pendant 2 de ses tours ; un coup d'une autre affinité qui forme une paire déclenche une réaction. Dix réactions : Électrocution (Onde + Foudre), Brasier (Flamme + Vent), Incendie (Sylve + Flamme), Vapeur (Onde + Flamme), Éboulement (Roc + Vent), Pétrification (Roc + Sylve), Floraison (Onde + Sylve), Éclipse (Lumière + Ombre), Tempête (Foudre + Vent), Fracture (Roc + Foudre). Les ennemis aussi peuvent en déclencher.

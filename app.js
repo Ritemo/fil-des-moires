@@ -145,7 +145,7 @@
     const j = partie ? partie.jour : profil.joursJoues + 1;
     return j <= 3 ? 'bavarde' : j <= 10 ? 'discrete' : 'muette';
   }
-  const NOUVEAUTES = ['debut', 'garde', 'gloire', 'gloireIntro', 'don', 'collection', 'niveau', 'gardien', 'tapisserie', 'discret', 'intention', 'lierCarte', 'lier', 'lienRate', 'lie', 'choixCrea', 'codex', 'evolution', 'energie', 'prouesseDispo', 'reaction', 'interrompu', 'phase', 'marque'];
+  const NOUVEAUTES = ['debut', 'garde', 'gloire', 'gloireIntro', 'don', 'collection', 'niveau', 'gardien', 'tapisserie', 'discret', 'intention', 'lierCarte', 'lier', 'lienRate', 'lie', 'choixCrea', 'codex', 'evolution', 'energie', 'prouesseDispo', 'reaction', 'interrompu', 'phase', 'marque', 'combo'];
   const fileClotho = [];
   function clotho(cle) {
     if (profil.vus[cle]) return;
@@ -1359,7 +1359,7 @@
     };
     return true;
   }
-  $('versionJeu').innerHTML = 'Version 1.39.0 · illustrations Fluent Emoji (MIT)<br>Décors : peintures du domaine public (Chichkine, Friedrich, Böcklin, von Klenze), Wikimedia Commons';
+  $('versionJeu').innerHTML = 'Version 1.39.1 · illustrations Fluent Emoji (MIT)<br>Décors : peintures du domaine public (Chichkine, Friedrich, Böcklin, von Klenze), Wikimedia Commons';
   $('reglagesOk').onclick = () => { if (partie && ecranAvantReglages) ecran(ecranAvantReglages); else accueil(); };
   $('reglageClotho').onchange = e => { profil.clotho = e.target.value; sauver(); };
 
@@ -1977,6 +1977,17 @@
     ecran('collection');
   }
   // Fiche détaillée d'une carte
+  // Fiche d'une carte : la marque qu'elle pose, et les cartes que tu possèdes qui la font réagir
+  function comboFiche(c) {
+    if (c.type !== 'attaque' || !c.affinite || c.affinite === 'airain' || !M.MARQUES[c.affinite]) return '';
+    const mes = Object.keys(profil.cartes).map(id => { const i = P.carteInfo(id); return i && i.carte ? { c: P.carteEvoluee(profil, i.carte), h: i.heros } : null; })
+      .filter(x => x && x.c.type === 'attaque' && x.c.affinite && x.c.affinite !== c.affinite);
+    const lignes = Object.values(M.REACTIONS).filter(R => R.paire.includes(c.affinite)).map(R => {
+      const autre = R.paire.find(a => a !== c.affinite), avec = mes.filter(x => x.c.affinite === autre);
+      return `${R.icone} <b>${R.nom}</b> avec ${aff(autre).icone} ${avec.length ? avec.map(x => x.c.nom + ' (' + x.h.nom + ')').join(', ') : '<i>' + aff(autre).nom + ' : aucune de tes cartes</i>'}`;
+    });
+    return `<div class="ligne">☯️ Marque la cible <b>${M.MARQUES[c.affinite].icone} ${M.MARQUES[c.affinite].nom}</b>. Combos :<br>${lignes.join('<br>')}</div>`;
+  }
   function ouvrirFiche(id) {
     const info = P.carteInfo(id); const c = P.carteEvoluee(profil, info.carte), h = info.heros;
     const possede = profil.cartes[id], cout = P.coutAmelioration(profil, id);
@@ -1991,6 +2002,7 @@
       <div class="ligne"><b>${P.NOMS_RARETE[P.rarete(id)]}</b> · carte de ${h.emoji} ${h.nom} · niveau ${possede.niveau}/${P.NIVEAU_MAX_CARTE}</div>
       <div class="ligne">${a.icone} <b>${a.nom}</b>${fort ? ' · fort contre ' + fort : ' · neutre'}</div>
       <div class="ligne">${c.desc}</div>
+      ${comboFiche(c)}
       <div class="ligne">${c.cout ? '🔹 ' + c.cout + ' Énergie' : 'Gratuite'} · poids ${M.NOM_POIDS[c.poids || 'normal']}${p(possede.niveau) ? ` · Puissance <b>${p(possede.niveau)}</b>${cout ? ' → ' + p(possede.niveau + 1) + ' au niveau suivant' : ''}` : ''}</div>
       ${cout ? `<div class="ligne">Pour le niveau ${possede.niveau + 1} : 🃏 ${possede.doublons}/${cout.doublons} exemplaires et 🪙 ${cout.drachmes} (tu as ${profil.drachmes})</div>` : '<div class="ligne">Niveau maximum atteint.</div>'}
       ${evo && !c.evoluee ? `<div class="ligne evoLigne">✦ <b>Évolution au niveau 5</b> : ${evo.art} ${evo.nom}. ${evo.desc}${possede.niveau >= P.NIVEAU_MAX_CARTE ? ` Coût : 🪙 ${D.COUT_EVOLUTION} (tu as ${profil.drachmes}).` : ''}</div>` : ''}
@@ -2154,6 +2166,11 @@
           ? `🔹 Pas assez d'Énergie : ${c.nom} en coûte ${c.cout}, ${acteur.nom} n'en a que ${acteur.energie}. L'Énergie remonte de 1 à chaque tour (5 au maximum) : joue une carte gratuite ou la Garde en attendant.`
           : c.type === 'lier' ? '🧵 Lier : aucune créature n\'est assez affaiblie (moins de 35 % de PV, hors Gardien).' : 'Pas de cible possible pour le moment.'; };
       } else b.onclick = () => choisir(acteur, c, b);
+      // Combo : cette carte ferait réagir un ennemi déjà marqué
+      if (!base && c.type === 'attaque') {
+        const r = M.ciblesPossibles(partie.etat, acteur, c).map(u => M.reactionEntre(u.etats.marque, c.affinite)).find(Boolean);
+        if (r) { b.classList.add('combo'); b.insertAdjacentHTML('beforeend', `<span class="comboTag">${M.REACTIONS[r].icone} ${M.REACTIONS[r].nom}</span>`); clotho('combo'); }
+      }
       (base ? $('actionsUtil') : $('actions')).appendChild(b);
     });
     // 5 ou 6 cartes : trois colonnes plus serrées, pour que tout tienne sans défiler
@@ -2389,19 +2406,34 @@
       ${conseil ? `<div class="small">${conseil}</div>` : ''}</div>`;
   }
   // La roue des affinités, consultable pendant le combat
+  // Les combos possibles avec les cartes de l'équipe : pour chaque réaction, quelles cartes marquent et lesquelles déclenchent
+  function combosEquipe(unites) {
+    const cartes = unites.flatMap(u => u.competences.filter(c => c.type === 'attaque' && c.affinite && c.affinite !== 'airain' && !c.prouesse).map(c => ({ c, u })));
+    return Object.keys(M.REACTIONS).map(k => {
+      const R = M.REACTIONS[k], a = cartes.filter(x => x.c.affinite === R.paire[0]), b = cartes.filter(x => x.c.affinite === R.paire[1]);
+      return a.length && b.length ? { k, R, a, b } : null;
+    }).filter(Boolean);
+  }
+  function combosHtml(unites) {
+    const l = combosEquipe(unites); if (!l.length) return '<p class="small">Ton équipe n\'a pas encore deux affinités qui réagissent ensemble : une créature d\'une autre affinité en ouvrira.</p>';
+    const nom = x => `${aff(x.c.affinite).icone} ${x.c.nom} <span class="small">(${x.u.nom})</span>`;
+    return l.map(x => `<div class="ligneReac"><span class="ic">${x.R.icone}</span><span><b>${x.R.nom}</b><br><span class="small">${x.a.map(nom).join(', ')}<br>puis ${x.b.map(nom).join(', ')}</span><br><span class="small">(ou dans l'autre sens)</span></span></div>`).join('');
+  }
   function roueHtml() {
     const A_ = M.AFFINITES, tri = (l, titre) => `<div class="triangle"><div class="small">${titre}</div>${l.map((a, i) => `<span class="aff" style="--c:${A_[a].couleur}">${A_[a].icone} ${A_[a].nom}</span>${i < l.length - 1 ? ' <b>›</b> ' : ' <b>›</b> ' + A_[l[0]].icone}`).join('')}</div>`;
     return `<p class="small">Une flèche se lit « bat » : un coup efficace fait ×1,5 ; à l'envers, il ne fait que ×0,67. L'Airain est neutre.</p>
       ${tri(['flamme', 'sylve', 'onde'], 'Le cycle de la nature')}${tri(['foudre', 'vent', 'roc'], 'Le cycle du ciel')}
       <div class="triangle"><div class="small">Lumière et Ombre se blessent l'une l'autre (×1,5), sans se résister.</div><span class="aff" style="--c:${A_.lumiere.couleur}">${A_.lumiere.icone} Lumière</span> <b>⇄</b> <span class="aff" style="--c:${A_.ombre.couleur}">${A_.ombre.icone} Ombre</span></div>
+      ${partie && partie.etat ? '<div class="sousTitre">Tes combos aujourd\'hui</div>' + combosHtml(partie.etat.unites.filter(u => u.camp === 'allie')) : ''}
       <div class="sousTitre">Réactions</div><p class="small">Un coup d'affinité laisse une marque (💧 Trempé, 🔥 Embrasé…) pendant 2 tours de la cible. Un coup d'une autre affinité qui forme une paire déclenche une réaction. Les ennemis peuvent en faire autant sur tes héros.</p>
       ${Object.values(M.REACTIONS).map(R => `<div class="ligneReac"><span class="ic">${R.icone}</span><span><b>${R.nom}</b> <span class="small">${aff(R.paire[0]).icone} + ${aff(R.paire[1]).icone}</span><br><span class="small">${R.texte}</span></span></div>`).join('')}
       <div class="sousTitre">États</div><p class="small">☠️ Poison : dégâts chaque tour, sans défense. 🥀 Affaibli : -25 % d'attaque. 💢 Garde brisée : -40 % de défense. 💚 Régénération : PV chaque tour. 🛡️ Provocation : tant qu'il est debout, tes coups simples doivent le viser. 🫳 Voleur d'énergie. ✋ Étourdir un ennemi qui prépare une grande attaque (⚠️) l'interrompt. À mi-vie, un Gardien passe en deuxième phase.</p>`;
   }
   const St = () => partie.stats || (partie.stats = { degats: {}, reactions: {}, interruptions: 0 });
   // Réaction : anneau aux deux couleurs, rayons, grand symbole, teinte de l'écran
-  function reactionFx(cibleEl, id) {
+  function reactionFx(cibleEl, id, e) {
     if (!cibleEl) return;
+    animReaction(cibleEl, id, e);
     const R = M.REACTIONS[id], c1 = aff(R.paire[0]).couleur, c2 = aff(R.paire[1]).couleur, p = centre(cibleEl), z = calqueFx();
     const anneau = document.createElement('div'); anneau.className = 'reacAnneau';
     anneau.style.setProperty('--c1', c1); anneau.style.setProperty('--c2', c2); anneau.style.left = p.x + 'px'; anneau.style.top = p.y + 'px';
@@ -2413,6 +2445,37 @@
     z.appendChild(voile); setTimeout(() => voile.remove(), T_(700));
     particules(cibleEl, aff(R.paire[0]).icone, 6); particules(cibleEl, aff(R.paire[1]).icone, 6);
     rejouer(cibleEl, 'flash'); rejouer($('app'), 'tremble');
+  }
+  // Une animation propre à chaque réaction
+  function animReaction(cibleEl, id, e) {
+    const z = calqueFx(), p = centre(cibleEl), etat = partie.etat, cible = e && M.unite(etat, e.cible);
+    const autres = cible ? M.vivants(etat, cible.camp).filter(u => u.uid !== cible.uid).map(u => carteEl(u.uid)).filter(Boolean) : [];
+    const tous = cible ? M.vivants(etat, cible.camp).map(u => carteEl(u.uid)).filter(Boolean) : [cibleEl];
+    const el = (cls, x, y, html, ms) => { const d = document.createElement('div'); d.className = cls; d.style.left = x + 'px'; d.style.top = y + 'px'; if (html) d.innerHTML = html; z.appendChild(d); setTimeout(() => d.remove(), T_(ms || 1000)); return d; };
+    // Éclair en zigzag d'un point à un autre (SVG)
+    const eclair = (a, b, couleur) => {
+      const W = window.innerWidth, H = window.innerHeight, n = 7; let pts = [];
+      for (let i = 0; i <= n; i++) { const k = i / n; pts.push([a.x + (b.x - a.x) * k + (i && i < n ? (Math.random() - 0.5) * 34 : 0), a.y + (b.y - a.y) * k + (i && i < n ? (Math.random() - 0.5) * 34 : 0)]); }
+      const d = document.createElement('div'); d.className = 'fxSvg';
+      d.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><polyline points="${pts.map(q => q.join(',')).join(' ')}" fill="none" stroke="${couleur}" stroke-width="4" stroke-linejoin="round" filter="drop-shadow(0 0 6px ${couleur})"/><polyline points="${pts.map(q => q.join(',')).join(' ')}" fill="none" stroke="#fff" stroke-width="1.5"/></svg>`;
+      z.appendChild(d); setTimeout(() => d.remove(), T_(450));
+    };
+    const pluie = (cible, icone, n, cls) => { const r = cible.getBoundingClientRect(); for (let i = 0; i < n; i++) { const f = el(cls || 'fxMonte', r.left + Math.random() * r.width, r.top + r.height * (0.4 + Math.random() * 0.6), icone, 1100); f.style.animationDelay = T_(i * 60) + 'ms'; } };
+    switch (id) {
+      case 'electrocution':
+        autres.forEach((o, i) => setTimeout(() => eclair(p, centre(o), '#f1c40f'), T_(i * 120)));
+        for (let i = 0; i < 3; i++) setTimeout(() => eclair({ x: p.x, y: 0 }, p, '#7fd1ff'), T_(i * 90));
+        rejouer($('combat'), 'eclairEcran'); break;
+      case 'brasier': tous.forEach(o => pluie(o, '🔥', 6)); break;
+      case 'incendie': { const r = cibleEl.getBoundingClientRect(); el('fxColonne', p.x, r.bottom, '', 1000).style.setProperty('--c', '#ff6a2a'); pluie(cibleEl, '🔥', 10); break; }
+      case 'vapeur': for (let i = 0; i < 7; i++) { const n = el('fxNuage', p.x + (Math.random() - 0.5) * 60, p.y + (Math.random() - 0.5) * 40, '', 1200); n.style.animationDelay = T_(i * 50) + 'ms'; } break;
+      case 'eboulement': for (let i = 0; i < 6; i++) { const r = el('fxChute', p.x + (Math.random() - 0.5) * 70, p.y, '🪨', 900); r.style.animationDelay = T_(i * 70) + 'ms'; } setTimeout(() => rejouer($('app'), 'tremble'), T_(450)); break;
+      case 'petrification': cibleEl.classList.add('petrifie'); setTimeout(() => cibleEl.classList.remove('petrifie'), T_(1300)); break;
+      case 'floraison': { const allies = M.vivants(etat, M.unite(etat, e.source).camp).map(u => carteEl(u.uid)).filter(Boolean); allies.forEach(o => { pluie(o, '🌸', 5, 'fxTombe'); auraSoin(o, '#ff9fd0'); }); break; }
+      case 'eclipse': { const d = el('fxEclipse', p.x, p.y, '', 1200); break; }
+      case 'tempete': el('fxTourbillon', p.x, p.y, '🌀', 1000); autres.forEach((o, i) => setTimeout(() => { eclair(p, centre(o), '#9be7ff'); rejouer(o, 'touche'); }, T_(150 + i * 120))); break;
+      case 'fracture': el('fxFissure', p.x, p.y, '<svg width="120" height="120" viewBox="-60 -60 120 120"><path d="M0 0 L-18 -30 L-8 -38 L-30 -58 M0 0 L26 -12 L34 4 L56 0 M0 0 L-6 24 L10 36 L2 58 M0 0 L-34 10 L-52 26" stroke="#fff" stroke-width="3" fill="none" filter="drop-shadow(0 0 5px #ffd34d)"/></svg>', 1000); break;
+    }
   }
   function poussiere(el) { if (el) particules(el, '💨', 6); }
   function auraSoin(el, couleur) {
@@ -2474,7 +2537,7 @@
         case 'marque': plus(160, () => { const m = M.MARQUES[e.affinite]; const c = carteEl(e.cible); flotter(c, m.icone + ' ' + m.nom, 'info marque'); if (c) { c.classList.add('marquee'); c.style.setProperty('--mc', aff(e.affinite).couleur); } if (M.unite(etat, e.cible).camp === 'ennemi') clotho('marque'); }); break;
         case 'reaction': plus(1050, () => {
           const R = M.REACTIONS[e.reaction], c = carteEl(e.cible), src = M.unite(etat, e.source);
-          reactionFx(c, e.reaction);
+          reactionFx(c, e.reaction, e);
           SON.coup(R.paire[1], true, true);
           banniere('Réaction ' + aff(R.paire[0]).icone + ' + ' + aff(R.paire[1]).icone, R.icone + ' ' + R.nom + ' !', R.texte); $('banniere').classList.add('fort', 'reaction');
           journal(R.icone + ' ' + R.nom + ' sur ' + N(e.cible) + ' !');
