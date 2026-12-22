@@ -13,12 +13,12 @@
       competences: [
         { id: 'frappe', art: '🗡️', nom: 'Frappe', type: 'attaque', cible: 'ennemi', puissance: 40, cout: 0, poids: 'normal', affinite: 'airain', desc: 'Un coup de glaive simple.' },
         { id: 'torche', art: '🔥', nom: 'Coup de torche', type: 'attaque', cible: 'ennemi', puissance: 34, cout: 1, poids: 'normal', affinite: 'flamme', brulure: { tours: 2, degats: 8 }, desc: 'Flamme. Brûle la cible 2 tours. Cautérise les plaies de l\'Hydre.' },
-        { id: 'charge', art: '🐂', nom: 'Charge lourde', type: 'attaque', cible: 'ennemi', puissance: 72, cout: 2, poids: 'lourd', affinite: 'airain', etourdit: 0.3, desc: 'Lourd : frappe fort mais te recule dans la file. 30 % d\'étourdir.' },
-        { id: 'ares', art: '⚔️', nom: "Colère d'Arès", type: 'attaque', cible: 'ennemi', puissance: 115, cout: 3, poids: 'lourd', affinite: 'airain', desc: 'Le coup le plus puissant de l\'Errant. Lourd et coûteux.' },
+        { id: 'charge', art: '🐂', nom: 'Charge lourde', type: 'attaque', cible: 'ennemi', puissance: 72, cout: 2, poids: 'lourd', affinite: 'roc', etourdit: 0.3, desc: 'Roc, fort contre la Foudre. Lourd : frappe fort mais te recule dans la file. 30 % d\'étourdir.' },
+        { id: 'ares', art: '⚔️', nom: "Colère d'Arès", type: 'attaque', cible: 'ennemi', puissance: 115, cout: 3, poids: 'lourd', affinite: 'airain', desc: 'Le coup le plus puissant de l\'Errant. Brise la garde : la défense de la cible baisse de 40 % pendant 2 tours.', briseGarde: { tours: 2 } },
         { id: 'pommeau', art: '🔨', nom: 'Coup de pommeau', type: 'attaque', cible: 'ennemi', puissance: 22, cout: 0, poids: 'leger', affinite: 'airain', etourdit: 0.5, desc: 'Léger. 50 % d\'étourdir la cible.' },
         { id: 'ralliement', art: '📯', nom: 'Cri de ralliement', type: 'ralliement', cible: 'aucune', zone: true, puissance: 20, gloire: 25, cout: 2, poids: 'normal', affinite: 'airain', desc: '+25 Gloire et environ 20 PV pour toute l\'équipe.' },
         { id: 'mur', art: '🛡️', nom: 'Mur de boucliers', voie: 'hoplite', type: 'bouclier', cible: 'aucune', zone: true, cout: 2, poids: 'leger', affinite: 'airain', desc: 'Léger. Toute l\'équipe prend moitié moins de dégâts au prochain coup reçu.' },
-        { id: 'coupbouclier', art: '🔰', nom: 'Coup de bouclier', voie: 'hoplite', type: 'attaque', cible: 'ennemi', puissance: 34, cout: 1, poids: 'normal', affinite: 'airain', etourdit: 0.6, desc: '60 % d\'étourdir la cible.' },
+        { id: 'coupbouclier', art: '🔰', nom: 'Coup de bouclier', voie: 'hoplite', type: 'attaque', cible: 'ennemi', puissance: 34, cout: 1, poids: 'normal', affinite: 'roc', etourdit: 0.6, desc: '60 % d\'étourdir la cible.' },
         { id: 'fleche', art: '🏹', nom: "Flèche d'Artémis", voie: 'chasseur', type: 'attaque', cible: 'ennemi', puissance: 46, cout: 1, poids: 'leger', affinite: 'sylve', critique: 0.5, desc: 'Sylve, légère. 50 % de coup critique.' },
         { id: 'pluie', art: '🌧️', nom: 'Pluie de flèches', voie: 'chasseur', type: 'attaque', cible: 'ennemi', zone: true, puissance: 30, cout: 2, poids: 'normal', affinite: 'vent', desc: 'Vent. Touche tous les ennemis.' },
         { id: 'lameombre', art: '🌑', nom: "Lame d'ombre", voie: 'mystique', type: 'attaque', cible: 'ennemi', puissance: 54, cout: 1, poids: 'normal', affinite: 'ombre', desc: 'Ombre, forte contre la Lumière.' },
@@ -36,8 +36,8 @@
       pvMax: 115, attaque: 27, defense: 14, vitesse: 115, energieDepart: 2,
       competences: [
         { id: 'rayon', art: '☀️', nom: 'Rayon', type: 'attaque', cible: 'ennemi', puissance: 36, cout: 0, poids: 'normal', affinite: 'lumiere', desc: 'Lumière. Fort contre l\'Ombre.' },
-        { id: 'ronces', art: '🌿', nom: 'Ronces de Déméter', type: 'attaque', cible: 'ennemi', puissance: 46, cout: 2, poids: 'normal', affinite: 'sylve', recul: 40, desc: 'Sylve, fort contre l\'Onde. Recule la cible dans la file.' },
-        { id: 'soin', art: '🍯', nom: 'Baume de Déméter', type: 'soin', cible: 'allie', puissance: 48, cout: 2, poids: 'normal', affinite: 'sylve', desc: 'Rend environ 48 PV à un allié.' },
+        { id: 'ronces', art: '🌿', nom: 'Ronces de Déméter', type: 'attaque', cible: 'ennemi', puissance: 46, cout: 2, poids: 'normal', affinite: 'sylve', recul: 40, desc: 'Sylve, fort contre l\'Onde. Empoisonne (3 tours) et recule la cible dans la file.', poison: { tours: 3, part: 0.2 } },
+        { id: 'soin', art: '🍯', nom: 'Baume de Déméter', type: 'soin', cible: 'allie', puissance: 48, cout: 2, poids: 'normal', affinite: 'sylve', desc: 'Rend environ 48 PV à un allié, puis 5 % par tour pendant 2 tours.', regen: { tours: 2, pct: 0.05 } },
         { id: 'aube', art: '🌅', nom: "Aube d'Apollon", type: 'soin', cible: 'allie', zone: true, puissance: 30, cout: 3, poids: 'normal', affinite: 'lumiere', desc: 'Soigne toute l\'équipe (environ 30 PV chacun).' },
         { id: 'oeil', art: '👁️', nom: "Œil d'Apollon", type: 'oeil', cible: 'autreAllie', cout: 1, poids: 'leger', affinite: 'lumiere', desc: 'Léger. Le prochain coup de l\'allié choisi sera critique.' },
         { id: 'presage', art: '🔮', nom: 'Présage', type: 'presage', cible: 'autreAllie', cout: 2, poids: 'leger', affinite: 'lumiere', desc: 'Léger. L\'allié choisi joue juste après toi.' },
@@ -51,9 +51,9 @@
       apport: "Très rapide, il frappe souvent avec des attaques légères, et foudroie les créatures du Vent.",
       pvMax: 125, attaque: 32, defense: 15, vitesse: 130, energieDepart: 2,
       competences: [
-        { id: 'serres', art: '🦅', nom: 'Serres', type: 'attaque', cible: 'ennemi', puissance: 30, cout: 0, poids: 'leger', affinite: 'airain', desc: 'Léger : tu rejoues vite.' },
+        { id: 'serres', art: '🦅', nom: 'Serres', type: 'attaque', cible: 'ennemi', puissance: 30, cout: 0, poids: 'leger', affinite: 'vent', desc: 'Vent, fort contre le Roc. Léger : tu rejoues vite.' },
         { id: 'eclair', art: '⚡', nom: 'Éclair', type: 'attaque', cible: 'ennemi', puissance: 52, cout: 2, poids: 'normal', affinite: 'foudre', desc: 'Foudre, fort contre le Vent.' },
-        { id: 'cri', art: '📢', nom: 'Cri perçant', type: 'attaque', cible: 'ennemi', puissance: 20, cout: 0, poids: 'leger', affinite: 'airain', recul: 50, desc: 'Léger. Fait reculer la cible dans la File.' },
+        { id: 'cri', art: '📢', nom: 'Cri perçant', type: 'attaque', cible: 'ennemi', puissance: 20, cout: 0, poids: 'leger', affinite: 'airain', recul: 50, desc: 'Léger. Fait reculer la cible dans la File et l\'affaiblit (-25 % d\'attaque, 2 tours).', affaiblit: { tours: 2 } },
         { id: 'rafale', art: '🌪️', nom: 'Rafale', type: 'attaque', cible: 'ennemi', zone: true, puissance: 34, cout: 3, poids: 'normal', affinite: 'vent', desc: 'Vent. Touche tous les ennemis.' },
         { id: 'pique', art: '🌩️', nom: 'Piqué orageux', type: 'attaque', cible: 'ennemi', puissance: 88, cout: 3, poids: 'lourd', affinite: 'foudre', desc: 'Lourd : un plongeon dévastateur.' },
         garde
@@ -69,7 +69,7 @@
       special: 'Tous les 3 tours, Flûte de Pan : touche toute ton équipe (annoncée par ⚠️).',
       competences: [
         { id: 'coupcorne', nom: 'Coup de corne', type: 'attaque', cible: 'ennemi', puissance: 32, poids: 'normal', affinite: 'airain' },
-        { id: 'flute', nom: 'Flûte de Pan', type: 'attaque', cible: 'ennemi', zone: true, puissance: 18, poids: 'normal', affinite: 'sylve', chaque: 3 }
+        { id: 'flute', nom: 'Flûte de Pan', type: 'attaque', cible: 'ennemi', zone: true, puissance: 18, poids: 'normal', affinite: 'sylve', chaque: 3, affaiblit: { tours: 2 } }
       ]
     },
     harpie: {
@@ -77,8 +77,9 @@
       comportement: 'agressif',
       desc: 'Rapide et cruelle, elle vise toujours le plus faible de ton équipe.',
       special: 'Très rapide : elle joue souvent. Cible en priorité le héros qui a le moins de PV.',
+      role: 'saboteur',
       competences: [
-        { id: 'griffes', nom: 'Griffes', type: 'attaque', cible: 'ennemi', puissance: 28, poids: 'leger', affinite: 'airain' },
+        { id: 'griffes', nom: 'Griffes', type: 'attaque', cible: 'ennemi', puissance: 28, poids: 'leger', affinite: 'airain', voleEnergie: 1 },
         { id: 'bourrasque', nom: 'Bourrasque', type: 'attaque', cible: 'ennemi', puissance: 38, poids: 'normal', affinite: 'vent' }
       ]
     },
@@ -98,8 +99,9 @@
       mecanique: 'cyclope', comportement: 'agressif', gardien: true,
       desc: "Un géant à l'œil unique, geôlier oublié d'une prison de pierre.",
       special: "Lent mais très fort. Un coup de Lumière l'aveugle : sa prochaine attaque a de grandes chances de rater. Tous les 3 tours : Séisme sur toute l'équipe.",
+      phase2: { rage: true, bouclier: true, texte: "Le Cyclope arrache un pan de montagne et s'en fait un bouclier." },
       competences: [
-        { id: 'massue', nom: 'Massue', type: 'attaque', cible: 'ennemi', puissance: 44, poids: 'lourd', affinite: 'airain' },
+        { id: 'massue', nom: 'Massue', type: 'attaque', cible: 'ennemi', puissance: 44, poids: 'lourd', affinite: 'airain', briseGarde: { tours: 2 } },
         { id: 'rocher', nom: 'Jet de rocher', type: 'attaque', cible: 'ennemi', puissance: 38, poids: 'normal', affinite: 'roc' },
         { id: 'seisme', nom: 'Séisme', type: 'attaque', cible: 'ennemi', zone: true, puissance: 40, poids: 'lourd', affinite: 'roc', chaque: 3 }
       ]
@@ -109,6 +111,7 @@
       comportement: 'aleatoire', gardien: true,
       desc: "Lion, chèvre et serpent à la fois. Trois têtes, trois colères.",
       special: "Ses Crocs frappent deux fois de suite. Tous les 3 tours, son Souffle brûle toute l'équipe.",
+      phase2: { rage: true, texte: 'Les trois gueules de la Chimère crachent ensemble.' },
       competences: [
         { id: 'crocs', nom: 'Crocs jumeaux', type: 'attaque', cible: 'ennemi', puissance: 22, coups: 2, poids: 'normal', affinite: 'airain' },
         { id: 'cornes', nom: 'Cornes de chèvre', type: 'attaque', cible: 'ennemi', puissance: 34, poids: 'normal', affinite: 'flamme' },
@@ -120,8 +123,9 @@
       mecanique: 'hydre', tetes: 1, tetesMax: 4, comportement: 'aleatoire', gardien: true,
       desc: "La gardienne de l'étang. On dit qu'elle ne meurt pas comme les autres bêtes.",
       special: "Chaque coup de 30 dégâts ou plus qui n'est pas de Flamme fait repousser une tête (max 4). Chaque tête = une morsure de plus par tour. Un coup de Flamme cautérise : plus de repousse pendant 2 de ses tours. Tous les 3 tours : Déluge sur toute l'équipe.",
+      phase2: { regen: 0.04, texte: 'Les plaies de l\'Hydre se referment toutes seules.' },
       competences: [
-        { id: 'morsure', nom: 'Morsure', type: 'attaque', cible: 'ennemi', puissance: 30, poids: 'normal', affinite: 'airain' },
+        { id: 'morsure', nom: 'Morsure', type: 'attaque', cible: 'ennemi', puissance: 30, poids: 'normal', affinite: 'airain', poison: { tours: 3, part: 0.2 } },
         { id: 'jet', nom: "Jet d'eau", type: 'attaque', cible: 'ennemi', puissance: 36, poids: 'normal', affinite: 'onde' },
         { id: 'deluge', nom: 'Déluge', type: 'attaque', cible: 'ennemi', zone: true, puissance: 44, poids: 'lourd', affinite: 'onde', chaque: 3 }
       ]
@@ -143,9 +147,10 @@
       comportement: 'agressif', mortel: true,
       desc: "Un fidèle d'Atropos. Il s'est coupé ses propres souvenirs et sourit comme quelqu'un qui n'a plus peur de rien.",
       special: "Son Coupe-souvenir peut te faire oublier ton prochain tour (25 %). C'est un mortel : on ne lie pas un fil humain.",
+      role: 'saboteur',
       competences: [
         { id: 'dague', nom: 'Dague grise', type: 'attaque', cible: 'ennemi', puissance: 28, poids: 'leger', affinite: 'airain' },
-        { id: 'coupesouvenir', nom: 'Coupe-souvenir', type: 'attaque', cible: 'ennemi', puissance: 26, etourdit: 0.25, poids: 'normal', affinite: 'ombre' }
+        { id: 'coupesouvenir', nom: 'Coupe-souvenir', type: 'attaque', cible: 'ennemi', puissance: 26, etourdit: 0.25, poids: 'normal', affinite: 'ombre', voleEnergie: 1 }
       ]
     },
     sanglier: {
@@ -153,6 +158,7 @@
       comportement: 'aleatoire', gardien: true,
       desc: "Une bête de légende, aux défenses de pierre. L'Effilochage l'a rendue folle de rage.",
       special: "Roc : la Foudre glisse sur lui, le Vent l'ébranle. Tous les 3 tours, Piétinement sur toute l'équipe.",
+      phase2: { rage: true, texte: 'Le Sanglier gratte la terre et fonce, fou de rage.' },
       competences: [
         { id: 'defenses', nom: 'Défenses', type: 'attaque', cible: 'ennemi', puissance: 40, poids: 'normal', affinite: 'airain' },
         { id: 'charge_s', nom: 'Charge de pierre', type: 'attaque', cible: 'ennemi', puissance: 56, poids: 'lourd', affinite: 'roc' },
@@ -164,6 +170,7 @@
       comportement: 'agressif', gardien: true, mortel: true,
       desc: "La prêtresse des Effilés. Elle s'est coupé tous ses souvenirs, sauf sa promesse à Atropos.",
       special: "Ombre : la Lumière la blesse. Ses Ciseaux frappent deux fois. Tous les 3 tours, Grande Coupe sur toute l'équipe (20 % d'oublier son tour).",
+      phase2: { bouclier: true, texte: 'Lysandre se coupe un souvenir de plus : plus rien ne la retient.' },
       competences: [
         { id: 'ciseaux', nom: 'Ciseaux', type: 'attaque', cible: 'ennemi', puissance: 22, coups: 2, poids: 'normal', affinite: 'ombre' },
         { id: 'oubli', nom: 'Oubli', type: 'attaque', cible: 'ennemi', puissance: 30, etourdit: 0.3, poids: 'normal', affinite: 'ombre' },
@@ -175,8 +182,9 @@
       mecanique: 'hydre', tetes: 1, tetesMax: 5, comportement: 'aleatoire', gardien: true,
       desc: "Mille ans qu'elle garde la pierre d'étoile sous l'étang. Cette fois, elle ne replongera pas.",
       special: "Comme l'Hydre de l'Étang, en plus terrible : jusqu'à 5 têtes au lieu de 4. Chaque coup de 30 ou plus qui n'est pas de Flamme fait repousser une tête. La Flamme cautérise. Tous les 3 tours : Déluge sur toute l'équipe.",
+      phase2: { regen: 0.04, rage: true, texte: 'L\'Hydre se dresse de toutes ses têtes, et ses plaies se referment.' },
       competences: [
-        { id: 'morsure', nom: 'Morsure', type: 'attaque', cible: 'ennemi', puissance: 30, poids: 'normal', affinite: 'airain' },
+        { id: 'morsure', nom: 'Morsure', type: 'attaque', cible: 'ennemi', puissance: 30, poids: 'normal', affinite: 'airain', poison: { tours: 3, part: 0.2 } },
         { id: 'jet', nom: "Jet d'eau", type: 'attaque', cible: 'ennemi', puissance: 38, poids: 'normal', affinite: 'onde' },
         { id: 'deluge', nom: 'Déluge', type: 'attaque', cible: 'ennemi', zone: true, puissance: 46, poids: 'lourd', affinite: 'onde', chaque: 3 }
       ]
@@ -218,6 +226,7 @@
       comportement: 'aleatoire',
       desc: "Une servante d'Héphaïstos, forgée pour porter ses outils. Sans maître, elle garde les galeries et frappe tout ce qui bouge.",
       special: "Lente et solide. Tous les 3 tours, Engrenage : elle se protège (moitié moins de dégâts au prochain coup reçu) et frappe.",
+      role: 'protecteur',
       competences: [
         { id: 'poing_a', nom: 'Poing de bronze', type: 'attaque', cible: 'ennemi', puissance: 36, poids: 'normal', affinite: 'airain' },
         { id: 'vapeur', nom: 'Jet de vapeur', type: 'attaque', cible: 'ennemi', puissance: 30, poids: 'normal', affinite: 'onde' },
@@ -229,6 +238,7 @@
       comportement: 'aleatoire', gardien: true,
       desc: "La Chimère qu'Aëlis avait vue descendre vers le Nord. Elle a bu à la fournaise des Forges, et ses trois têtes crachent du métal fondu.",
       special: "Ses Crocs frappent deux fois. Tous les 3 tours, Coulée de bronze sur toute l'équipe (brûlure 3 tours). L'Onde la blesse.",
+      phase2: { rage: true, texte: 'La Chimère des Forges plonge dans la lave et en ressort brûlante.' },
       competences: [
         { id: 'crocs', nom: 'Crocs jumeaux', type: 'attaque', cible: 'ennemi', puissance: 24, coups: 2, poids: 'normal', affinite: 'airain' },
         { id: 'cornes', nom: 'Cornes de chèvre', type: 'attaque', cible: 'ennemi', puissance: 36, poids: 'normal', affinite: 'flamme' },
@@ -240,8 +250,9 @@
       mecanique: 'cyclope', comportement: 'agressif', gardien: true,
       desc: "Le plus jeune des trois Cyclopes d'Héphaïstos, celui qui forgeait la lueur des éclairs. Un fil tiré vers le bas lui a volé la raison.",
       special: "Foudre : le Roc le blesse, le Vent ne lui fait presque rien. Tous les 3 tours, Arc de lueur sur toute l'équipe (étourdit 20 %).",
+      phase2: { rage: true, bouclier: true, texte: 'Argès frappe son enclume : la foudre l\'enveloppe.' },
       competences: [
-        { id: 'marteau_a', nom: 'Marteau de forge', type: 'attaque', cible: 'ennemi', puissance: 46, poids: 'lourd', affinite: 'airain' },
+        { id: 'marteau_a', nom: 'Marteau de forge', type: 'attaque', cible: 'ennemi', puissance: 46, poids: 'lourd', affinite: 'airain', briseGarde: { tours: 2 } },
         { id: 'eclat_a', nom: 'Éclat de foudre', type: 'attaque', cible: 'ennemi', puissance: 40, poids: 'normal', affinite: 'foudre' },
         { id: 'arc', nom: 'Arc de lueur', type: 'attaque', cible: 'ennemi', zone: true, puissance: 34, etourdit: 0.2, poids: 'lourd', affinite: 'foudre', chaque: 3 }
       ]
@@ -251,6 +262,7 @@
       comportement: 'agressif', gardien: true, mortel: true,
       desc: "Lysandre revient avec une lame forgée dans un éclat des ciseaux d'Atropos. Quelque chose s'est fissuré en elle, mais sa main ne tremble pas.",
       special: "Ombre : la Lumière la blesse. Sa Lame d'étoile frappe deux fois. Tous les 3 tours, Coupe du destin sur toute l'équipe (25 % d'oublier son tour).",
+      phase2: { bouclier: true, texte: 'Lysandre lève sa lame d\'étoile : un voile d\'ombre la protège.' },
       competences: [
         { id: 'lame_e', nom: "Lame d'étoile", type: 'attaque', cible: 'ennemi', puissance: 24, coups: 2, poids: 'normal', affinite: 'ombre' },
         { id: 'oubli', nom: 'Oubli', type: 'attaque', cible: 'ennemi', puissance: 32, etourdit: 0.3, poids: 'normal', affinite: 'ombre' },
@@ -258,12 +270,13 @@
       ]
     },
     talos: {
-      id: 'talos', nom: 'Talos, le géant de bronze', emoji: '🗿', affinite: 'airain', pvMax: 1600, attaque: 58, defense: 30, vitesse: 85,
+      id: 'talos', nom: 'Talos, le géant de bronze', emoji: '🗿', affinite: 'airain', pvMax: 2304, attaque: 58, defense: 30, vitesse: 85,
       mecanique: 'talos', comportement: 'aleatoire', gardien: true,
       desc: "Le gardien de bronze qu'Héphaïstos avait forgé pour la Crète. Une seule veine court en lui, fermée par un clou à la cheville.",
       special: "Très solide. Un coup d'Onde le refroidit et fend son bronze : les 2 coups suivants lui font 50 % de dégâts en plus. Tous les 3 tours, Étreinte brûlante sur toute l'équipe.",
+      phase2: { bouclier: true, regen: 0.03, texte: 'Le bronze de Talos se ressoude sous le feu de ses veines.' },
       competences: [
-        { id: 'poing_t', nom: 'Poing de bronze', type: 'attaque', cible: 'ennemi', puissance: 46, poids: 'lourd', affinite: 'airain' },
+        { id: 'poing_t', nom: 'Poing de bronze', type: 'attaque', cible: 'ennemi', puissance: 46, poids: 'lourd', affinite: 'airain', briseGarde: { tours: 2 } },
         { id: 'rocher_t', nom: 'Rocher lancé', type: 'attaque', cible: 'ennemi', puissance: 40, poids: 'normal', affinite: 'roc' },
         { id: 'etreinte', nom: 'Étreinte brûlante', type: 'attaque', cible: 'ennemi', zone: true, puissance: 34, brulure: { tours: 2, degats: 8 }, poids: 'lourd', affinite: 'flamme', chaque: 3 }
       ]
@@ -273,13 +286,14 @@
       comportement: 'aleatoire', mortel: true, chaine: true,
       desc: "Une des chaînes qui tenaient les Cyclopes au fond du Tartare. Elle obéit à sa Geôlière et la protège.",
       special: "Tant qu'une chaîne tient, Campé ne prend que 35 % des dégâts. Brise les chaînes d'abord. Le Vent les ébranle.",
+      role: 'protecteur',
       competences: [
         { id: 'fouet_c', nom: 'Fouet de fer', type: 'attaque', cible: 'ennemi', puissance: 30, poids: 'normal', affinite: 'airain' },
         { id: 'entrave', nom: 'Entrave', type: 'attaque', cible: 'ennemi', puissance: 22, etourdit: 0.35, poids: 'normal', affinite: 'roc' }
       ]
     },
     campe: {
-      id: 'campe', nom: 'Campé, la Geôlière', emoji: '🦂', affinite: 'ombre', pvMax: 1000, attaque: 46, defense: 24, vitesse: 104,
+      id: 'campe', nom: 'Campé, la Geôlière', emoji: '🦂', affinite: 'ombre', pvMax: 1150, attaque: 46, defense: 24, vitesse: 104,
       mecanique: 'campe', comportement: 'agressif', gardien: true,
       desc: "La geôlière du Tartare. Femme jusqu'à la taille, dragon en dessous, une queue de scorpion dressée au-dessus d'elle. Elle garde le deuxième Sceau.",
       special: "Phase 1 : ses Chaînes la protègent (elle ne prend que 35 % des dégâts). Phase 2, chaînes brisées : elle enrage (+25 % d'attaque). Son Dard empoisonne. Tous les 3 tours, Queue de scorpion sur toute l'équipe. La Lumière la blesse.",
@@ -306,6 +320,7 @@
       comportement: 'aleatoire',
       desc: "Un descendant du crabe qu'Héra envoya mordre Héraclès. Sa carapace a la couleur des récifs, et il ne lâche jamais ce qu'il pince.",
       special: "Lent et très solide. Sa Double pince frappe deux fois. Tous les 3 tours, Carapace : il se protège (moitié moins de dégâts au prochain coup) et frappe. Le Vent le renverse.",
+      role: 'protecteur',
       competences: [
         { id: 'pince_c', nom: 'Pince', type: 'attaque', cible: 'ennemi', puissance: 34, poids: 'normal', affinite: 'roc' },
         { id: 'double_c', nom: 'Double pince', type: 'attaque', cible: 'ennemi', puissance: 18, coups: 2, poids: 'normal', affinite: 'airain' },
@@ -339,6 +354,7 @@
       comportement: 'aleatoire', gardien: true,
       desc: "Le fils de Poséidon souffle dans sa conque pour calmer ou lever la mer. Quelqu'un lui a volé sa conque d'or ; il souffle maintenant dans une conque noire, et la mer ne se calme plus.",
       special: "Vent : la Foudre le blesse, le Roc lui résiste. Tous les 3 tours, Conque des tempêtes sur toute l'équipe : elle repousse tout le monde dans la file.",
+      phase2: { renforts: ['nereide', 'nereide'], texte: 'Triton souffle dans sa conque : deux Néréides surgissent des vagues.' },
       competences: [
         { id: 'trident_t', nom: 'Trident', type: 'attaque', cible: 'ennemi', puissance: 44, poids: 'lourd', affinite: 'airain' },
         { id: 'fond_t', nom: 'Vague de fond', type: 'attaque', cible: 'ennemi', puissance: 40, poids: 'normal', affinite: 'onde' },
@@ -350,9 +366,10 @@
       comportement: 'agressif', gardien: true, mortel: true,
       desc: "La fille d'Hélios vit seule sur l'île d'Aiaié avec ses lions et ses pourceaux. Elle ne sert personne. Elle aime seulement qu'on lui obéisse.",
       special: "Tous les 3 tours, Métamorphose : sa cible perd son prochain tour. Tous les 4 tours, Philtre : elle soigne ses alliés. L'Ombre la blesse.",
+      phase2: { bouclier: true, regen: 0.02, texte: 'Circé boit son propre philtre.' },
       competences: [
         { id: 'rayon_c', nom: "Rayon d'Hélios", type: 'attaque', cible: 'ennemi', puissance: 40, poids: 'normal', affinite: 'lumiere' },
-        { id: 'baguette', nom: 'Baguette', type: 'attaque', cible: 'ennemi', puissance: 34, poids: 'leger', affinite: 'airain' },
+        { id: 'baguette', nom: 'Baguette', type: 'attaque', cible: 'ennemi', puissance: 34, poids: 'leger', affinite: 'airain', affaiblit: { tours: 2 } },
         { id: 'metamorphose', nom: 'Métamorphose', type: 'attaque', cible: 'ennemi', puissance: 26, etourdit: 1, poids: 'normal', affinite: 'ombre', chaque: 3 },
         { id: 'philtre', nom: 'Philtre', type: 'soin', cible: 'allie', zone: true, puissance: 34, poids: 'normal', affinite: 'lumiere', chaque: 4 }
       ]
@@ -362,17 +379,19 @@
       comportement: 'agressif', gardien: true,
       desc: "Une nymphe que la jalousie de Circé a changée en monstre. Six têtes de chienne sortent de sa grotte, et chacune prend un marin à chaque navire qui passe.",
       special: "Ses Six gueules frappent trois fois le plus faible. Tous les 3 tours, Ruée des têtes sur toute l'équipe. La Lumière la blesse.",
+      phase2: { rage: true, texte: 'Les six têtes de Scylla hurlent ensemble.' },
       competences: [
         { id: 'gueules', nom: 'Six gueules', type: 'attaque', cible: 'ennemi', puissance: 17, coups: 3, poids: 'normal', affinite: 'ombre' },
-        { id: 'crocs_s', nom: 'Crocs de chienne', type: 'attaque', cible: 'ennemi', puissance: 42, poids: 'lourd', affinite: 'airain' },
+        { id: 'crocs_s', nom: 'Crocs de chienne', type: 'attaque', cible: 'ennemi', puissance: 42, poids: 'lourd', affinite: 'airain', poison: { tours: 3, part: 0.25 } },
         { id: 'ruee', nom: 'Ruée des têtes', type: 'attaque', cible: 'ennemi', zone: true, puissance: 32, poids: 'lourd', affinite: 'ombre', chaque: 3 }
       ]
     },
     charybde: {
-      id: 'charybde', nom: 'Charybde', emoji: '🌀', affinite: 'onde', pvMax: 3800, attaque: 66, defense: 26, vitesse: 100,
+      id: 'charybde', nom: 'Charybde', emoji: '🌀', affinite: 'onde', pvMax: 4700, attaque: 66, defense: 26, vitesse: 100,
       comportement: 'aleatoire', gardien: true,
       desc: "Trois fois par jour, elle avale la mer et la recrache. Les navires qui passent trop près ne laissent même pas d'épave.",
       special: "Lente mais terrible. Tous les 3 tours, Tourbillon sur toute l'équipe : il repousse tout le monde dans la file. À marée haute, son Onde frappe encore plus fort. La Sylve la blesse.",
+      phase2: { regen: 0.03, rage: true, texte: 'Charybde avale la mer et reprend des forces.' },
       competences: [
         { id: 'engloutir', nom: 'Engloutir', type: 'attaque', cible: 'ennemi', puissance: 46, poids: 'lourd', affinite: 'onde' },
         { id: 'ressac', nom: 'Ressac', type: 'attaque', cible: 'ennemi', puissance: 36, poids: 'normal', affinite: 'airain' },
@@ -380,12 +399,13 @@
       ]
     },
     ketos: {
-      id: 'ketos', nom: 'Kétos, le monstre des abysses', emoji: '🐳', affinite: 'onde', pvMax: 4400, attaque: 64, defense: 26, vitesse: 105,
+      id: 'ketos', nom: 'Kétos, le monstre des abysses', emoji: '🐳', affinite: 'onde', pvMax: 5800, attaque: 64, defense: 26, vitesse: 105,
       mecanique: 'ketos', comportement: 'aleatoire', gardien: true,
       desc: "Le monstre que Poséidon envoya contre Andromède. Persée l'avait cru mort. Il dormait sous le troisième Sceau, et le Sceau s'est fendu.",
       special: "Il suit la marée. Marée haute : il plonge et encaisse 40 % de moins. Marée basse : il s'échoue et encaisse 30 % de plus. Garde tes gros coups pour la marée basse. Tous les 3 tours, Raz-de-marée sur toute l'équipe. La Sylve le blesse.",
+      phase2: { renforts: ['crabe'], rage: true, texte: 'Kétos fend le rocher : un crabe géant en sort.' },
       competences: [
-        { id: 'machoires', nom: 'Mâchoires', type: 'attaque', cible: 'ennemi', puissance: 46, poids: 'lourd', affinite: 'airain' },
+        { id: 'machoires', nom: 'Mâchoires', type: 'attaque', cible: 'ennemi', puissance: 46, poids: 'lourd', affinite: 'airain', briseGarde: { tours: 2 } },
         { id: 'queue_k', nom: 'Coup de queue', type: 'attaque', cible: 'ennemi', puissance: 40, poids: 'normal', affinite: 'onde' },
         { id: 'raz', nom: 'Raz-de-marée', type: 'attaque', cible: 'ennemi', zone: true, puissance: 36, poids: 'lourd', affinite: 'onde', chaque: 3 }
       ]
@@ -397,7 +417,7 @@
       desc: "Un oiseau du lac Stymphale, aux plumes de bronze tranchantes. Héraclès les avait chassés ; l'Effilochage les a ramenés.",
       special: "Rapide, il vise le plus faible. Tous les 3 tours, Pluie de plumes sur toute l'équipe. Neutre : aucune affinité ne le craint ni ne le blesse plus.",
       competences: [
-        { id: 'bec', nom: 'Bec de bronze', type: 'attaque', cible: 'ennemi', puissance: 30, poids: 'leger', affinite: 'airain' },
+        { id: 'bec', nom: 'Bec de bronze', type: 'attaque', cible: 'ennemi', puissance: 30, poids: 'leger', affinite: 'airain', poison: { tours: 2, part: 0.2 } },
         { id: 'plumes', nom: 'Pluie de plumes', type: 'attaque', cible: 'ennemi', zone: true, puissance: 17, poids: 'normal', affinite: 'airain', chaque: 3 }
       ]
     },
@@ -419,7 +439,7 @@
       special: "Sa Torche d'Hécate brûle 2 tours. Ce n'est pas une bête : on ne lie pas une servante d'Hécate. L'Onde l'éteint.",
       competences: [
         { id: 'torche_h', nom: "Torche d'Hécate", type: 'attaque', cible: 'ennemi', puissance: 28, brulure: { tours: 2, degats: 6 }, poids: 'normal', affinite: 'flamme' },
-        { id: 'cendres', nom: 'Poignée de cendres', type: 'attaque', cible: 'ennemi', puissance: 24, etourdit: 0.2, poids: 'leger', affinite: 'ombre' }
+        { id: 'cendres', nom: 'Poignée de cendres', type: 'attaque', cible: 'ennemi', puissance: 24, etourdit: 0.2, poids: 'leger', affinite: 'ombre', affaiblit: { tours: 2, chance: 0.5 } }
       ]
     },
     gegenes: {
@@ -427,8 +447,9 @@
       comportement: 'aleatoire',
       desc: "Un géant né de la terre, avec six bras. Les Argonautes en avaient combattu une tribu entière sur une île.",
       special: "Lent mais très solide. Six bras : il frappe trois fois d'un coup. Le Vent l'ébranle, la Foudre glisse sur lui.",
+      role: 'protecteur',
       competences: [
-        { id: 'sixbras', nom: 'Six bras', type: 'attaque', cible: 'ennemi', puissance: 14, coups: 3, poids: 'lourd', affinite: 'roc' },
+        { id: 'sixbras', nom: 'Six bras', type: 'attaque', cible: 'ennemi', puissance: 14, coups: 3, poids: 'lourd', affinite: 'roc', briseGarde: { tours: 2, chance: 0.5 } },
         { id: 'rocher', nom: 'Rocher', type: 'attaque', cible: 'ennemi', puissance: 38, poids: 'lourd', affinite: 'roc' }
       ]
     }
@@ -717,6 +738,10 @@
     discret: "Tu connais les bases. Désormais je me tais, sauf pour les nouveautés. Le bouton 💡 te donne un indice si tu en veux un.",
     poids: "Chaque action a un poids. Léger : tu rejoues vite. Lourd : tu frappes fort, mais tu recules dans la File. Le jeton en pointillés te montre où.",
     garde: "La Garde : protège un allié. Le prochain coup qui le vise sera pour toi, et tu n'en prendras que la moitié. Regarde les intentions pour savoir qui protéger.",
+    reaction: "Une réaction ! Ton coup a frappé une cible marquée par une autre affinité. Varie les affinités de ton équipe et enchaîne-les : la roue ☯️ en haut de l'écran donne toutes les paires.",
+    interrompu: "Interrompu ! Étourdir un ennemi qui prépare une grande attaque (⚠️ dans son intention) la lui fait perdre, et te rapporte de la Gloire.",
+    phase: "À mi-vie, un Gardien passe en deuxième phase : il se déchaîne, appelle des renforts ou se protège. Garde des forces pour la suite.",
+    marque: "Ton coup a laissé une marque sur la cible (l'icône sur sa carte). Frappe-la avec une autre affinité de la bonne paire pour déclencher une réaction.",
     efficace: "Efficace ! Flamme bat Sylve, Sylve bat Onde, Onde bat Flamme. Foudre bat Vent, Vent bat Roc, Roc bat Foudre.",
     peuEfficace: "Peu efficace. Cette affinité est faible contre ta cible. Touche 📖 en haut à droite pour revoir le cycle dans le Lexique.",
     gloireIntro: "Nouveau : la Gloire, la barre dorée sous ton équipe. Elle monte à chaque coup, surtout s'il est efficace. Pleine, elle débloque la Prouesse.",
@@ -733,6 +758,11 @@
 
   // Lexique consultable à tout moment
   const LEXIQUE = [
+    { cat: 'Combat', icone: '☯️', terme: 'Réactions', texte: "Un coup d'affinité laisse une marque sur sa cible (💧 Trempé, 🔥 Embrasé, 🌿 Enraciné, ⚡ Chargé, 🌪️ Soufflé, 🪨 Ébranlé, ☀️ Ébloui, 🌑 Voilé) pendant 2 de ses tours. Un coup d'une autre affinité qui forme une paire déclenche une réaction : Électrocution (Onde + Foudre), Brasier (Flamme + Vent), Incendie (Sylve + Flamme), Vapeur (Onde + Flamme), Éboulement (Roc + Vent), Pétrification (Roc + Sylve), Floraison (Onde + Sylve), Éclipse (Lumière + Ombre), Tempête (Foudre + Vent), Fracture (Roc + Foudre). La roue ☯️ en combat les détaille. Les ennemis peuvent en faire autant." },
+    { cat: 'Combat', icone: '☠️', terme: 'États', texte: "Poison : dégâts chaque tour, sans tenir compte de la défense. Affaibli : -25 % d'attaque. Garde brisée : -40 % de défense. Régénération : des PV chaque tour. Étourdi : perd son prochain tour." },
+    { cat: 'Combat', icone: '✋', terme: 'Interrompre', texte: "Quand un ennemi prépare une grande attaque (⚠️ dans son intention), l'étourdir la lui fait perdre et rapporte 25 de Gloire." },
+    { cat: 'Combat', icone: '🛡️', terme: 'Rôles des ennemis', texte: "Protecteur (🛡️ Provocation) : tant qu'il est debout, tes coups simples doivent le viser ; les coups de zone passent. Voleur d'énergie (🫳) : ses coups te prennent de l'énergie." },
+    { cat: 'Combat', icone: '⚠️', terme: 'Deuxième phase', texte: "À la moitié de ses PV, un Gardien passe en deuxième phase : selon lui, il enrage, se protège, se régénère ou appelle des renforts." },
     { cat: 'Cartes', icone: '🌟', terme: 'Éveil', texte: "Une carte au niveau maximum (évoluée si elle peut l'être) peut encore s'éveiller, jusqu'à 3 étoiles : +6 % de puissance par étoile. Chaque étoile coûte des exemplaires de la carte, des éclats d'oracle et des perles. Le bouton est dans sa fiche." },
     { cat: 'Cartes', icone: '🃏', terme: 'Emplacements', texte: "Un héros porte 4 cartes. Phaéna et Kelos passent à 5 après le Sceau de Maïa ; l'Errant passe à 6 quand il a choisi sa deuxième Voie." },
     { cat: 'Combat', icone: '🎁', terme: 'Butin', texte: "Chaque personnage porte trois objets : un talisman (forgé), une arme et une parure (trouvées dans des coffres). Un coffre tombe à chaque épreuve gagnée, aux salles 5 et 10 du Labyrinthe, à 50 % et 100 % du Titan. Cinq raretés : commun, peu commun, rare (deux bonus), épique (deux bonus et un effet), légendaire (un objet unique par héros). Au moins un épique tous les 10 coffres. On équipe et on vend dans Cartes, onglet Équipement." },

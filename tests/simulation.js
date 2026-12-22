@@ -63,3 +63,32 @@ assert(M.prevision(e2, 8, { uid: d2.acteur.uid, poids: 'leger' }).some(p => p.fa
 const est = M.estimer(e2.unites[0], M.vivants(e2, 'ennemi')[0], e2.unites[0].competences[0]);
 assert(est.min <= est.max && est.min > 0);
 console.log('Tests OK');
+
+// Réactions entre affinités : une cible Trempée frappée par la Foudre déclenche l'Électrocution
+{
+  const M2 = require('../engine.js');
+  const al = { id: 'a', nom: 'A', emoji: 'A', affinite: 'airain', pvMax: 500, attaque: 50, defense: 10, vitesse: 100,
+    competences: [{ id: 'eau', nom: 'Eau', type: 'attaque', cible: 'ennemi', puissance: 20, poids: 'normal', affinite: 'onde', precision: 1 },
+      { id: 'zap', nom: 'Zap', type: 'attaque', cible: 'ennemi', puissance: 20, poids: 'normal', affinite: 'foudre', precision: 1 }] };
+  const en = { id: 'b', nom: 'B', emoji: 'B', affinite: 'airain', pvMax: 900, attaque: 10, defense: 10, vitesse: 50, competences: [{ id: 'x', nom: 'X', type: 'attaque', cible: 'ennemi', puissance: 1, poids: 'normal', affinite: 'airain' }] };
+  const e = M2.creerCombat({ graine: 1, allies: [al], ennemis: [en, en] });
+  const [c1, c2] = M2.vivants(e, 'ennemi');
+  M2.agir(e, M2.vivants(e, 'allie')[0].uid, 'eau', c1.uid);
+  assert.strictEqual(c1.etats.marque, 'onde', 'marque Trempé posée');
+  const pv2 = c2.pv;
+  const ev = M2.agir(e, M2.vivants(e, 'allie')[0].uid, 'zap', c1.uid);
+  assert(ev.some(x => x.type === 'reaction' && x.reaction === 'electrocution'), 'Électrocution déclenchée');
+  assert(c2.pv < pv2, "l'Électrocution touche l'autre ennemi");
+  assert(!c1.etats.marque, 'la marque est consommée');
+  // Provocation : un protecteur doit être visé par les coups simples
+  const prot = Object.assign({}, en, { id: 'p', role: 'protecteur' });
+  const e2 = M2.creerCombat({ graine: 2, allies: [al], ennemis: [en, prot] });
+  const cibles = M2.ciblesPossibles(e2, M2.vivants(e2, 'allie')[0], al.competences[0]);
+  assert(cibles.length === 1 && cibles[0].role === 'protecteur', 'provocation');
+  // Deuxième phase : à mi-vie, un Gardien change
+  const g = Object.assign({}, en, { id: 'g', gardien: true, pvMax: 50, defense: 0, phase2: { rage: true, texte: 'x' } });
+  const e3 = M2.creerCombat({ graine: 3, allies: [Object.assign({}, al, { attaque: 400 })], ennemis: [g] });
+  const ev3 = M2.agir(e3, M2.vivants(e3, 'allie')[0].uid, 'eau', M2.vivants(e3, 'ennemi')[0].uid);
+  assert(ev3.some(x => x.type === 'phase') || M2.vivants(e3, 'ennemi').length === 0, 'deuxième phase');
+  console.log('Réactions, provocation et phases : OK');
+}

@@ -44,6 +44,35 @@
     return 1;
   }
 
+  // ---------- Marques et réactions entre affinités ----------
+  // Un coup d'affinité (pas l'Airain) laisse une marque sur sa cible pendant 2 de ses tours.
+  // Un coup d'une autre affinité sur une cible marquée peut déclencher une réaction, puis la marque s'efface.
+  const MARQUES = {
+    flamme: { nom: 'Embrasé', icone: '🔥' }, sylve: { nom: 'Enraciné', icone: '🌿' }, onde: { nom: 'Trempé', icone: '💧' },
+    foudre: { nom: 'Chargé', icone: '⚡' }, vent: { nom: 'Soufflé', icone: '🌪️' }, roc: { nom: 'Ébranlé', icone: '🪨' },
+    lumiere: { nom: 'Ébloui', icone: '☀️' }, ombre: { nom: 'Voilé', icone: '🌑' }
+  };
+  // Réactions : la paire d'affinités (dans un sens ou dans l'autre) et leur effet
+  const REACTIONS = {
+    electrocution: { paire: ['onde', 'foudre'], nom: 'Électrocution', icone: '⚡', texte: "Les autres ennemis prennent la moitié du coup, et la cible peut être étourdie." },
+    brasier: { paire: ['flamme', 'vent'], nom: 'Brasier', icone: '🔥', texte: 'Tout le camp de la cible prend une brûlure.' },
+    incendie: { paire: ['sylve', 'flamme'], nom: 'Incendie', icone: '🌋', texte: '60 % de dégâts en plus, et une forte brûlure.' },
+    vapeur: { paire: ['onde', 'flamme'], nom: 'Vapeur', icone: '♨️', texte: 'La cible est aveuglée : son prochain coup a une chance sur deux de rater.' },
+    eboulement: { paire: ['roc', 'vent'], nom: 'Éboulement', icone: '🪨', texte: '30 % de dégâts en plus, et la cible recule dans la file.' },
+    petrification: { paire: ['roc', 'sylve'], nom: 'Pétrification', icone: '🗿', texte: 'La cible est étourdie (60 %).' },
+    floraison: { paire: ['onde', 'sylve'], nom: 'Floraison', icone: '🌸', texte: "Ton équipe récupère des PV (un quart du coup chacun)." },
+    eclipse: { paire: ['lumiere', 'ombre'], nom: 'Éclipse', icone: '🌗', texte: 'La moitié du coup frappe une seconde fois sans tenir compte de la défense, et la cible est affaiblie.' },
+    tempete: { paire: ['foudre', 'vent'], nom: 'Tempête', icone: '🌩️', texte: 'Les autres ennemis prennent 35 % du coup et reculent.' },
+    fracture: { paire: ['roc', 'foudre'], nom: 'Fracture', icone: '💥', texte: 'La garde de la cible se brise : sa défense baisse de 40 % pendant 2 tours.' }
+  };
+  function reactionEntre(marque, attaque) {
+    if (!marque || !attaque || marque === attaque) return null;
+    const id = Object.keys(REACTIONS).find(k => REACTIONS[k].paire.includes(marque) && REACTIONS[k].paire.includes(attaque));
+    return id || null;
+  }
+  // États qui s'usent au début du tour de leur porteur
+  const ETATS_TOURS = ['marqueTours', 'affaibli', 'brisegarde'];
+
   // ---------- Poids des actions (délai avant le prochain tour) ----------
   const POIDS = { leger: 60, normal: 100, lourd: 150 };
   const NOM_POIDS = { leger: 'Léger', normal: 'Normal', lourd: 'Lourd' };
@@ -171,6 +200,21 @@
       if (b.tours <= 0) delete acteur.etats.brulure;
       if (acteur.pv <= 0) { tomber(etat, acteur, evenements); finTour(etat, acteur, 'normal'); verifierFin(etat); return { acteur, evenements, passe: true }; }
     }
+    // Poison : des dégâts qui ignorent la défense, chaque tour
+    if (acteur.etats.poison) {
+      const p = acteur.etats.poison, d = Math.max(1, p.degats);
+      acteur.pv = Math.max(0, acteur.pv - d);
+      evenements.push({ type: 'poison', cible: acteur.uid, degats: d });
+      if (--p.tours <= 0) delete acteur.etats.poison;
+      if (acteur.pv <= 0) { tomber(etat, acteur, evenements); finTour(etat, acteur, 'normal'); verifierFin(etat); return { acteur, evenements, passe: true }; }
+    }
+    // Régénération
+    if (acteur.etats.regen) {
+      const r = acteur.etats.regen, s2 = Math.min(acteur.pvMax - acteur.pv, Math.round(acteur.pvMax * r.pct));
+      if (s2 > 0) { acteur.pv += s2; evenements.push({ type: 'soin', source: acteur.uid, cible: acteur.uid, soin: s2, regen: true }); }
+      if (--r.tours <= 0) delete acteur.etats.regen;
+    }
+    ETATS_TOURS.forEach(k => { if (acteur.etats[k]) { acteur.etats[k]--; if (acteur.etats[k] <= 0) { delete acteur.etats[k]; if (k === 'marqueTours') delete acteur.etats.marque; } } });
     if (acteur.etats.cauterise) {
       acteur.etats.cauterise--;
       if (acteur.etats.cauterise <= 0) delete acteur.etats.cauterise;
@@ -235,7 +279,12 @@
   }
 
   function ciblesPossibles(etat, acteur, comp) {
-    if (comp.cible === 'ennemi') return vivants(etat, acteur.camp === 'allie' ? 'ennemi' : 'allie');
+    if (comp.cible === 'ennemi') {
+      const v = vivants(etat, acteur.camp === 'allie' ? 'ennemi' : 'allie');
+      // Provocation : tant qu'un protecteur est debout, les coups simples doivent le viser (pas les coups de zone)
+      const prot = !comp.zone ? v.filter(u => u.role === 'protecteur') : [];
+      return prot.length ? prot : v;
+    }
     if (comp.cible === 'allie') return vivants(etat, acteur.camp);
     if (comp.cible === 'autreAllie') return vivants(etat, acteur.camp).filter(u => u.uid !== acteur.uid);
     if (comp.cible === 'liable') return vivants(etat, 'ennemi').filter(u => !u.gardien && u.liable !== false && u.pv / u.pvMax <= 0.35);
@@ -248,7 +297,9 @@
     let critique = etat.hasard() < (comp.critique || 0.1) + (attaquant.critBonus || 0);
     if (attaquant.etats && attaquant.etats.critique) { critique = true; delete attaquant.etats.critique; }
     const variation = 0.9 + 0.2 * etat.hasard();
-    let d = comp.puissance * attaquant.attaque / (attaquant.attaque + cible.defense) * 1.6;
+    const att = attaquant.attaque * (attaquant.etats && attaquant.etats.affaibli ? 0.75 : 1);
+    const def = cible.defense * (cible.etats && cible.etats.brisegarde ? 0.6 : 1);
+    let d = comp.puissance * att / (att + def) * 1.6;
     d = d * mult * (critique ? 1.5 : 1) * variation;
     if (attaquant.vengeance && etat.unites.some(u => u.camp === attaquant.camp && u.ko)) d *= 1.15;
     if (cible.etats && cible.etats.fissure) d *= 1.5;
@@ -287,16 +338,46 @@
     if (attaquant.camp === 'allie') {
       gagnerGloire(etat, 6 + (r.mult > 1 ? 10 : 0) + (r.critique ? 8 : 0), evenements);
     }
+    // Marques et réactions
+    if (comp.affinite && comp.affinite !== 'airain' && !comp.sansMarque) {
+      const reac = cible.pv > 0 || cible.etats.marque ? reactionEntre(cible.etats.marque, comp.affinite) : null;
+      if (reac) {
+        delete cible.etats.marque; delete cible.etats.marqueTours;
+        evenements.push({ type: 'reaction', reaction: reac, source: attaquant.uid, cible: cible.uid });
+        declencher(etat, reac, attaquant, cible, degats, evenements);
+        if (attaquant.camp === 'allie') gagnerGloire(etat, 12, evenements);
+      } else if (cible.pv > 0 && cible.etats.marque !== comp.affinite) {
+        cible.etats.marque = comp.affinite; cible.etats.marqueTours = 2;
+        evenements.push({ type: 'marque', cible: cible.uid, affinite: comp.affinite });
+      } else if (cible.pv > 0) cible.etats.marqueTours = 2;
+    }
+    // Nouveaux états
+    if (comp.poison && cible.pv > 0) {
+      // Poison : une part du coup, chaque tour ; il se cumule jusqu'à trois fois
+      const p = cible.etats.poison, unit = Math.max(1, Math.round(degats * (comp.poison.part || 0.2)));
+      cible.etats.poison = { tours: comp.poison.tours || 3, degats: Math.min(unit * 3, (p && p.degats ? p.degats : 0) + unit) };
+      evenements.push({ type: 'etat', cible: cible.uid, etat: 'poison' });
+    }
+    if (comp.affaiblit && cible.pv > 0 && etat.hasard() < (comp.affaiblit.chance || 1)) {
+      cible.etats.affaibli = comp.affaiblit.tours || 2; evenements.push({ type: 'etat', cible: cible.uid, etat: 'affaibli' });
+    }
+    if (comp.briseGarde && cible.pv > 0 && etat.hasard() < (comp.briseGarde.chance || 1)) {
+      cible.etats.brisegarde = comp.briseGarde.tours || 2; evenements.push({ type: 'etat', cible: cible.uid, etat: 'brisegarde' });
+    }
+    // Saboteur : vole de l'énergie
+    if (comp.voleEnergie && cible.pv > 0 && cible.energie > 0) {
+      const n = Math.min(cible.energie, comp.voleEnergie); cible.energie -= n; attaquant.energie = Math.min(attaquant.energieMax, attaquant.energie + n);
+      evenements.push({ type: 'vole', source: attaquant.uid, cible: cible.uid, n });
+    }
+    // Gardien à mi-vie : deuxième phase
+    if (cible.gardien && cible.phase2 && !cible.enPhase2 && cible.pv > 0 && cible.pv <= cible.pvMax / 2) phaseDeux(etat, cible, evenements);
     // Effets
     if (comp.brulure && cible.pv > 0) {
       cible.etats.brulure = { tours: comp.brulure.tours, degats: comp.brulure.degats };
       evenements.push({ type: 'etat', cible: cible.uid, etat: 'brulure' });
     }
     const etourdit = (comp.etourdit || 0) + (attaquant.etourdirBonus || 0);
-    if (etourdit && cible.pv > 0 && etat.hasard() < etourdit) {
-      cible.etats.etourdi = 1;
-      evenements.push({ type: 'etat', cible: cible.uid, etat: 'etourdi' });
-    }
+    if (etourdit && cible.pv > 0 && etat.hasard() < etourdit) etourdir(etat, attaquant, cible, evenements);
     if (comp.recul && cible.pv > 0) {
       cible.prochain += comp.recul;
       evenements.push({ type: 'recul', cible: cible.uid });
@@ -337,6 +418,69 @@
     if (cible.pv <= 0) tomber(etat, cible, evenements);
   }
 
+  // Étourdir : si la cible préparait une grande attaque, elle est interrompue
+  function etourdir(etat, source, cible, evenements) {
+    cible.etats.etourdi = 1;
+    evenements.push({ type: 'etat', cible: cible.uid, etat: 'etourdi' });
+    if (cible.camp === 'ennemi' && cible.intention && cible.intention.grand) {
+      evenements.push({ type: 'interrompu', source: source.uid, cible: cible.uid, competence: cible.intention.competence });
+      planifierNormal(etat, cible);
+      if (source.camp === 'allie') gagnerGloire(etat, 25, evenements);
+    }
+  }
+  // Dégâts directs (réactions) : ni défense, ni Garde
+  function blesser(etat, source, u, d, evenements, reaction) {
+    if (u.ko || u.pv <= 0 || d <= 0) return; // une cible déjà à terre (elle tombera à la fin du coup) ne reprend rien
+    d = Math.max(1, Math.round(d));
+    u.pv = Math.max(0, u.pv - d);
+    evenements.push({ type: 'degats', source: source.uid, cible: u.uid, degats: d, mult: 1, critique: false, affinite: reaction ? REACTIONS[reaction].paire[1] : null, reaction });
+    if (u.pv <= 0) tomber(etat, u, evenements);
+    else if (u.gardien && u.phase2 && !u.enPhase2 && u.pv <= u.pvMax / 2) phaseDeux(etat, u, evenements);
+  }
+  function declencher(etat, id, attaquant, cible, degats, evenements) {
+    const autres = vivants(etat, cible.camp).filter(u => u.uid !== cible.uid);
+    if (id === 'electrocution') {
+      autres.forEach(u => blesser(etat, attaquant, u, degats * 0.5, evenements, id));
+      if (cible.pv > 0 && etat.hasard() < 0.4) etourdir(etat, attaquant, cible, evenements);
+    } else if (id === 'brasier') {
+      vivants(etat, cible.camp).forEach(u => { u.etats.brulure = { tours: 3, degats: Math.max(2, Math.round(degats * 0.15)) }; evenements.push({ type: 'etat', cible: u.uid, etat: 'brulure' }); });
+    } else if (id === 'incendie') {
+      blesser(etat, attaquant, cible, degats * 0.6, evenements, id);
+      if (cible.pv > 0) { cible.etats.brulure = { tours: 3, degats: Math.max(3, Math.round(degats * 0.3)) }; evenements.push({ type: 'etat', cible: cible.uid, etat: 'brulure' }); }
+    } else if (id === 'vapeur') {
+      if (cible.pv > 0) { cible.etats.aveugle = true; evenements.push({ type: 'aveugle', cible: cible.uid }); }
+    } else if (id === 'eboulement') {
+      blesser(etat, attaquant, cible, degats * 0.3, evenements, id);
+      if (cible.pv > 0) { cible.prochain += 45; evenements.push({ type: 'recul', cible: cible.uid }); }
+    } else if (id === 'petrification') {
+      if (cible.pv > 0 && etat.hasard() < 0.6) etourdir(etat, attaquant, cible, evenements);
+    } else if (id === 'floraison') {
+      vivants(etat, attaquant.camp).forEach(u => { const s2 = Math.min(u.pvMax - u.pv, Math.round(degats * 0.25)); if (s2 > 0) { u.pv += s2; evenements.push({ type: 'soin', source: attaquant.uid, cible: u.uid, soin: s2 }); } });
+    } else if (id === 'eclipse') {
+      blesser(etat, attaquant, cible, degats * 0.5, evenements, id);
+      if (cible.pv > 0) { cible.etats.affaibli = 2; evenements.push({ type: 'etat', cible: cible.uid, etat: 'affaibli' }); }
+    } else if (id === 'tempete') {
+      autres.forEach(u => { blesser(etat, attaquant, u, degats * 0.35, evenements, id); if (!u.ko) { u.prochain += 20; evenements.push({ type: 'recul', cible: u.uid }); } });
+    } else if (id === 'fracture') {
+      if (cible.pv > 0) { cible.etats.brisegarde = 2; evenements.push({ type: 'etat', cible: cible.uid, etat: 'brisegarde' }); }
+    }
+  }
+  // Deuxième phase d'un Gardien (à la moitié de ses PV) : rage, renforts, carapace ou régénération selon ses données
+  function phaseDeux(etat, g, evenements) {
+    g.enPhase2 = true;
+    const p = g.phase2;
+    if (p.rage) { g.attaque = Math.round(g.attaque * 1.15); g.vitesse = Math.round(g.vitesse * 1.1); }
+    if (p.bouclier) g.etats.bouclier = true;
+    if (p.regen) g.etats.regen = { tours: 4, pct: p.regen };
+    const renforts = [];
+    if (g.renfortsModeles && vivants(etat, g.camp).length < 4) g.renfortsModeles.forEach((m, i) => {
+      const u = creerUnite(m, g.camp, 'r' + etat.unites.length + i); u.prochain = etat.temps + delai('normal', u.vitesse) * 0.6; u.renfort = true;
+      etat.unites.push(u); planifier(etat, u); renforts.push(u.uid);
+    });
+    delete g.etats.marque; delete g.etats.marqueTours; delete g.etats.etourdi;
+    evenements.push({ type: 'phase', cible: g.uid, texte: p.texte || '', renforts });
+  }
+
   // ---------- Exécution d'une action ----------
   function agir(etat, acteurUid, compId, cibleUid) {
     const acteur = unite(etat, acteurUid);
@@ -359,6 +503,7 @@
         const avant = c.pv;
         c.pv = Math.min(c.pvMax, c.pv + soin);
         evenements.push({ type: 'soin', source: acteur.uid, cible: c.uid, soin: c.pv - avant });
+        if (comp.regen) { c.etats.regen = { tours: comp.regen.tours || 2, pct: comp.regen.pct || 0.05 }; evenements.push({ type: 'etat', cible: c.uid, etat: 'regen' }); }
       });
     } else if (comp.type === 'garde') {
       cible.gardePar = acteur.uid;
@@ -443,11 +588,27 @@
       const normales = comps.filter(c => !c.chaque);
       choix = normales[Math.floor(etat.hasard() * normales.length)];
     }
+    viser(etat, ennemi, choix);
+  }
+  // Après une interruption : une action ordinaire, et la grande attaque reviendra plus tard
+  function planifierNormal(etat, ennemi) {
+    const normales = ennemi.competences.filter(c => !c.chaque);
+    if (!normales.length) { ennemi.intention = null; return; }
+    viser(etat, ennemi, normales[Math.floor(etat.hasard() * normales.length)]);
+  }
+  // Choix de la cible : les agressifs visent le plus faible ; les autres tirent au sort, mais préfèrent
+  // une cible qu'ils peuvent faire réagir, et évitent celle qu'un allié protège de sa Garde
+  function viser(etat, ennemi, choix) {
     let cible = null;
     if (!choix.zone) {
       const cibles = ciblesPossibles(etat, ennemi, choix);
       if (ennemi.comportement === 'agressif') cible = cibles.slice().sort((a, b) => a.pv - b.pv)[0];
-      else cible = cibles[Math.floor(etat.hasard() * cibles.length)];
+      else {
+        const poids = cibles.map(u => 1 + (reactionEntre(u.etats.marque, choix.affinite) ? 2 : 0) + (u.pv < u.pvMax * 0.35 ? 1 : 0) - (u.gardePar ? 0.6 : 0));
+        let t = etat.hasard() * poids.reduce((a, b) => a + b, 0), k = 0;
+        for (; k < poids.length - 1; k++) { if (t < poids[k]) break; t -= poids[k]; }
+        cible = cibles[k];
+      }
     }
     ennemi.intention = { competence: choix.id, annonce: true, cible: cible ? cible.uid : null, grand: !!choix.chaque };
   }
@@ -468,8 +629,11 @@
   // Fourchette de dégâts attendue (sans critique, sans Garde)
   function estimer(attaquant, cible, comp) {
     const mult = multiplicateur(comp.affinite, cible.affinite);
-    const base = comp.puissance * attaquant.attaque / (attaquant.attaque + cible.defense) * 1.6 * mult;
-    return { min: Math.max(1, Math.round(base * 0.9)), max: Math.max(1, Math.round(base * 1.1)), mult };
+    const att = attaquant.attaque * (attaquant.etats && attaquant.etats.affaibli ? 0.75 : 1);
+    const def = cible.defense * (cible.etats && cible.etats.brisegarde ? 0.6 : 1);
+    const base = comp.puissance * att / (att + def) * 1.6 * mult;
+    const reaction = comp.type === 'attaque' && cible.etats ? reactionEntre(cible.etats.marque, comp.affinite) : null;
+    return { min: Math.max(1, Math.round(base * 0.9)), max: Math.max(1, Math.round(base * 1.1)), mult, reaction };
   }
 
   // Chance de lier une créature : 40 % à 35 % de PV, jusqu'à 100 % près de 0, + bonus (spécimens déjà vaincus)
@@ -488,7 +652,7 @@
   }
 
   const Moteur = {
-    AFFINITES, FORT_CONTRE, POIDS, NOM_POIDS,
+    AFFINITES, FORT_CONTRE, POIDS, NOM_POIDS, MARQUES, REACTIONS, reactionEntre,
     creerHasard, graineDuJour, multiplicateur, creerCombat, vivants, unite,
     acteurSuivant, prevision, debutTour, competencesDisponibles, ciblesPossibles,
     agir, tourEnnemi, verifierFin, chanceLien, etoiles, calculerDegats, estimer, delai, planifier

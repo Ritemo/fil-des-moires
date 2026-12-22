@@ -499,6 +499,41 @@
   .tamponCrit { position: absolute; transform: translate(-50%, -50%); font: 900 24px/1 Georgia, serif; color: #ffd34d; letter-spacing: 1px; text-shadow: 0 0 10px #ff8a00, 0 3px 0 #7a3a00, 0 0 2px #000; animation: tampon .9s ease-out forwards; white-space: nowrap; }
   @keyframes tampon { 0% { transform: translate(-50%, -50%) scale(2.6) rotate(-14deg); opacity: 0; } 18% { transform: translate(-50%, -50%) scale(1) rotate(-8deg); opacity: 1; } 75% { opacity: 1; } 100% { transform: translate(-50%, -80%) scale(1.05) rotate(-8deg); opacity: 0; } }
   .unite.flash { animation: flashCoup .28s, secousse .3s; }
+  /* Combat : teinte d'affinité, marques, rôles, deuxième phase, faiblesses */
+  .unite { border-color: color-mix(in srgb, var(--affc, #888) 40%, var(--bord)); background: linear-gradient(180deg, color-mix(in srgb, var(--affc, #888) 14%, var(--carte)), var(--carte) 55%); }
+  .unite.marquee { box-shadow: inset 0 0 0 2px var(--mc), 0 0 12px color-mix(in srgb, var(--mc) 60%, transparent); }
+  .unite.marquee.actif { box-shadow: inset 0 0 0 2px var(--mc), 0 0 0 2px var(--or), 0 0 14px rgba(224,176,79,.5); }
+  .marqueU { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: color-mix(in srgb, var(--c) 30%, #000); box-shadow: 0 0 8px var(--c); animation: marquePulse 1.4s ease-in-out infinite; }
+  @keyframes marquePulse { 50% { box-shadow: 0 0 14px var(--c); transform: scale(1.1); } }
+  .unite .role { font-size: 10px; color: #ffd49a; }
+  .unite .fr { font-size: 10px; display: flex; gap: 2px; justify-content: center; margin-top: 1px; }
+  .unite .fr b { font-weight: normal; border-radius: 4px; padding: 0 1px; } .unite .fr b.ok { background: rgba(80,200,120,.35); } .unite .fr b.non { background: rgba(220,80,80,.3); opacity: .8; }
+  .unite .ph2 { font-size: 10px; background: #c0392b; color: #fff; border-radius: 4px; padding: 0 3px; vertical-align: middle; }
+  .unite.phase2 { animation: auraRouge 1.6s ease-in-out infinite; }
+  @keyframes auraRouge { 50% { box-shadow: 0 0 0 2px #e74c3c, 0 0 22px rgba(231,76,60,.7); } }
+  .unite.reagira { box-shadow: 0 0 0 2px #d6a6ff, 0 0 16px rgba(190,130,255,.8); }
+  .unite.arrivee { animation: arriveeU .6s ease-out; } @keyframes arriveeU { from { transform: translateY(-30px) scale(.6); opacity: 0; } }
+  .unite .e { animation: respire 3.2s ease-in-out infinite; } .unite.ko .e { animation: none; }
+  @keyframes respire { 50% { transform: translateY(-2px) scale(1.02); } }
+  .apercu.reac { color: #e3c6ff; text-shadow: 0 0 6px #a066ff; }
+  .flottant.reac { color: #e3c6ff; font-size: 26px; text-shadow: 0 0 8px #a066ff; } .flottant.poison { color: #8bd16a; } .flottant.marque { font-size: 12px; color: #fff; }
+  #banniere.reaction { border-color: #c79bff; box-shadow: 0 0 34px rgba(170,110,255,.55); background: linear-gradient(135deg, rgba(40,20,60,.96), rgba(20,14,30,.96)); }
+  .reacAnneau { position: absolute; width: 60px; height: 60px; margin: -30px 0 0 -30px; border-radius: 50%; background: conic-gradient(var(--c1), var(--c2), var(--c1), var(--c2), var(--c1)); -webkit-mask: radial-gradient(circle, transparent 52%, #000 54%); mask: radial-gradient(circle, transparent 52%, #000 54%); animation: reacAnneau .9s ease-out forwards; pointer-events: none; }
+  .reacAnneau i { position: absolute; left: 50%; top: 50%; width: 3px; height: 70px; margin: -70px 0 0 -1.5px; transform-origin: 50% 100%; background: linear-gradient(to top, transparent, var(--c2)); }
+  @keyframes reacAnneau { 0% { transform: scale(.2) rotate(0); opacity: 1; } 60% { opacity: 1; } 100% { transform: scale(3.2) rotate(90deg); opacity: 0; } }
+  .reacSymbole { position: absolute; transform: translate(-50%, -50%); font-size: 64px; pointer-events: none; animation: reacSymbole 1s ease-out forwards; filter: drop-shadow(0 0 12px #fff); }
+  @keyframes reacSymbole { 0% { transform: translate(-50%, -50%) scale(.2) rotate(-30deg); opacity: 0; } 25% { transform: translate(-50%, -50%) scale(1.4) rotate(8deg); opacity: 1; } 100% { transform: translate(-50%, -80%) scale(1); opacity: 0; } }
+  .reacVoile { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--c2) 35%, transparent), color-mix(in srgb, var(--c1) 20%, transparent) 60%, transparent 85%); animation: reacVoile .7s ease-out forwards; z-index: 58; }
+  @keyframes reacVoile { from { opacity: 1; } to { opacity: 0; } }
+  #combat.phaseEcran::after { content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 59; box-shadow: inset 0 0 120px 30px rgba(200,30,30,.8); animation: phaseEcran 1.4s ease-out forwards; }
+  @keyframes phaseEcran { 0%, 30% { opacity: 1; } 100% { opacity: 0; } }
+  .bilan { background: var(--carte); border: 1px solid var(--bord); border-radius: 12px; padding: 8px 12px; margin: 8px 0; }
+  .bilan .t { color: var(--or); font-variant: small-caps; margin-bottom: 4px; }
+  .ligneB { display: grid; grid-template-columns: 90px 1fr 46px; gap: 6px; align-items: center; font-size: 13px; }
+  .ligneB .b { height: 7px; background: #3a2a1e; border-radius: 4px; overflow: hidden; } .ligneB .b i { display: block; height: 100%; background: var(--or); }
+  .ligneB b { text-align: right; }
+  .triangle { margin: 6px 0; line-height: 2; } .triangle .aff { border: 1px solid var(--c); border-radius: 999px; padding: 1px 8px; white-space: nowrap; background: color-mix(in srgb, var(--c) 18%, transparent); }
+  .ligneReac { display: flex; gap: 8px; padding: 5px 0; border-top: 1px solid var(--bord); } .ligneReac .ic { font-size: 22px; }
   @keyframes flashCoup { 0% { filter: brightness(3) saturate(0); } 100% { filter: none; } }
   .unite.aura { animation: aura .7s; }
   @keyframes aura { 30% { box-shadow: 0 0 0 3px var(--aura), 0 0 22px var(--aura); } }
@@ -762,7 +797,7 @@
   <!-- Combat -->
   <section class="ecran" id="combat">
     <div class="barreHaut"><span class="info" id="nomRencontre"></span>
-      <span><button class="lien" id="btnVitesse">Vitesse x1</button> <button class="rond" id="btnIndice" title="Indice" style="display:none">💡</button></span></div>
+      <span><button class="lien" id="btnVitesse">Vitesse x1</button> <button class="rond" id="btnRoue" title="Affinités et réactions">☯️</button> <button class="rond" id="btnIndice" title="Indice" style="display:none">💡</button></span></div>
     <div class="fil" title="Progression de l'épreuve"><i id="filProgres"></i></div>
     <div class="file" id="file"></div>
     <div class="zone" id="ennemis"></div>
@@ -785,6 +820,7 @@
       <div class="etoiles" id="finEtoiles"></div>
       <div class="small finConseil" id="finConseil"></div>
     </div>
+    <div id="finBilan"></div>
     <div class="tapis">
       <div class="tete"><b>Le rang du jour</b><span id="finXp"></span></div>
       <canvas id="tapisFin" width="440" height="200"></canvas>

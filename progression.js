@@ -254,10 +254,19 @@
   }
   function ennemisPourJoueur(r, profil, jour) {
     const e = D.ennemisDeRencontre(r);
-    if (jour <= 3) return e;
-    let m = 1.04 + 0.07 * (profil.niveau - 1) + 0.012 * (Math.min(jour, 30) - 4) + 0.004 * Math.max(0, jour - 30); // après le Chant I, la pente ralentit
-    m *= 1 + COMPENSATION_BUTIN * bonusButin(profil);
-    return e.map(x => Object.assign(x, { pvMax: Math.round(x.pvMax * m), attaque: Math.round(x.attaque * m) }));
+    let m = 1;
+    if (jour > 3) {
+      m = 1.04 + 0.07 * (profil.niveau - 1) + 0.012 * (Math.min(jour, 30) - 4) + 0.004 * Math.max(0, jour - 30); // après le Chant I, la pente ralentit
+      m *= 1 + COMPENSATION_BUTIN * bonusButin(profil);
+    }
+    const echelle = x => Object.assign(x, { pvMax: Math.round(x.pvMax * m), attaque: Math.round(x.attaque * m) });
+    return e.map(x => {
+      echelle(x);
+      // Renforts de la deuxième phase d'un Gardien : préparés à la même échelle (un peu plus faibles)
+      if (x.phase2 && x.phase2.renforts) x.renfortsModeles = D.ennemisDeRencontre({ ennemis: x.phase2.renforts, modif: Object.assign({}, r.modif || {}) }).map(y => {
+        echelle(y); y.pvMax = Math.round(y.pvMax * 0.8); return y; });
+      return x;
+    });
   }
 
   // ---------- XP et drachmes ----------

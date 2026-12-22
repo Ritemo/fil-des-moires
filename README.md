@@ -190,6 +190,17 @@ Il commence le lendemain de la victoire sur l'Hydre éveillée (le jeu note ce j
 - Décors : quatre peintures du domaine public téléchargées par le robot Décors (`outils/decors.py`, il les cherche sur Wikimedia Commons).
 - Si Campé n'est pas vaincue au jour 60 du récit, la finale revient chaque jour (un peu plus facile à chaque tentative). Ensuite, des épreuves générées avec les ennemis des Forges, en attendant le Chant III.
 
+## Combats : réactions, états, rôles, Gardiens en deux phases (version 1.39.0)
+
+- **Marques et réactions** (`engine.js`, `MARQUES` et `REACTIONS`) : un coup d'affinité (pas l'Airain) marque sa cible pendant 2 de ses tours ; un coup d'une autre affinité qui forme une paire déclenche une réaction. Dix réactions : Électrocution (Onde + Foudre), Brasier (Flamme + Vent), Incendie (Sylve + Flamme), Vapeur (Onde + Flamme), Éboulement (Roc + Vent), Pétrification (Roc + Sylve), Floraison (Onde + Sylve), Éclipse (Lumière + Ombre), Tempête (Foudre + Vent), Fracture (Roc + Foudre). Les ennemis aussi peuvent en déclencher.
+- **États** : Poison (une part du coup, chaque tour, cumulable), Affaibli (-25 % d'attaque), Garde brisée (-40 % de défense), Régénération.
+- **Cartes des héros** : Charge lourde et Coup de bouclier passent en Roc, Serres en Vent ; Colère d'Arès brise la garde, Cri perçant affaiblit, Ronces empoisonnent, le Baume régénère.
+- **Rôles des ennemis** : protecteur (provocation : les coups simples doivent le viser ; automate, crabe, Gégénès, chaînes de Campé), voleur d'énergie (Effilé, harpie). Les ennemis visent mieux : ils préfèrent une cible qu'ils peuvent faire réagir et évitent celle qu'une Garde protège.
+- **Gardiens** : à mi-vie, deuxième phase (`phase2` dans `data.js` : rage, bouclier, régénération ou renforts). Étourdir un ennemi qui prépare une grande attaque (⚠️) l'interrompt (+25 de Gloire).
+- **Lisibilité** : roue ☯️ en combat (cycles et réactions), faiblesses (vert) et résistances (rouge) sur chaque ennemi, marque visible sur la carte, aperçu « ⚡ Électrocution » sur la cible quand le coup choisi déclenche une réaction, bilan en fin d'épreuve (dégâts de chacun, réactions, interruptions, un conseil).
+- **Effets visuels** : anneau aux deux couleurs, symbole géant et voile coloré pour chaque réaction, aura rouge et écran qui rougit en deuxième phase, cartes teintées de leur affinité, créatures qui respirent.
+- **Équilibrage** : `node outils/equilibrage.js 16 100` simule 16 campagnes de 100 jours (`REEL=1` : talismans et butin). Les jours ordinaires restent autour de 78 % de victoires, comme avant ; chaque Gardien a été réglé pour rester proche de sa difficulté précédente.
+
 ## Utile maintenant
 
 Sur l'accueil, sous le bouton de l'épreuve, un encadré « Utile maintenant » montre au plus trois actions qui font vraiment progresser, chacune avec son bouton : un choix de Voie ou de Serment en attente, des emplacements de butin vides (« Équiper le meilleur » en un geste), des cartes à améliorer ou à éveiller, le Titan de la semaine pas encore frappé, des réserves qui débordent. La pastille de l'onglet Cartes ne s'allume que si un personnage de l'équipe a un emplacement vide alors qu'un objet l'attend.

@@ -145,7 +145,7 @@
     const j = partie ? partie.jour : profil.joursJoues + 1;
     return j <= 3 ? 'bavarde' : j <= 10 ? 'discrete' : 'muette';
   }
-  const NOUVEAUTES = ['debut', 'garde', 'gloire', 'gloireIntro', 'don', 'collection', 'niveau', 'gardien', 'tapisserie', 'discret', 'intention', 'lierCarte', 'lier', 'lienRate', 'lie', 'choixCrea', 'codex', 'evolution', 'energie', 'prouesseDispo'];
+  const NOUVEAUTES = ['debut', 'garde', 'gloire', 'gloireIntro', 'don', 'collection', 'niveau', 'gardien', 'tapisserie', 'discret', 'intention', 'lierCarte', 'lier', 'lienRate', 'lie', 'choixCrea', 'codex', 'evolution', 'energie', 'prouesseDispo', 'reaction', 'interrompu', 'phase', 'marque'];
   const fileClotho = [];
   function clotho(cle) {
     if (profil.vus[cle]) return;
@@ -1359,7 +1359,7 @@
     };
     return true;
   }
-  $('versionJeu').innerHTML = 'Version 1.38.2 · illustrations Fluent Emoji (MIT)<br>Décors : peintures du domaine public (Chichkine, Friedrich, Böcklin, von Klenze), Wikimedia Commons';
+  $('versionJeu').innerHTML = 'Version 1.39.0 · illustrations Fluent Emoji (MIT)<br>Décors : peintures du domaine public (Chichkine, Friedrich, Böcklin, von Klenze), Wikimedia Commons';
   $('reglagesOk').onclick = () => { if (partie && ecranAvantReglages) ecran(ecranAvantReglages); else accueil(); };
   $('reglageClotho').onchange = e => { profil.clotho = e.target.value; sauver(); };
 
@@ -1372,6 +1372,7 @@
     const totalEnnemis = ep.rencontres.reduce((n, r) => n + r.ennemis.length, 0);
     partie = { lies: [], echo, jour, ep, rencontre: 0, reprise: null, gloire: ep.gloire ? Math.max(0, Math.min(100, P.gloireDepart(profil) + (ep.gloireBonus || 0))) : 0, graine, affUsage: {}, coupMax: null, kos: 0, vaincus: 0, totalEnnemis, dernierEnnemi: null, pvAff: {} };
     partie.express = !!ep.express;
+    partie.stats = { degats: {}, reactions: {}, interruptions: 0 };
     $('mode').textContent = echo ? 'Écho' : 'Jour ' + jour + (ep.express ? ' ⚡' : '');
     majAmbChapitre(ep);
     if (jour === 4 && !echo) clotho('discret');
@@ -1661,6 +1662,7 @@
       : (tombes.length === 1 ? tombes[0] + ' est tombé(e)' : tombes.join(', ') + ' sont tombés') + ' : 3 étoiles si toute l\'équipe reste debout jusqu\'au bout. Pense à la Garde et aux soins.';
     $('finXp').textContent = partie.echo ? 'Écho : rang non tissé' : '';
     afficherGains(g, niveaux, niveauAvant, butin);
+    $('finBilan').innerHTML = bilanHtml(etat);
     $('finResume').textContent = rang.resume;
     const pers = parole && (C.PERSOS[parole[0]] || C.PERSOS.narrateur);
     $('finQui').textContent = pers ? (pers.emoji + ' ' + (pers.nom || '')).trim() + ' :' : 'Clotho :';
@@ -2190,6 +2192,7 @@
       const est = M.estimer(acteur, u, comp);
       div.textContent = '≈ ' + est.min + '-' + est.max + (est.mult > 1 ? ' · Efficace' : est.mult < 1 ? ' · Peu efficace' : '');
       if (est.mult > 1) div.classList.add('fort'); if (est.mult < 1) div.classList.add('faible');
+      if (est.reaction) { const R = M.REACTIONS[est.reaction]; div.textContent += ' · ' + R.icone + ' ' + R.nom; div.classList.add('reac'); el.classList.add('reagira'); }
       const moy = Math.min(u.pv, Math.round((est.min + est.max) / 2));
       const barre = el.querySelector('.barre');
       const perte = document.createElement('i'); perte.className = 'perte';
@@ -2202,9 +2205,10 @@
     el.appendChild(div);
   }
   function nettoyerCibles() {
-    document.querySelectorAll('.unite').forEach(el => { el.classList.remove('ciblable', 'conseil'); el.onclick = null; });
+    document.querySelectorAll('.unite').forEach(el => { el.classList.remove('ciblable', 'conseil', 'reagira'); el.onclick = null; });
     document.querySelectorAll('.apercu, .barre i.perte').forEach(e => e.remove());
   }
+  $('btnRoue').onclick = () => { SON.jouer('page'); ouvrirModale('☯️ Affinités et réactions', roueHtml()); };
   $('btnAnnuler').onclick = () => { const a = M.acteurSuivant(partie.etat); afficher(a); montrerActions(a); };
   function executer(acteur, comp, cibleUid) {
     if (occupe) return;
@@ -2241,11 +2245,19 @@
     if (u.etats.aveugle) etats += '<span title="Aveuglé">🙈</span>';
     if (u.etats.cauterise) etats += `<span title="Cautérisé">♨️<sub>${u.etats.cauterise}</sub></span>`;
     if (u.gardePar) etats += '<span title="Protégé">🛡️</span>';
+    if (u.etats.poison) etats += `<span title="Poison">☠️<sub>${u.etats.poison.tours}</sub></span>`;
+    if (u.etats.affaibli) etats += `<span title="Affaibli : -25 % d'attaque">🥀<sub>${u.etats.affaibli}</sub></span>`;
+    if (u.etats.brisegarde) etats += `<span title="Garde brisée : -40 % de défense">💢<sub>${u.etats.brisegarde}</sub></span>`;
+    if (u.etats.regen) etats += `<span title="Régénération">💚<sub>${u.etats.regen.tours}</sub></span>`;
+    const mq = u.etats.marque && M.MARQUES[u.etats.marque];
+    if (mq) etats = `<span class="marqueU" style="--c:${aff(u.etats.marque).couleur}" title="${mq.nom} : un coup d'une autre affinité peut déclencher une réaction">${mq.icone}</span>` + etats;
     if (u.mecanique === 'hydre') etats += ' ' + '🐍'.repeat(u.tetes);
     const pips = u.camp === 'allie' ? `<div class="pips">${Array.from({ length: u.energieMax }, (_, i) => `<b class="${i < u.energie ? 'on' : ''}"></b>`).join('')}</div>` : '';
-    return `<div class="unite ${u.ko ? 'ko' : ''} ${acteur && acteur.uid === u.uid ? 'actif' : ''} ${u.gardien ? 'gardien' : ''}" data-uid="${u.uid}" data-pct="${pct}">
+    const role = u.role === 'protecteur' ? '<div class="role">🛡️ Provocation</div>' : u.role === 'saboteur' ? '<div class="role">🫳 Voleur d\'énergie</div>' : '';
+    const fr = u.camp === 'ennemi' && u.affinite !== 'airain' ? `<div class="fr" title="Faible contre / résiste à">${faiblesses(u.affinite).map(x => '<b class="ok">' + aff(x).icone + '</b>').join('')}${forces(u.affinite).map(x => '<b class="non">' + aff(x).icone + '</b>').join('')}</div>` : '';
+    return `<div class="unite ${u.ko ? 'ko' : ''} ${acteur && acteur.uid === u.uid ? 'actif' : ''} ${u.gardien ? 'gardien' : ''} ${u.enPhase2 ? 'phase2' : ''} ${mq ? 'marquee' : ''}" style="--affc:${aff(u.affinite).couleur};${mq ? '--mc:' + aff(u.etats.marque).couleur : ''}" data-uid="${u.uid}" data-pct="${pct}">
       ${u.camp === 'ennemi' ? intention(u) : ''}
-      <div class="e">${u.emoji}${u.talismanPorte ? `<span class="talPorte">${u.talismanPorte}</span>` : ""}</div><div class="nom">${u.nom}</div><div class="aff">${aff(u.affinite).icone} ${aff(u.affinite).nom}${u.traitNom ? ` · <span title="${u.traitDesc}">${u.traitNom}</span>` : ''}</div>
+      <div class="e">${u.emoji}${u.talismanPorte ? `<span class="talPorte">${u.talismanPorte}</span>` : ""}</div><div class="nom">${u.nom}${u.enPhase2 ? ' <span class="ph2">II</span>' : ''}</div><div class="aff">${aff(u.affinite).icone} ${aff(u.affinite).nom}${u.traitNom ? ` · <span title="${u.traitDesc}">${u.traitNom}</span>` : ''}</div>${fr}${role}
       <div class="barre ${pct < 30 ? 'bas' : ''}"><i class="ghost" style="width:${Math.max(avant, pct)}%"></i><i class="vrai" style="width:${avant}%"></i></div><div class="pvtxt">${u.pv} / ${u.pvMax}</div>
       ${pips}<div class="etats">${etats}</div></div>`;
   }
@@ -2357,6 +2369,51 @@
     if (affinite === 'foudre' && fort) rejouer($('combat'), 'eclairEcran');
     if (fort) rejouer($('combat'), 'zoomCoup');
   }
+  // Bilan de l'épreuve : dégâts de chacun, réactions, interruptions, et un conseil
+  function bilanHtml(etat) {
+    const st = St(), deg = Object.entries(st.degats).sort((a, b) => b[1] - a[1]), reac = Object.entries(st.reactions);
+    if (!deg.length) return '';
+    const total = deg.reduce((n, x) => n + x[1], 0) || 1;
+    let conseil = '';
+    if (!reac.length) {
+      // Une paire que l'équipe peut faire réagir, d'après les affinités de ses attaques
+      const affs = new Set(etat.unites.filter(u => u.camp === 'allie').flatMap(u => u.competences.filter(c => c.type === 'attaque').map(c => c.affinite)));
+      const r = Object.keys(M.REACTIONS).find(k => M.REACTIONS[k].paire.every(a => affs.has(a)));
+      conseil = r ? `💡 Aucune réaction aujourd'hui. Ton équipe peut faire ${M.REACTIONS[r].icone} ${M.REACTIONS[r].nom} : un coup ${aff(M.REACTIONS[r].paire[0]).icone} ${aff(M.REACTIONS[r].paire[0]).nom} marque la cible, puis un coup ${aff(M.REACTIONS[r].paire[1]).icone} ${aff(M.REACTIONS[r].paire[1]).nom} la fait réagir.`
+        : '💡 Aucune réaction aujourd\'hui : une créature d\'une autre affinité en ouvrirait.';
+    }
+    return `<div class="bilan"><div class="t">Bilan du combat</div>
+      ${deg.map(([n, d]) => `<div class="ligneB"><span>${n}</span><span class="b"><i style="width:${Math.round(100 * d / total)}%"></i></span><b>${d}</b></div>`).join('')}
+      ${reac.length ? '<div class="small">Réactions : ' + reac.map(([k, n]) => M.REACTIONS[k].icone + ' ' + M.REACTIONS[k].nom + (n > 1 ? ' ×' + n : '')).join(', ') + '</div>' : ''}
+      ${st.interruptions ? `<div class="small">✋ Grandes attaques interrompues : ${st.interruptions}</div>` : ''}
+      ${conseil ? `<div class="small">${conseil}</div>` : ''}</div>`;
+  }
+  // La roue des affinités, consultable pendant le combat
+  function roueHtml() {
+    const A_ = M.AFFINITES, tri = (l, titre) => `<div class="triangle"><div class="small">${titre}</div>${l.map((a, i) => `<span class="aff" style="--c:${A_[a].couleur}">${A_[a].icone} ${A_[a].nom}</span>${i < l.length - 1 ? ' <b>›</b> ' : ' <b>›</b> ' + A_[l[0]].icone}`).join('')}</div>`;
+    return `<p class="small">Une flèche se lit « bat » : un coup efficace fait ×1,5 ; à l'envers, il ne fait que ×0,67. L'Airain est neutre.</p>
+      ${tri(['flamme', 'sylve', 'onde'], 'Le cycle de la nature')}${tri(['foudre', 'vent', 'roc'], 'Le cycle du ciel')}
+      <div class="triangle"><div class="small">Lumière et Ombre se blessent l'une l'autre (×1,5), sans se résister.</div><span class="aff" style="--c:${A_.lumiere.couleur}">${A_.lumiere.icone} Lumière</span> <b>⇄</b> <span class="aff" style="--c:${A_.ombre.couleur}">${A_.ombre.icone} Ombre</span></div>
+      <div class="sousTitre">Réactions</div><p class="small">Un coup d'affinité laisse une marque (💧 Trempé, 🔥 Embrasé…) pendant 2 tours de la cible. Un coup d'une autre affinité qui forme une paire déclenche une réaction. Les ennemis peuvent en faire autant sur tes héros.</p>
+      ${Object.values(M.REACTIONS).map(R => `<div class="ligneReac"><span class="ic">${R.icone}</span><span><b>${R.nom}</b> <span class="small">${aff(R.paire[0]).icone} + ${aff(R.paire[1]).icone}</span><br><span class="small">${R.texte}</span></span></div>`).join('')}
+      <div class="sousTitre">États</div><p class="small">☠️ Poison : dégâts chaque tour, sans défense. 🥀 Affaibli : -25 % d'attaque. 💢 Garde brisée : -40 % de défense. 💚 Régénération : PV chaque tour. 🛡️ Provocation : tant qu'il est debout, tes coups simples doivent le viser. 🫳 Voleur d'énergie. ✋ Étourdir un ennemi qui prépare une grande attaque (⚠️) l'interrompt. À mi-vie, un Gardien passe en deuxième phase.</p>`;
+  }
+  const St = () => partie.stats || (partie.stats = { degats: {}, reactions: {}, interruptions: 0 });
+  // Réaction : anneau aux deux couleurs, rayons, grand symbole, teinte de l'écran
+  function reactionFx(cibleEl, id) {
+    if (!cibleEl) return;
+    const R = M.REACTIONS[id], c1 = aff(R.paire[0]).couleur, c2 = aff(R.paire[1]).couleur, p = centre(cibleEl), z = calqueFx();
+    const anneau = document.createElement('div'); anneau.className = 'reacAnneau';
+    anneau.style.setProperty('--c1', c1); anneau.style.setProperty('--c2', c2); anneau.style.left = p.x + 'px'; anneau.style.top = p.y + 'px';
+    for (let i = 0; i < 12; i++) { const r = document.createElement('i'); r.style.transform = `rotate(${i * 30}deg)`; anneau.appendChild(r); }
+    z.appendChild(anneau); setTimeout(() => anneau.remove(), T_(900));
+    const sym = document.createElement('div'); sym.className = 'reacSymbole'; sym.textContent = R.icone; sym.style.left = p.x + 'px'; sym.style.top = p.y + 'px';
+    z.appendChild(sym); setTimeout(() => sym.remove(), T_(1000));
+    const voile = document.createElement('div'); voile.className = 'reacVoile'; voile.style.setProperty('--c1', c1); voile.style.setProperty('--c2', c2);
+    z.appendChild(voile); setTimeout(() => voile.remove(), T_(700));
+    particules(cibleEl, aff(R.paire[0]).icone, 6); particules(cibleEl, aff(R.paire[1]).icone, 6);
+    rejouer(cibleEl, 'flash'); rejouer($('app'), 'tremble');
+  }
   function poussiere(el) { if (el) particules(el, '💨', 6); }
   function auraSoin(el, couleur) {
     if (!el) return; const p = centre(el), z = calqueFx();
@@ -2388,7 +2445,7 @@
         case 'degats': {
           const fort = e.critique || e.mult > 1;
           // le projectile part, puis l'impact (avec un court arrêt sur image pour un critique)
-          if (!CORPS_A_CORPS.includes(e.affinite)) plus(230, () => projectile(carteEl(e.source), carteEl(e.cible), e.affinite, fort));
+          if (!CORPS_A_CORPS.includes(e.affinite) && !e.reaction) plus(230, () => projectile(carteEl(e.source), carteEl(e.cible), e.affinite, fort));
           plus(fort ? (e.critique ? 820 : 700) : 450, () => {
             const c = carteEl(e.cible);
             const src = M.unite(etat, e.source);
@@ -2397,7 +2454,9 @@
             SON.coup(e.affinite, fort, e.critique);
             particules(c, aff(e.affinite).icone, fort ? 9 : 5);
             if (e.degats >= 40 || fort) rejouer($('app'), 'tremble');
-            flotter(c, '-' + e.degats + (e.critique ? ' !' : ''), (e.mult > 1 ? 'fort' : e.mult < 1 ? 'faible' : '') + (e.critique ? ' crit' : '') + (e.degats >= 60 ? ' gros' : ''));
+            flotter(c, '-' + e.degats + (e.critique ? ' !' : ''), (e.mult > 1 ? 'fort' : e.mult < 1 ? 'faible' : '') + (e.critique ? ' crit' : '') + (e.degats >= 60 ? ' gros' : '') + (e.reaction ? ' reac' : ''));
+            if (src.camp === 'allie') St().degats[src.nom] = (St().degats[src.nom] || 0) + e.degats;
+            if (e.reaction) ajouterEffet(M.REACTIONS[e.reaction].icone + ' ' + M.REACTIONS[e.reaction].nom, true);
             if (e.mult > 1) { ajouterEffet('Efficace x1,5', true); if (src.camp === 'allie') clotho('efficace'); }
             if (e.mult < 1) { ajouterEffet('Peu efficace x0,67'); if (src.camp === 'allie') clotho('peuEfficace'); }
             if (e.critique) ajouterEffet('Critique !', true);
@@ -2412,6 +2471,30 @@
           });
           break;
         }
+        case 'marque': plus(160, () => { const m = M.MARQUES[e.affinite]; const c = carteEl(e.cible); flotter(c, m.icone + ' ' + m.nom, 'info marque'); if (c) { c.classList.add('marquee'); c.style.setProperty('--mc', aff(e.affinite).couleur); } if (M.unite(etat, e.cible).camp === 'ennemi') clotho('marque'); }); break;
+        case 'reaction': plus(1050, () => {
+          const R = M.REACTIONS[e.reaction], c = carteEl(e.cible), src = M.unite(etat, e.source);
+          reactionFx(c, e.reaction);
+          SON.coup(R.paire[1], true, true);
+          banniere('Réaction ' + aff(R.paire[0]).icone + ' + ' + aff(R.paire[1]).icone, R.icone + ' ' + R.nom + ' !', R.texte); $('banniere').classList.add('fort', 'reaction');
+          journal(R.icone + ' ' + R.nom + ' sur ' + N(e.cible) + ' !');
+          if (src.camp === 'allie') { St().reactions[e.reaction] = (St().reactions[e.reaction] || 0) + 1; clotho('reaction'); }
+          if (c) c.classList.remove('marquee');
+        }); break;
+        case 'poison': plus(500, () => { const c = carteEl(e.cible); rejouer(c, 'touche'); particules(c, '☠️', 3); flotter(c, '-' + e.degats, 'poison'); journal(N(e.cible) + ' souffre du poison (-' + e.degats + ')'); }); break;
+        case 'vole': plus(350, () => { flotter(carteEl(e.cible), '⚡ -' + e.n + ' énergie', 'faible'); ajouterEffet('Énergie volée'); journal(N(e.source) + ' vole de l\'énergie à ' + N(e.cible) + '.'); }); break;
+        case 'interrompu': plus(950, () => {
+          SON.jouer('niveau'); const c = carteEl(e.cible); rejouer(c, 'touche'); particules(c, '✋', 6);
+          banniere('✋ Interrompu !', N(e.cible) + ' perd sa grande attaque', M.unite(etat, e.source).camp === 'allie' ? '+25 Gloire' : ''); $('banniere').classList.add('fort');
+          journal('✋ ' + N(e.cible) + ' est interrompu !'); if (M.unite(etat, e.source).camp === 'allie') { St().interruptions++; clotho('interrompu'); }
+        }); break;
+        case 'phase': plus(1500, () => {
+          const u = M.unite(etat, e.cible); SON.jouer('tete'); rejouer($('combat'), 'phaseEcran');
+          banniere('⚠️ ' + u.nom + ' : deuxième phase', e.texte || 'Le Gardien se déchaîne.', e.renforts && e.renforts.length ? 'Des renforts arrivent !' : ''); $('banniere').classList.add('fort');
+          journal('⚠️ ' + u.nom + ' entre dans sa deuxième phase.'); clotho('phase');
+          afficher(M.acteurSuivant(etat)); // montre les renforts
+          e.renforts && e.renforts.forEach(uid => rejouer(carteEl(uid), 'arrivee'));
+        }); break;
         case 'rate': plus(350, () => { SON.jouer('rate'); flotter(carteEl(e.cible), 'Raté', 'faible'); ajouterEffet('Raté'); }); break;
         case 'soin': plus(450, () => { SON.jouer('soin'); const c = carteEl(e.cible); flotter(c, '+' + e.soin, 'soin'); particules(c, '✨', 5); auraSoin(c); journal(N(e.cible) + ' récupère ' + e.soin + ' PV'); }); break;
         case 'chaleur': plus(900, () => { SON.coup('flamme', true); banniere('♨️ Chaleur des Forges', 'La chaleur monte (' + e.niveau + ')', 'sauf Onde et Flamme'); document.getElementById('combat').classList.add('chaud'); journal('La chaleur des Forges monte (' + e.niveau + ').'); }); break;
@@ -2421,7 +2504,15 @@
         case 'fissure': plus(450, () => { flotter(carteEl(e.cible), '💧 bronze fendu', 'info'); ajouterEffet('Bronze fendu : +50 % de dégâts (2 coups)', true); journal('L\'Onde fend le bronze de Talos.'); }); break;
         case 'brulure': if (e.chaleur) { plus(160, () => { const c = carteEl(e.cible); rejouer(c, 'touche'); particules(c, '♨️', 2); flotter(c, '-' + e.degats); }); break; }
           plus(550, () => { SON.coup('flamme', false); banniere('🔥 Brûlure', N(e.cible), '-' + e.degats + ' PV'); const c = carteEl(e.cible); rejouer(c, 'touche'); particules(c, '🔥', 4); flotter(c, '-' + e.degats); }); break;
-        case 'etat': plus(250, () => { if (e.etat === 'etourdi') { flotter(carteEl(e.cible), '💫 Étourdi', 'info'); ajouterEffet('Étourdi !'); } if (e.etat === 'brulure') ajouterEffet('Brûlure 2 tours'); }); break;
+        case 'etat': plus(250, () => {
+          const c = carteEl(e.cible);
+          if (e.etat === 'etourdi') { flotter(c, '💫 Étourdi', 'info'); ajouterEffet('Étourdi !'); }
+          if (e.etat === 'brulure') ajouterEffet('Brûlure');
+          if (e.etat === 'poison') { flotter(c, '☠️ Empoisonné', 'info'); ajouterEffet('Poison'); }
+          if (e.etat === 'affaibli') { flotter(c, '🥀 Affaibli', 'info'); ajouterEffet('Affaibli : -25 % d\'attaque'); }
+          if (e.etat === 'brisegarde') { flotter(c, '💢 Garde brisée', 'info'); ajouterEffet('Défense -40 %'); }
+          if (e.etat === 'regen') flotter(c, '💚 Régénération', 'info');
+        }); break;
         case 'interception': plus(400, () => { SON.jouer('garde'); auraSoin(carteEl(e.gardien), '#8fc6ff'); rejouer(carteEl(e.gardien), 'touche'); flotter(carteEl(e.gardien), '🛡️ intercepte', 'info'); ajouterEffet(N(e.gardien) + ' intercepte'); journal(N(e.gardien) + ' intercepte le coup !'); }); break;
         case 'garde': plus(350, () => { SON.jouer('garde'); auraSoin(carteEl(e.cible), '#8fc6ff'); flotter(carteEl(e.cible), '🛡️ protégé', 'info'); ajouterEffet(N(e.cible) + ' est protégé'); }); break;
         case 'presage': plus(350, () => { flotter(carteEl(e.cible), '⏩ joue ensuite', 'info'); ajouterEffet(N(e.cible) + ' joue juste après'); }); break;
@@ -2439,7 +2530,7 @@
         }); break;
         case 'lienRate': plus(700, () => { SON.jouer('lienRate'); const u = M.unite(etat, e.cible); banniere('🧵 Le fil glisse...', u.nom + ' résiste', 'Chance : ' + Math.round(100 * e.chance) + ' %'); flotter(carteEl(e.cible), 'Lien raté', 'faible'); journal('Le lien a glissé.'); clotho('lienRate'); }); break;
         case 'releve': plus(900, () => { SON.jouer('niveau'); banniere(e.hebe ? "🏺 Coupe d'Hébé" : '💨 Second Souffle', N(e.cible) + ' se relève !', e.hebe ? '25 % des PV' : '25 % des PV'); particules(carteEl(e.cible), '✨', 8); journal(N(e.cible) + (e.hebe ? " se relève grâce à la Coupe d'Hébé." : ' se relève grâce au Second Souffle.')); }); break;
-        case 'aveugle': plus(450, () => { flotter(carteEl(e.cible), '🙈 aveuglé', 'info'); ajouterEffet('Le Cyclope est aveuglé', true); journal('Le Cyclope est aveuglé : sa prochaine attaque risque de rater.'); }); break;
+        case 'aveugle': plus(450, () => { flotter(carteEl(e.cible), '🙈 aveuglé', 'info'); ajouterEffet(N(e.cible) + ' est aveuglé', true); journal(N(e.cible) + ' est aveuglé : sa prochaine attaque risque de rater.'); }); break;
         case 'oeil': plus(350, () => { flotter(carteEl(e.cible), '👁️ prochain coup critique', 'info'); ajouterEffet(N(e.cible) + ' : prochain coup critique'); }); break;
         case 'recul': plus(300, () => { flotter(carteEl(e.cible), '⏪ recule', 'info'); ajouterEffet('Recule dans la File'); }); break;
         case 'ko': plus(800, () => {
