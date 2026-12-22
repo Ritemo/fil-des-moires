@@ -190,6 +190,13 @@ Il commence le lendemain de la victoire sur l'Hydre éveillée (le jeu note ce j
 - Décors : quatre peintures du domaine public téléchargées par le robot Décors (`outils/decors.py`, il les cherche sur Wikimedia Commons).
 - Si Campé n'est pas vaincue au jour 60 du récit, la finale revient chaque jour (un peu plus facile à chaque tentative). Ensuite, des épreuves générées avec les ennemis des Forges, en attendant le Chant III.
 
+## Combos ennemis (version 1.40.0)
+
+- Les ennemis se coordonnent : l'un pose une marque sur un héros, un autre vient la faire réagir. Quand un combo se prépare, l'annonce de l'ennemi devient violette (💥 et le nom de la réaction).
+- Parade : se mettre en garde efface la marque du héros protégé (et amortit le coup). On peut aussi étourdir l'ennemi ou l'abattre avant qu'il joue.
+- Plusieurs ennemis ordinaires ont reçu une deuxième affinité pour rendre ces combos possibles : Kère (Aile de nuit, Vent), Chien de cendre (Croc de braise, Flamme), Automate (Poing d'éclair, Foudre), Néréide (Embrun, Vent), Oiseau du Stymphale (Piqué du ciel, Vent), Pirate (Paquet de mer, Onde). Le Chant I garde ses ennemis simples.
+- Équilibrage (outils/equilibrage.js, 120 parties) : Chant I inchangé (environ 90 %), Chant II inchangé (environ 70 %), Chant III un peu plus dur (78 % vers 74 %). La pente de difficulté après le jour 30 est légèrement relevée.
+
 ## Combos visibles et animations (version 1.39.1)
 
 - Pendant ton tour, un bouton de compétence entouré de violet indique qu'elle déclencherait une réaction sur un ennemi marqué (le nom de la réaction est écrit dessous).

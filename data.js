@@ -207,7 +207,7 @@
       desc: "Un chien de garde des Forges, fait de suie et de braise froide. Il chasse en meute et ne lâche jamais.",
       special: "Très rapide, il vise le plus faible. Sa Morsure sombre frappe deux fois. La Lumière le dissipe.",
       competences: [
-        { id: 'croc_c', nom: 'Croc de suie', type: 'attaque', cible: 'ennemi', puissance: 30, poids: 'leger', affinite: 'airain' },
+        { id: 'croc_c', nom: 'Croc de braise', type: 'attaque', cible: 'ennemi', puissance: 30, poids: 'leger', affinite: 'flamme' },
         { id: 'morsure_c', nom: 'Morsure sombre', type: 'attaque', cible: 'ennemi', puissance: 18, coups: 2, poids: 'normal', affinite: 'ombre' }
       ]
     },
@@ -217,7 +217,7 @@
       desc: "Un esprit de mort violente, fille de la Nuit. Les Kères boivent la vie des blessés sur les champs de bataille.",
       special: "Sa Soif rend à la Kère la moitié des dégâts infligés. Ce n'est pas une bête : on ne lie pas un esprit de mort. La Lumière la brûle.",
       competences: [
-        { id: 'griffe_k', nom: 'Griffe froide', type: 'attaque', cible: 'ennemi', puissance: 28, poids: 'normal', affinite: 'airain' },
+        { id: 'griffe_k', nom: 'Aile de nuit', type: 'attaque', cible: 'ennemi', puissance: 34, poids: 'normal', affinite: 'vent' },
         { id: 'soif', nom: 'Soif de la Kère', type: 'attaque', cible: 'ennemi', puissance: 32, drain: 0.5, poids: 'normal', affinite: 'ombre' }
       ]
     },
@@ -228,7 +228,7 @@
       special: "Lente et solide. Tous les 3 tours, Engrenage : elle se protège (moitié moins de dégâts au prochain coup reçu) et frappe.",
       role: 'protecteur',
       competences: [
-        { id: 'poing_a', nom: 'Poing de bronze', type: 'attaque', cible: 'ennemi', puissance: 36, poids: 'normal', affinite: 'airain' },
+        { id: 'poing_a', nom: "Poing d'éclair", type: 'attaque', cible: 'ennemi', puissance: 36, poids: 'normal', affinite: 'foudre' },
         { id: 'vapeur', nom: 'Jet de vapeur', type: 'attaque', cible: 'ennemi', puissance: 30, poids: 'normal', affinite: 'onde' },
         { id: 'engrenage', nom: 'Engrenage', type: 'attaque', cible: 'ennemi', puissance: 34, bouclierSoi: true, poids: 'lourd', affinite: 'airain', chaque: 3 }
       ]
@@ -310,7 +310,7 @@
       desc: "Une des cinquante filles de Nérée. Son fil s'est emmêlé dans les filets d'Atropos : elle ne reconnaît plus les marins qu'elle protégeait.",
       special: "Tous les 3 tours, Chant des profondeurs : elle soigne tous ses alliés. Abats-la en premier. La Sylve la blesse.",
       competences: [
-        { id: 'griffe_n', nom: "Griffe d'écume", type: 'attaque', cible: 'ennemi', puissance: 28, poids: 'leger', affinite: 'airain' },
+        { id: 'griffe_n', nom: 'Embrun', type: 'attaque', cible: 'ennemi', puissance: 28, poids: 'leger', affinite: 'vent' },
         { id: 'vague_n', nom: 'Vague', type: 'attaque', cible: 'ennemi', puissance: 32, poids: 'normal', affinite: 'onde' },
         { id: 'chant_n', nom: 'Chant des profondeurs', type: 'soin', cible: 'allie', zone: true, puissance: 22, poids: 'normal', affinite: 'onde', chaque: 3 }
       ]
@@ -345,7 +345,7 @@
       special: "Il vise le plus faible. Son Grappin repousse sa cible dans la file. Tous les 3 tours, Bordée sur toute l'équipe. On ne lie pas un homme.",
       competences: [
         { id: 'sabre', nom: 'Sabre', type: 'attaque', cible: 'ennemi', puissance: 34, poids: 'normal', affinite: 'airain' },
-        { id: 'grappin', nom: 'Grappin', type: 'attaque', cible: 'ennemi', puissance: 26, recul: 30, poids: 'normal', affinite: 'airain' },
+        { id: 'grappin', nom: 'Paquet de mer', type: 'attaque', cible: 'ennemi', puissance: 26, recul: 30, poids: 'normal', affinite: 'onde' },
         { id: 'bordee', nom: 'Bordée', type: 'attaque', cible: 'ennemi', zone: true, puissance: 18, poids: 'normal', affinite: 'flamme', chaque: 3 }
       ]
     },
@@ -417,7 +417,7 @@
       desc: "Un oiseau du lac Stymphale, aux plumes de bronze tranchantes. Héraclès les avait chassés ; l'Effilochage les a ramenés.",
       special: "Rapide, il vise le plus faible. Tous les 3 tours, Pluie de plumes sur toute l'équipe. Neutre : aucune affinité ne le craint ni ne le blesse plus.",
       competences: [
-        { id: 'bec', nom: 'Bec de bronze', type: 'attaque', cible: 'ennemi', puissance: 30, poids: 'leger', affinite: 'airain', poison: { tours: 2, part: 0.2 } },
+        { id: 'bec', nom: 'Piqué du ciel', type: 'attaque', cible: 'ennemi', puissance: 30, poids: 'leger', affinite: 'vent', poison: { tours: 2, part: 0.2 } },
         { id: 'plumes', nom: 'Pluie de plumes', type: 'attaque', cible: 'ennemi', zone: true, puissance: 17, poids: 'normal', affinite: 'airain', chaque: 3 }
       ]
     },
@@ -738,6 +738,7 @@
     discret: "Tu connais les bases. Désormais je me tais, sauf pour les nouveautés. Le bouton 💡 te donne un indice si tu en veux un.",
     poids: "Chaque action a un poids. Léger : tu rejoues vite. Lourd : tu frappes fort, mais tu recules dans la File. Le jeton en pointillés te montre où.",
     garde: "La Garde : protège un allié. Le prochain coup qui le vise sera pour toi, et tu n'en prendras que la moitié. Regarde les intentions pour savoir qui protéger.",
+    comboEnnemi: "Attention : une annonce ennemie en violet 💥 prépare un combo sur un de tes héros. Mets-le en garde (la garde efface sa marque et amortit le coup), étourdis l'ennemi, ou abats-le avant qu'il joue.",
     combo: "Le bouton violet : cette carte ferait réagir un ennemi déjà marqué. La roue ☯️ liste tous les combos de ton équipe, et la fiche de chaque carte dit avec quelles cartes elle réagit.",
     reaction: "Une réaction ! Ton coup a frappé une cible marquée par une autre affinité. Varie les affinités de ton équipe et enchaîne-les : la roue ☯️ en haut de l'écran donne toutes les paires.",
     interrompu: "Interrompu ! Étourdir un ennemi qui prépare une grande attaque (⚠️ dans son intention) la lui fait perdre, et te rapporte de la Gloire.",
@@ -759,7 +760,7 @@
 
   // Lexique consultable à tout moment
   const LEXIQUE = [
-    { cat: 'Combat', icone: '☯️', terme: 'Réactions', texte: "Un coup d'affinité laisse une marque sur sa cible (💧 Trempé, 🔥 Embrasé, 🌿 Enraciné, ⚡ Chargé, 🌪️ Soufflé, 🪨 Ébranlé, ☀️ Ébloui, 🌑 Voilé) pendant 2 de ses tours. Un coup d'une autre affinité qui forme une paire déclenche une réaction : Électrocution (Onde + Foudre), Brasier (Flamme + Vent), Incendie (Sylve + Flamme), Vapeur (Onde + Flamme), Éboulement (Roc + Vent), Pétrification (Roc + Sylve), Floraison (Onde + Sylve), Éclipse (Lumière + Ombre), Tempête (Foudre + Vent), Fracture (Roc + Foudre). La roue ☯️ en combat les détaille. Les ennemis peuvent en faire autant." },
+    { cat: 'Combat', icone: '☯️', terme: 'Réactions', texte: "Un coup d'affinité laisse une marque sur sa cible (💧 Trempé, 🔥 Embrasé, 🌿 Enraciné, ⚡ Chargé, 🌪️ Soufflé, 🪨 Ébranlé, ☀️ Ébloui, 🌑 Voilé) pendant 2 de ses tours. Un coup d'une autre affinité qui forme une paire déclenche une réaction : Électrocution (Onde + Foudre), Brasier (Flamme + Vent), Incendie (Sylve + Flamme), Vapeur (Onde + Flamme), Éboulement (Roc + Vent), Pétrification (Roc + Sylve), Floraison (Onde + Sylve), Éclipse (Lumière + Ombre), Tempête (Foudre + Vent), Fracture (Roc + Foudre). La roue ☯️ en combat les détaille. Les ennemis peuvent en faire autant, et se coordonnent : leur annonce devient violette 💥 quand un combo se prépare. Se mettre en garde efface la marque du héros protégé." },
     { cat: 'Combat', icone: '☠️', terme: 'États', texte: "Poison : dégâts chaque tour, sans tenir compte de la défense. Affaibli : -25 % d'attaque. Garde brisée : -40 % de défense. Régénération : des PV chaque tour. Étourdi : perd son prochain tour." },
     { cat: 'Combat', icone: '✋', terme: 'Interrompre', texte: "Quand un ennemi prépare une grande attaque (⚠️ dans son intention), l'étourdir la lui fait perdre et rapporte 25 de Gloire." },
     { cat: 'Combat', icone: '🛡️', terme: 'Rôles des ennemis', texte: "Protecteur (🛡️ Provocation) : tant qu'il est debout, tes coups simples doivent le viser ; les coups de zone passent. Voleur d'énergie (🫳) : ses coups te prennent de l'énergie." },

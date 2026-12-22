@@ -90,5 +90,15 @@ console.log('Tests OK');
   const e3 = M2.creerCombat({ graine: 3, allies: [Object.assign({}, al, { attaque: 400 })], ennemis: [g] });
   const ev3 = M2.agir(e3, M2.vivants(e3, 'allie')[0].uid, 'eau', M2.vivants(e3, 'ennemi')[0].uid);
   assert(ev3.some(x => x.type === 'phase') || M2.vivants(e3, 'ennemi').length === 0, 'deuxième phase');
+  // Combo ennemi annoncé, et la garde efface la marque
+  const garde = { id: 'garde', nom: 'Garde', type: 'garde', cible: 'allie', poids: 'leger' };
+  const h = Object.assign({}, al, { competences: al.competences.concat([garde]) });
+  const ze = Object.assign({}, en, { competences: [{ id: 'z', nom: 'Z', type: 'attaque', cible: 'ennemi', puissance: 5, poids: 'normal', affinite: 'foudre' }] });
+  const e4 = M2.creerCombat({ graine: 4, allies: [h], ennemis: [ze] });
+  const heros = M2.vivants(e4, 'allie')[0], z = M2.vivants(e4, 'ennemi')[0];
+  heros.etats.marque = 'onde'; heros.etats.marqueTours = 2;
+  assert.strictEqual((M2.comboSur(e4, z, heros, ze.competences[0]) || {}).reaction, 'electrocution', 'combo ennemi repéré');
+  const ev4 = M2.agir(e4, heros.uid, 'garde', heros.uid);
+  assert(!heros.etats.marque && ev4.some(x => x.type === 'marqueEffacee'), 'la garde efface la marque');
   console.log('Réactions, provocation et phases : OK');
 }

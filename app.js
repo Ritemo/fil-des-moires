@@ -145,7 +145,7 @@
     const j = partie ? partie.jour : profil.joursJoues + 1;
     return j <= 3 ? 'bavarde' : j <= 10 ? 'discrete' : 'muette';
   }
-  const NOUVEAUTES = ['debut', 'garde', 'gloire', 'gloireIntro', 'don', 'collection', 'niveau', 'gardien', 'tapisserie', 'discret', 'intention', 'lierCarte', 'lier', 'lienRate', 'lie', 'choixCrea', 'codex', 'evolution', 'energie', 'prouesseDispo', 'reaction', 'interrompu', 'phase', 'marque', 'combo'];
+  const NOUVEAUTES = ['debut', 'garde', 'gloire', 'gloireIntro', 'don', 'collection', 'niveau', 'gardien', 'tapisserie', 'discret', 'intention', 'lierCarte', 'lier', 'lienRate', 'lie', 'choixCrea', 'codex', 'evolution', 'energie', 'prouesseDispo', 'reaction', 'interrompu', 'phase', 'marque', 'combo', 'comboEnnemi'];
   const fileClotho = [];
   function clotho(cle) {
     if (profil.vus[cle]) return;
@@ -1359,7 +1359,7 @@
     };
     return true;
   }
-  $('versionJeu').innerHTML = 'Version 1.39.1 · illustrations Fluent Emoji (MIT)<br>Décors : peintures du domaine public (Chichkine, Friedrich, Böcklin, von Klenze), Wikimedia Commons';
+  $('versionJeu').innerHTML = 'Version 1.40.0 · illustrations Fluent Emoji (MIT)<br>Décors : peintures du domaine public (Chichkine, Friedrich, Böcklin, von Klenze), Wikimedia Commons';
   $('reglagesOk').onclick = () => { if (partie && ecranAvantReglages) ecran(ecranAvantReglages); else accueil(); };
   $('reglageClotho').onchange = e => { profil.clotho = e.target.value; sauver(); };
 
@@ -2249,7 +2249,11 @@
     const est = ref ? M.estimer(e, ref, c) : null;
     const tetes = e.mecanique === 'hydre' && e.tetes > 1 && !c.zone ? ' ×' + e.tetes : '';
     const qui = c.zone ? 'toute l\'équipe' : cible ? cible.emoji + ' ' + cible.nom : '?';
-    return `<div class="intention ${e.intention.grand ? 'grand' : ''}">${e.intention.grand ? '⚠️' : '🎯'} ${c.nom} → ${qui}${est ? ' · ≈' + Math.round((est.min + est.max) / 2) + tetes : ''}</div>`;
+    // Combo ennemi annoncé : la cible porte déjà la bonne marque, ou un autre ennemi va la poser
+    const combo = cible && M.comboSur ? M.comboSur(etat, e, cible, c) : null;
+    if (combo) clotho('comboEnnemi');
+    const tag = combo ? `<span class="comboEnn">💥 ${M.REACTIONS[combo.reaction].icone} ${M.REACTIONS[combo.reaction].nom}${combo.avec ? ' avec ' + M.unite(etat, combo.avec).emoji : ''}</span>` : '';
+    return `<div class="intention ${e.intention.grand ? 'grand' : ''} ${combo ? 'combo' : ''}">${e.intention.grand ? '⚠️' : '🎯'} ${c.nom} → ${qui}${est ? ' · ≈' + Math.round((est.min + est.max) / 2) + tetes : ''}${tag}</div>`;
   }
   function carte(u, acteur) {
     const pct = Math.round(100 * u.pv / u.pvMax);
@@ -2577,6 +2581,7 @@
           if (e.etat === 'regen') flotter(c, '💚 Régénération', 'info');
         }); break;
         case 'interception': plus(400, () => { SON.jouer('garde'); auraSoin(carteEl(e.gardien), '#8fc6ff'); rejouer(carteEl(e.gardien), 'touche'); flotter(carteEl(e.gardien), '🛡️ intercepte', 'info'); ajouterEffet(N(e.gardien) + ' intercepte'); journal(N(e.gardien) + ' intercepte le coup !'); }); break;
+        case 'marqueEffacee': plus(200, () => { flotter(carteEl(e.cible), '✨ marque effacée', 'info'); ajouterEffet('La garde efface la marque de ' + N(e.cible)); }); break;
         case 'garde': plus(350, () => { SON.jouer('garde'); auraSoin(carteEl(e.cible), '#8fc6ff'); flotter(carteEl(e.cible), '🛡️ protégé', 'info'); ajouterEffet(N(e.cible) + ' est protégé'); }); break;
         case 'presage': plus(350, () => { flotter(carteEl(e.cible), '⏩ joue ensuite', 'info'); ajouterEffet(N(e.cible) + ' joue juste après'); }); break;
         case 'bouclier': plus(220, () => { SON.jouer('garde'); flotter(carteEl(e.cible), '🔰', 'info'); ajouterEffet('Bouclier levé'); }); break;

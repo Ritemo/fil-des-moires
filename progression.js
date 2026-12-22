@@ -256,7 +256,7 @@
     const e = D.ennemisDeRencontre(r);
     let m = 1;
     if (jour > 3) {
-      m = 1.04 + 0.07 * (profil.niveau - 1) + 0.012 * (Math.min(jour, 30) - 4) + 0.004 * Math.max(0, jour - 30); // après le Chant I, la pente ralentit
+      m = 1.04 + 0.07 * (profil.niveau - 1) + 0.012 * (Math.min(jour, 30) - 4) + 0.0055 * Math.max(0, jour - 30); // après le Chant I, la pente ralentit
       m *= 1 + COMPENSATION_BUTIN * bonusButin(profil);
     }
     const echelle = x => Object.assign(x, { pvMax: Math.round(x.pvMax * m), attaque: Math.round(x.attaque * m) });

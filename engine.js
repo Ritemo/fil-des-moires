@@ -508,6 +508,8 @@
     } else if (comp.type === 'garde') {
       cible.gardePar = acteur.uid;
       evenements.push({ type: 'garde', source: acteur.uid, cible: cible.uid });
+      // Se mettre en garde efface la marque : c'est la parade aux combos ennemis
+      if (cible.etats.marque) { delete cible.etats.marque; delete cible.etats.marqueTours; evenements.push({ type: 'marqueEffacee', cible: cible.uid }); }
     } else if (comp.type === 'ralliement') {
       vivants(etat, acteur.camp).forEach(c => {
         const avant = c.pv;
@@ -586,9 +588,21 @@
     }
     if (!choix) {
       const normales = comps.filter(c => !c.chaque);
-      choix = normales[Math.floor(etat.hasard() * normales.length)];
+      // Une fois sur deux, un ennemi qui peut faire réagir un héros (marque posée ou annoncée) choisit ce coup
+      const reactives = normales.filter(c => c.type === 'attaque' && ciblesPossibles(etat, ennemi, c).some(u => comboSur(etat, ennemi, u, c)));
+      choix = reactives.length && etat.hasard() < 0.7 ? reactives[Math.floor(etat.hasard() * reactives.length)]
+        : normales[Math.floor(etat.hasard() * normales.length)];
     }
     viser(etat, ennemi, choix);
+  }
+  // Réaction qu'un coup ennemi déclencherait sur u : marque déjà posée, ou marque qu'un autre ennemi a annoncé poser
+  function comboSur(etat, ennemi, u, comp) {
+    if (!comp || comp.type !== 'attaque' || !comp.affinite) return null;
+    const r = reactionEntre(u.etats && u.etats.marque, comp.affinite);
+    if (r) return { reaction: r, avec: null };
+    const autre = vivants(etat, 'ennemi').find(o => o !== ennemi && o.intention && o.intention.cible === u.uid
+      && reactionEntre((o.competences.find(c => c.id === o.intention.competence) || {}).affinite, comp.affinite));
+    return autre ? { reaction: reactionEntre(autre.competences.find(c => c.id === autre.intention.competence).affinite, comp.affinite), avec: autre.uid } : null;
   }
   // Après une interruption : une action ordinaire, et la grande attaque reviendra plus tard
   function planifierNormal(etat, ennemi) {
@@ -602,9 +616,10 @@
     let cible = null;
     if (!choix.zone) {
       const cibles = ciblesPossibles(etat, ennemi, choix);
-      if (ennemi.comportement === 'agressif') cible = cibles.slice().sort((a, b) => a.pv - b.pv)[0];
+      const combos = cibles.filter(u => comboSur(etat, ennemi, u, choix));
+      if (ennemi.comportement === 'agressif') cible = (combos.length ? combos : cibles).slice().sort((a, b) => a.pv - b.pv)[0];
       else {
-        const poids = cibles.map(u => 1 + (reactionEntre(u.etats.marque, choix.affinite) ? 2 : 0) + (u.pv < u.pvMax * 0.35 ? 1 : 0) - (u.gardePar ? 0.6 : 0));
+        const poids = cibles.map(u => 1 + (comboSur(etat, ennemi, u, choix) ? 3 : 0) + (u.pv < u.pvMax * 0.35 ? 1 : 0) - (u.gardePar ? 0.6 : 0));
         let t = etat.hasard() * poids.reduce((a, b) => a + b, 0), k = 0;
         for (; k < poids.length - 1; k++) { if (t < poids[k]) break; t -= poids[k]; }
         cible = cibles[k];
@@ -652,7 +667,7 @@
   }
 
   const Moteur = {
-    AFFINITES, FORT_CONTRE, POIDS, NOM_POIDS, MARQUES, REACTIONS, reactionEntre,
+    AFFINITES, FORT_CONTRE, POIDS, NOM_POIDS, MARQUES, REACTIONS, reactionEntre, comboSur,
     creerHasard, graineDuJour, multiplicateur, creerCombat, vivants, unite,
     acteurSuivant, prevision, debutTour, competencesDisponibles, ciblesPossibles,
     agir, tourEnnemi, verifierFin, chanceLien, etoiles, calculerDegats, estimer, delai, planifier
