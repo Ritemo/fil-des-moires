@@ -168,7 +168,8 @@
 
   // ---------- Petites aides ----------
   const aff = id => M.AFFINITES[id];
-  const forces = a => (M.FORT_CONTRE[a] || []);
+  // Ce à quoi une affinité résiste (coups à ×0,67) : ce contre quoi elle est forte, sauf Lumière et Ombre qui se blessent l'une l'autre sans résister
+  const forces = a => (M.FORT_CONTRE[a] || []).filter(x => M.multiplicateur(x, a) < 1);
   const faiblesses = a => Object.keys(M.FORT_CONTRE).filter(k => M.FORT_CONTRE[k].includes(a));
   const listeAff = l => l.length ? l.map(a => aff(a).icone + ' ' + aff(a).nom).join(', ') : 'aucune';
   function resume(c) {
@@ -1358,7 +1359,7 @@
     };
     return true;
   }
-  $('versionJeu').innerHTML = 'Version 1.38.1 · illustrations Fluent Emoji (MIT)<br>Décors : peintures du domaine public (Chichkine, Friedrich, Böcklin, von Klenze), Wikimedia Commons';
+  $('versionJeu').innerHTML = 'Version 1.38.2 · illustrations Fluent Emoji (MIT)<br>Décors : peintures du domaine public (Chichkine, Friedrich, Böcklin, von Klenze), Wikimedia Commons';
   $('reglagesOk').onclick = () => { if (partie && ecranAvantReglages) ecran(ecranAvantReglages); else accueil(); };
   $('reglageClotho').onchange = e => { profil.clotho = e.target.value; sauver(); };
 

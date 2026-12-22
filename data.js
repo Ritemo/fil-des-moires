@@ -239,7 +239,7 @@
       id: 'arges', nom: 'Argès, Cyclope de la lueur', emoji: '👹', affinite: 'foudre', pvMax: 1150, attaque: 52, defense: 24, vitesse: 92,
       mecanique: 'cyclope', comportement: 'agressif', gardien: true,
       desc: "Le plus jeune des trois Cyclopes d'Héphaïstos, celui qui forgeait la lueur des éclairs. Un fil tiré vers le bas lui a volé la raison.",
-      special: "Foudre : le Roc lui résiste, le Vent le fuit. Comme tout Cyclope, un coup de Lumière l'aveugle. Tous les 3 tours, Arc de lueur sur toute l'équipe (étourdit 20 %).",
+      special: "Foudre : le Roc le blesse, le Vent ne lui fait presque rien. Tous les 3 tours, Arc de lueur sur toute l'équipe (étourdit 20 %).",
       competences: [
         { id: 'marteau_a', nom: 'Marteau de forge', type: 'attaque', cible: 'ennemi', puissance: 46, poids: 'lourd', affinite: 'airain' },
         { id: 'eclat_a', nom: 'Éclat de foudre', type: 'attaque', cible: 'ennemi', puissance: 40, poids: 'normal', affinite: 'foudre' },
