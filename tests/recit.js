@@ -11,6 +11,9 @@ C.forEach(c => Object.keys(c.JOURS).forEach(j => {
 }));
 const Q = require('../quete.js');
 Object.keys(Q.CHAPITRES).forEach(k => assert(R.FINS_CHAPITRE[k] && R.FINS_CHAPITRE[k].tenu && R.FINS_CHAPITRE[k].fragile, 'fin de chapitre ' + k));
+Object.keys(R.REVERS).forEach(j => assert(C.some(c => c.JOURS[j]) && R.REVERS[j][1], 'revers ' + j));
+const PERSOS = C[0].PERSOS;
+[].concat(Object.values(R.REVERS), ...Object.values(R.AVANT), Object.values(R.FINS_CHAPITRE).flatMap(f => [f.tenu, f.fragile])).forEach(l => assert(PERSOS[l[0]], 'personnage inconnu : ' + l[0]));
 const tout = JSON.stringify(R);
 assert(!tout.includes('\u2014'), 'pas de tiret cadratin');
 console.log('Récit : ' + n + ' étapes, ' + Object.keys(R.JOURS).length + ' enjeux, OK');

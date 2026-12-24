@@ -190,6 +190,13 @@ Il commence le lendemain de la victoire sur l'Hydre éveillée (le jeu note ce j
 - Décors : quatre peintures du domaine public téléchargées par le robot Décors (`outils/decors.py`, il les cherche sur Wikimedia Commons).
 - Si Campé n'est pas vaincue au jour 60 du récit, la finale revient chaque jour (un peu plus facile à chaque tentative). Ensuite, des épreuves générées avec les ennemis des Forges, en attendant le Chant III.
 
+## Récit resserré, défaites qui comptent, bêtes à leur place (version 1.43.0)
+
+- **Jours 10 à 12 et 19 réécrits** pour faire avancer l'enquête : Phaéna voit la pierre d'étoile sous l'étang (jour 11), la mosaïque des thermes montre sept étoiles sur une bête enchaînée et quelqu'un l'a grattée, Dionysos a vu les hommes en gris rôder autour de la bibliothèque (jour 12, ce qui mène à l'incendie du jour 13), l'Errant rêve du nom de Maïa avant qu'on le lui dise (jour 19). « Ce que tu sais » suit.
+- **Défaites qui comptent chaque jour** : recit.js, REVERS. Après une défaite, la scène du lendemain s'ouvre sur ce qu'elle a coûté (un berger perdu, la moitié des chants brûlés, une voile déchirée…), et le « Précédemment » le raconte.
+- **Scènes un peu plus longues là où il fallait** : recit.js, AVANT. Seize jours charnières commencent par un rappel de où l'on va et pourquoi (début de chapitre, arrivée d'un nouveau lieu).
+- **Bêtes surprises à leur place** : la variété (epreuves.js) ne met une sirène ou un crabe que près de l'eau, une biche que dans un bois ou un jardin, un oiseau du Stymphale que sur un chemin, un col ou un rocher, une lampade que près du feu ou de la nuit, un géant que dans la pierre.
+
 ## Le récit dans les combats (version 1.42.0)
 
 - Nouveau fichier **recit.js** : pour chacun des 90 jours, un **enjeu** (pourquoi ce jour compte pour la quête du chapitre) et, pour chacune des 240 rencontres, une **étape** (ce que ce combat accomplit dans l'histoire). Un test (tests/recit.js) vérifie qu'aucune rencontre n'en manque.

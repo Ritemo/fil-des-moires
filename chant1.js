@@ -178,8 +178,9 @@
       nouveau: "Phaéna est absente aujourd'hui : l'Errant et ta créature partent à deux.",
       equipe: { errant: 'tout', griffon: 'tout' },
       scene: [
-        ['phaena', "Il y a un sanctuaire d'Apollon dans ces ruines. Je dois lui demander pourquoi mes visions se contredisent."],
-        ['phaena', "Seule. Ne me suis pas. Je te retrouve demain."],
+        ['aelis', "Le chant de l'étang ? Il a été perdu bien avant ma naissance. Mais Apollon l'a entendu le jour où on l'a chanté. Les dieux n'oublient rien."],
+        ['phaena', "Alors j'irai le lui demander. Il y a un sanctuaire d'Apollon dans ces ruines. Je lui demanderai aussi pourquoi je ne vois pas ton fil."],
+        ['phaena', "Seule. Un oracle parle à son dieu sans témoin. Garde le sanctuaire : s'il est souillé pendant que je prie, Apollon se taira."],
         ['clotho', "À deux, alors. Garde ton Énergie et pense à la Garde : personne ne soignera tes plaies aujourd'hui."]
       ],
       rencontres: [R('Le parvis', ['satyre', 'harpie'], { pvMax: 0.85 }), R('Les escaliers', ['dryade', 'satyre'], { pvMax: 0.85 })],
@@ -192,14 +193,15 @@
       titre: "Ce que voit l'oracle",
       presage: "« Phaéna est revenue, les yeux rougis. Apollon ne lui a pas répondu. Ou alors, il a menti. »",
       scene: [
-        ['phaena', "Apollon s'est tu. Mais dans son sanctuaire, j'ai essayé encore de voir ton fil."],
-        ['phaena', "Je ne le vois toujours pas. Par contre, derrière toi, il y a un nœud. Énorme, ancien. Comme une cicatrice."],
-        ['clotho', "Un nœud ? Elle a de bons yeux, ton oracle. Trop bons, peut-être."]
+        ['phaena', "Apollon s'est tu. Mais pendant que je priais, j'ai eu une vision : l'étang noir, et au fond, une pierre qui bat comme un cœur. Une pierre d'étoile."],
+        ['phaena', "Et puis j'ai essayé de voir ton fil. Je ne le vois toujours pas. Par contre, derrière toi, il y a un nœud. Énorme, ancien. Comme une cicatrice."],
+        ['clotho', "Un nœud ? Elle a de bons yeux, ton oracle. Trop bons, peut-être."],
+        ['aelis', "Une pierre d'étoile... Le bassin des thermes est couvert de mosaïques. Mes ancêtres y ont raconté le chant de l'étang, image par image. Dégage-les, et je te le lirai."]
       ],
       rencontres: [R('La source', ['sirene', 'harpie']), R('Les thermes', ['dryade', 'satyre']), R('Le bassin', ['harpie', 'sirene', 'dryade'])],
       fin: {
-        victoire: ['phaena', "On en reparlera. Ou jamais. Je ne sais pas si j'ai envie de savoir."],
-        defaite: ['phaena', "Je t'ai mal soigné aujourd'hui. Mes visions me brouillent la vue."]
+        victoire: ['aelis', "La mosaïque montre sept étoiles posées sur une bête enchaînée, et des Eldrans qui chantent autour de l'étang. La suite est effacée. Quelqu'un l'a grattée, et pas il y a longtemps."],
+        defaite: ['aelis', "Les bêtes ont brisé la moitié des mosaïques. Il reste sept étoiles et une chaîne. Le reste est perdu."]
       }
     },
     12: {
@@ -210,12 +212,14 @@
       scene: [
         ['dionysos', "Une fin du monde ? Raison de plus pour danser ! Qui veut du vin ? Toi, l'air sombre, tu en as besoin."],
         ['phaena', "C'est Dionysos. Le seul dieu que l'Effilochage fait rire. Je ne sais pas si c'est rassurant."],
+        ['aelis', "Quelqu'un a gratté la mosaïque du bassin. Les dieux voient tout ce qui se passe la nuit dans les ruines, surtout celui-là : il ne dort jamais."],
+        ['dionysos', "Tu veux savoir qui gratte tes jolies pierres ? Je le dirai à qui tiendra jusqu'à la dernière danse. Je ne parle pas aux gens sobres."],
         ['kelos', "Kelos trempe le bec dans une amphore, éternue, et a l'air très content de lui."]
       ],
       rencontres: [R('La farandole', ['satyre', 'satyre'], { vitesse: 0.85, attaque: 0.9 }), R('Le banquet', ['satyre', 'satyre', 'harpie'], { vitesse: 0.85, attaque: 0.9 }), R('Les danseuses', ['satyre', 'sirene', 'satyre'], { vitesse: 0.85, attaque: 0.9 })],
       fin: {
-        victoire: ['dionysos', "Bravo ! Tu danses avec un glaive, mais tu danses. Reviens quand tu veux."],
-        defaite: ['dionysos', "Tombé ? Tout le monde tombe, à mes fêtes. Bois un coup et rentre."]
+        victoire: ['dionysos', "Bravo ! Alors écoute : des hommes en gris, la nuit, avec des grattoirs et des torches. Ils parlaient de la bibliothèque des chants. Ils ne dansaient pas du tout. Bois un coup, et cours."],
+        defaite: ['dionysos', "Tombé ? Bon, je te le dis quand même : des hommes en gris rôdent la nuit, avec des torches. Ils regardaient la bibliothèque. Bois un coup et rentre."]
       }
     },
     13: {
@@ -330,14 +334,16 @@
       titre: 'Le rêve de la porte',
       presage: "« Cette nuit, tu as rêvé d'une montagne voilée et d'une porte qui se fermait. Tu étais de l'autre côté. »",
       scene: [
-        ['narrateur', "Tu t'éveilles en sueur. Dans ton rêve, quelqu'un te disait adieu. Une voix de femme, très douce, et triste."],
-        ['phaena', "Tu as parlé en dormant. Un nom. Je ne l'ai pas compris, mais Kelos s'est réveillé d'un coup."],
-        ['clotho', "Les rêves sont des fils qui dépassent. Ne tire pas dessus trop fort, Errant. Pas encore."]
+        ['narrateur', "Tu t'éveilles en sueur. Dans ton rêve, une montagne voilée, une porte de bronze qui se fermait, et toi derrière. Une voix de femme te disait adieu."],
+        ['narrateur', "Avant que la porte ne se ferme, tu as vu une pierre d'étoile, la même que dans la vision de Phaéna. Elle était posée sous une eau noire."],
+        ['phaena', "Tu as parlé en dormant. Un nom : Maïa. Tu l'as répété trois fois. Kelos s'est réveillé d'un coup."],
+        ['clotho', "Maïa... Je ne t'ai jamais dit ce nom. Personne ne te l'a dit. Les rêves sont des fils qui dépassent, Errant. Ton fil se souvient de choses que toi, tu as oubliées."],
+        ['phaena', "La pierre de ton rêve est sous l'étang. Allons voir les roseaux. Si ton rêve dit vrai, quelque chose les garde."]
       ],
       rencontres: [R('Les roseaux', ['sirene', 'sirene']), R('Le ponton', ['effile', 'sirene']), R("L'île aux saules", ['harpie', 'effile', 'sirene'])],
       fin: {
-        victoire: ['clotho', "Bien. Garde les yeux ouverts le jour, et les rêves pour la nuit."],
-        defaite: ['clotho', "Tu avais la tête ailleurs. Dans une montagne, je crois."]
+        victoire: ['phaena', "Sur l'île aux saules, l'eau est tiède, et elle bat. Doucement. Comme un cœur. Ton rêve disait vrai, Errant."],
+        defaite: ['clotho', "Tu avais la tête ailleurs. Dans une montagne, je crois. Mais l'eau battait sous tes pieds, je l'ai senti."]
       }
     },
     20: {

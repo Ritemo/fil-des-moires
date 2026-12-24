@@ -51,18 +51,18 @@
         'Le chemin du nord': "Le cyclope a laissé des bêtes paniquées derrière lui. Remonte sa piste.",
         'Le Gardien : Cyclope des Monts': "Le Cyclope des Monts. Il ne t'attaque pas par haine : il fuit quelque chose. Fais-le reculer, et souviens-toi de ce qu'il fuit."
       } },
-    10: { enjeu: "Phaéna est partie demander à Apollon ce que tu es. Garde le sanctuaire jusqu'à son retour : la réponse compte.",
+    10: { enjeu: "Apollon a entendu le chant de l'étang il y a mille ans. Phaéna va le lui demander : garde le sanctuaire pendant qu'elle prie.",
       etapes: {
         'Le parvis': "Sans Phaéna, personne ne soigne. Tiens le parvis pour qu'elle prie en paix.",
         'Les escaliers': "Des bêtes montent vers le sanctuaire. Si elles l'atteignent, Apollon ne répondra à personne."
       } },
-    11: { enjeu: "Apollon s'est tu, mais Phaéna a vu un nœud derrière toi. Ton passé est la clé : cherche ce qu'Aëlis peut en dire.",
+    11: { enjeu: "Phaéna a vu une pierre d'étoile sous l'étang. Les mosaïques des thermes racontent le chant de l'étang : dégage-les pour qu'Aëlis les lise.",
       etapes: {
         'La source': "La source sacrée des Eldrans est souillée. Nettoie-la : Aëlis n'y parle qu'aux gens purifiés.",
         'Les thermes': "Dans les thermes, des bêtes boivent l'eau sacrée. Chasse-les.",
         'Le bassin': "Au fond du bassin, des mosaïques racontent un chant ancien. Dégage-les pour qu'Aëlis puisse les lire."
       } },
-    12: { enjeu: "Dionysos ne parle qu'à ceux qui dansent. Et il a vu des hommes en gris rôder dans les ruines, la nuit.",
+    12: { enjeu: "Quelqu'un a gratté la mosaïque de l'étang. Dionysos a vu qui, mais il ne parle qu'à ceux qui tiennent jusqu'à la dernière danse.",
       etapes: {
         'La farandole': "La fête a rendu les satyres fous. Suis la farandole sans te faire piétiner.",
         'Le banquet': "Au banquet, on se bat pour les amphores. Gagne ta place à la table du dieu.",
@@ -105,7 +105,7 @@
         'Les cages': "Dans les cages, des dryades. Ouvre-les avant que les Effilés ne passent avec leurs couteaux.",
         'Le billot': "Au billot, ils commencent à couper. Arrête-les maintenant."
       } },
-    19: { enjeu: "Tu as rêvé d'une porte et d'une voix qui te disait adieu. Tes souvenirs reviennent par morceaux. Suis-les jusqu'à l'eau.",
+    19: { enjeu: "Dans ton rêve, un nom que personne ne t'a dit : Maïa, et une pierre sous l'eau noire. Va voir si l'étang bat vraiment.",
       etapes: {
         'Les roseaux': "Le rêve t'a mené aux roseaux de l'étang. Quelque chose y guette.",
         'Le ponton': "Le vieux ponton, comme dans ton rêve. Les bêtes de l'étang le gardent.",
@@ -568,9 +568,116 @@
       fragile: ['clotho', "Le troisième Sceau tient, mais la mer garde ses cicatrices. Il en reste quatre."] }
   };
 
+  // Ce qu'a coûté une défaite : la réplique ouvre la scène du jour suivant (et le « Précédemment »)
+  const REVERS = {
+    4: ["nikias", "Hier, les bêtes ont pris trois moutons et le puits est souillé. Ce matin, deux enfants ne savent plus le nom de leur mère."],
+    5: ["phaena", "Hier, le bois nous a rejetés. Ce matin, la sève grise a atteint la lisière. Elle avance vers Myrtos."],
+    6: ["nikias", "Hier, on n'a pas pu passer la croisée. On a cherché Ianthe toute la nuit, à tâtons."],
+    7: ["nikias", "Le Sanglier a renversé deux bergeries avant de repartir. Myrtos tient, mais à peine. Les gens se regardent comme des inconnus."],
+    8: ["aelis", "Hier, les pillards ont brisé l'autel. Une partie de nos chants était gravée dessus. Elle est perdue."],
+    9: ["phaena", "Le cyclope est passé hier, sans qu'on l'arrête. Il a écrasé un village sur sa route. Il fuyait vers le sud, vers l'étang."],
+    10: ["phaena", "Le sanctuaire a été souillé pendant que je priais. Apollon ne m'a montré qu'une image, très brève, avant de se taire."],
+    11: ["aelis", "La moitié des mosaïques est brisée. Ce qui reste montre sept étoiles et une chaîne. C'est peu, mais c'est quelque chose."],
+    12: ["phaena", "Hier, à la fête, on n'a pas tenu. Mais Dionysos a parlé quand même : des hommes en gris, avec des torches, autour de la bibliothèque."],
+    13: ["aelis", "La moitié des chants a brûlé hier. Je porte ce que j'ai pu sauver dans ma tête. Si je meurs, ils meurent avec moi."],
+    14: ["aelis", "La Chimère a pris deux barques hier. Mon peuple est parti quand même, moins nombreux qu'il n'était arrivé."],
+    15: ["nikias", "Les Effilés ont « libéré » quatre bergers hier. Ils sourient, maintenant. Ils ne savent plus qui ils sont."],
+    16: ["phaena", "Hier, l'autel d'Artémis a été profané sous nos yeux. La déesse est en colère. Pas contre toi, j'espère."],
+    17: ["phaena", "Les harpies tiennent toujours la masure. Les Sœurs Grises ont haussé leur prix. Elles nous attendent quand même."],
+    18: ["phaena", "Hier, ils ont coupé les fils de trois captifs avant qu'on arrive. Une dryade s'est effacée sous mes yeux. Comme de la brume."],
+    19: ["clotho", "Hier, l'étang t'a repoussé. Mais tu as senti l'eau battre sous tes pieds. Ton rêve ne mentait pas."],
+    20: ["phaena", "Les Effilés ont gardé leurs reliques. Ils ont maintenant des dizaines de fils d'or coupés. Je ne sais pas ce qu'ils en feront."],
+    21: ["phaena", "Lysandre s'est enfuie. Elle a coupé le fil de deux bergers en partant, pour l'exemple."],
+    22: ["nikias", "La digue a cédé cette nuit. L'eau noire est dans les bergeries du bas. On a monté les enfants au moulin."],
+    23: ["nikias", "Un berger n'est pas revenu de l'eau. Les autres se sont réveillés, trempés. Ils ne veulent plus dormir."],
+    24: ["phaena", "Le cyclope a gardé la berge. Il ne nous laisse pas approcher. Il a peur, et la peur le rend sourd."],
+    25: ["clotho", "La chasse a mal tourné hier. Des bêtes folles ont rejoint l'étang. Chacune tire un peu plus sur le Sceau."],
+    26: ["clotho", "La Chimère garde toujours le trou de Kélia. Le trou s'élargit. Un autre hameau a commencé à pâlir."],
+    27: ["phaena", "Une partie des Effilés a traversé hier. Ils campent déjà sur notre rive, à une journée de l'étang."],
+    28: ["clotho", "Lysandre est passée. Elle a ouvert le gué aux Effilés. L'Hydre a remué toute la nuit."],
+    29: ["phaena", "La nuit a été mauvaise. L'eau est montée jusqu'au moulin. Mais l'Hydre ne s'est pas encore levée. Il reste une chance."],
+    31: ["phaena", "On n'a pas trouvé le passage du Nord hier. On a dormi dans la cendre tiède. Mes yeux piquent encore."],
+    32: ["phaena", "Hier, les chiens de cendre nous ont chassés du village. Les fils qui descendaient vers la montagne se sont perdus dans la fumée."],
+    33: ["cedalion", "Vous m'avez retrouvé quand même. J'ai passé la nuit caché dans un four froid. Je sais encore le chemin, ne vous inquiétez pas."],
+    34: ["cedalion", "La forêt de pierre nous a rejetés. Mais j'ai touché un tronc : il était chaud. Le feu est passé par là il y a peu."],
+    35: ["clotho", "Les Kères ont bu trois blessés hier, sous nos yeux. Atropos sait maintenant que tu recules quand elle frappe. Ne le refais pas."],
+    36: ["cedalion", "Hermès a ri de nous hier. Il nous attend quand même. Il dit que les dieux aiment les gens qui se relèvent."],
+    37: ["cedalion", "La Chimère tient le col. On passera autrement, ou on passera sur elle. Le maître n'attend pas."],
+    38: ["cedalion", "La chaleur nous a repoussés hier. Les soufflets tournent encore tout seuls. Quelqu'un les fait tourner d'en bas."],
+    39: ["cedalion", "Stéropès s'est caché plus loin, terrifié. Il a fallu le chercher toute la nuit. Il parle encore."],
+    40: ["cedalion", "Les pillards ont emporté du bronze hier. Mais l'enclume, ils n'ont pas pu la soulever. Le message du maître est toujours là."],
+    41: ["cedalion", "Les fidèles d'Argès ont renforcé les chaînes de Brontès hier. Il gronde à faire tomber les plafonds."],
+    42: ["phaena", "On s'est perdus dans les galeries hier. Mon fil tirait vers le bas, je l'ai suivi. On est au bon endroit, je crois."],
+    43: ["cedalion", "Argès sait que tu viens. Il a doublé ses chiens. Les braises disent que demain sera plus dur."],
+    44: ["steropes", "Argès forge toujours ses chaînes. Le fil d'or le tire un peu plus bas chaque jour. Il faut recommencer."],
+    45: ["cedalion", "Les servantes nous ont chassés des galeries hier. Elles se souviennent de toi, maintenant. Elles t'attendent."],
+    46: ["phaena", "On n'a pas pu approcher la statue hier. Mais je l'ai vue de loin. Elle te ressemble, Errant."],
+    47: ["phaena", "Les fidèles de Lysandre nous ont repoussés hier. Elle a eu le temps de préparer le cercle de la statue."],
+    48: ["phaena", "Lysandre a frôlé ton fil avec sa lame. Je l'ai vu frémir. C'est la première fois que je vois ton fil, Errant. Une seconde."],
+    49: ["clotho", "Phaéna a perdu un peu plus de lumière hier. Chaque jour de retard lui coûte."],
+    50: ["cedalion", "Les servantes tiennent toujours la rive. Talos dort encore. Pour combien de temps ?"],
+    51: ["cedalion", "Talos s'est rendormi dans le lac, mais il garde la porte. Prends de l'Onde. Encore plus d'Onde."],
+    52: ["hermes", "Tu es tombé dans l'escalier ? Tout le monde tombe, la première fois. Orphée aussi. Lui, il s'est relevé en chantant."],
+    53: ["phaena", "Le fleuve de feu nous a repoussés. Je n'ai vu que des ombres. Dis-moi où frapper, cette fois."],
+    54: ["hermes", "Les ombres t'ont retenu hier. L'une d'elles t'a appelé par un nom qui n'est pas le tien. Ne réponds plus."],
+    55: ["clotho", "Atropos t'a fait reculer. Elle a touché le fil de Phaéna, juste une fois. Phaéna ne dit rien, mais elle tremble."],
+    56: ["cedalion", "Les chaînes nous ont repoussés hier. Les Portes sont toujours entrouvertes. Le froid en sort."],
+    57: ["clotho", "Le Sceau a faibli encore cette nuit. L'offrande devra être plus forte."],
+    58: ["phaena", "Les fidèles d'Atropos ont fermé le couloir. Lysandre nous a laissé un signe pour passer quand même."],
+    59: ["cedalion", "Des prisonniers se sont échappés hier. Ils remontent vers la surface. Campé est furieuse."],
+    61: ["phaena", "La mer nous a repoussés hier. Elle chante faux, et ce matin, plus fort."],
+    62: ["narrateur", "Hier, la galère noire est partie avec ses captifs. Sur les quais, les fileuses ne chantent plus."],
+    63: ["glaucos", "Vous avez failli me perdre hier. Je suis vieux, mais je nage vite. Je vous attends toujours au chenal."],
+    64: ["glaucos", "L'Alcyon a touché un récif hier. La coque tient, mais on a perdu un jour."],
+    65: ["glaucos", "Les Néréides chantent encore leur deuil. Deux marins ont sauté à l'eau cette nuit. On les a repêchés à temps."],
+    66: ["glaucos", "La galère des Effilés s'est enfuie avec la conque d'or. Triton soufflera la tempête pour eux encore un jour."],
+    67: ["glaucos", "La tempête a déchiré une voile. Triton souffle toujours. Il faut le faire taire."],
+    68: ["glaucos", "Les lions nous ont chassés de la plage. Circé sait que nous sommes là. Elle sourit, j'en suis sûr."],
+    69: ["phaena", "Les marins d'Ithaque nous ont vus partir sans eux. Ils pleuraient. Des pourceaux qui pleurent."],
+    70: ["glaucos", "Circé nous a renvoyés hier, poliment. C'est pire que si elle avait crié."],
+    71: ["hermes", "Tu as raté sa table, hier. Elle te réinvite. Circé aime qu'on revienne."],
+    72: ["hermes", "La porte de derrière s'est refermée hier. Je l'ai rouverte. Tu me dois encore plus, maintenant."],
+    73: ["glaucos", "Le jardin nous a repoussés. Demain, elle sera prête, et nous moins."],
+    74: ["glaucos", "Circé a gardé les marins et sa langue. Elle n'a rien dit sur Scylla. Il faut recommencer."],
+    75: ["glaucos", "Les récifs nous ont repoussés hier. On a passé la nuit au large, sans abri."],
+    76: ["glaucos", "La nuit a été mauvaise. Je n'ai pas fini mon histoire. Je la finirai, je te le promets."],
+    77: ["phaena", "La montée nous a repoussés. Les six voix ont ri toute la nuit."],
+    78: ["glaucos", "On n'a pas atteint le seuil. Mais je l'ai entendue. Une de ses voix a dit mon nom."],
+    79: ["glaucos", "Scylla a pris deux marins hier. Je n'ai pas pu chanter assez fort."],
+    80: ["phaena", "Charybde nous a presque avalés. Le fil énorme a bougé quand on est tombés. Il nous a sentis."],
+    81: ["glaucos", "Le tourbillon nous a recrachés au large. L'Alcyon tient. On y retourne."],
+    82: ["phaena", "Les Effilés nous ont repoussés de la grève. La lumière du phare a balayé l'île toute la nuit. Elle nous cherchait."],
+    83: ["phaena", "On n'a pas brisé les fuseaux. Les Effilés ont filé encore plus de souvenirs cette nuit. La lumière est plus blanche."],
+    84: ["phaena", "Les pièges nous ont arrêtés. Lysandre nous attend encore, je crois. Elle a de la patience, maintenant."],
+    85: ["phaena", "J'ai trébuché dans les marches. Ce n'est rien. Continue. Je tiens ton bras."],
+    86: ["clotho", "Atropos a gardé ses ciseaux ouverts. Le fil de Phaéna est encore plus fin ce matin."],
+    87: ["clotho", "Les Effilés se sont regroupés dans la nuit. Ils ont pris la barque vers le rocher d'Andromède."],
+    88: ["phaena", "Kétos a ouvert un œil hier. Juste un. Il nous a regardés longtemps."],
+    89: ["clotho", "La marée de nuit a été terrible. Le rocher d'Andromède est fendu. Il ne reste qu'une nuit."]
+  };
+  // Répliques ajoutées au début d'une scène, pour rappeler où l'on va et pourquoi
+  const AVANT = {
+    8: [["clotho", "Si quelqu'un sait ce qu'on a enfermé sous l'étang, ce sont les Eldrans. Ils chantaient déjà quand on l'a creusé. Ils partent : c'est maintenant ou jamais."]],
+    13: [["phaena", "Dionysos avait raison. Les hommes en gris. Ils ne grattaient pas les mosaïques par hasard : ils effacent tout ce qui parle de l'étang."]],
+    15: [["clotho", "Les Effilés ont un but, Errant. Ils brûlent les chants qui parlent de l'étang, et maintenant ils marchent vers lui. Myrtos est sur leur route."]],
+    16: [["phaena", "Les Effilés sont repartis vers le bois. Kelos tire vers l'est depuis ce matin, comme si quelqu'un l'appelait."]],
+    17: [["clotho", "On ne sait toujours pas ce qu'il y a sous l'étang. Les Sœurs Grises, elles, le savent. Elles savent tout, pour un prix."]],
+    18: [["phaena", "Pendant qu'on parlait aux Sœurs, les Effilés ont pris des créatures dans le bois. Chaque fil qu'ils coupent ici, je le sens tirer vers l'étang."]],
+    20: [["clotho", "Ton rêve, la pierre qui bat, les Effilés qui marchent vers l'eau : tout se resserre autour de l'étang. Et ma sœur s'en mêle, maintenant."]],
+    31: [["clotho", "Résumons. Sept Sceaux retiennent Kronar. Le premier, sous l'étang, tient grâce à toi. Le deuxième est sous les Monts du Nord, et là-haut, tout brûle."]],
+    38: [["clotho", "Derrière ces portes, Héphaïstos a disparu et le feu tire vers le bas. Le deuxième Sceau est quelque part en dessous. On descend."]],
+    45: [["phaena", "Le fil d'or qui tenait Argès descendait plus bas que la Forge. On le suit. Là où il mène, il y a le Sceau, et peut-être Héphaïstos."]],
+    52: [["clotho", "Talos est tombé. En bas, les Portes du Tartare, et derrière elles, le deuxième Sceau. Atropos y sera. Campé aussi."]],
+    61: [["clotho", "Deux Sceaux tiennent. Le troisième dort sous les Îles du Couchant, et pour y aller, il faut traverser toute la mer. Les Effilés y sont déjà."]],
+    68: [["glaucos", "Pour atteindre le troisième Sceau, il faut passer le détroit de Scylla. Et la seule qui sait comment, c'est Circé, sur cette île."]],
+    75: [["glaucos", "Circé a parlé : le troisième Sceau est derrière le détroit. Scylla à gauche, Charybde à droite. Il n'y a pas d'autre route."]],
+    82: [["clotho", "Le phare qu'on a vu du fond de Charybde n'existait pas hier. C'est ma sœur qui l'a dressé. Le troisième Sceau est tout près, et elle le surveille."]],
+    88: [["clotho", "Le phare est éteint, mais en s'éteignant, il a réveillé ce qui dort sous le rocher d'Andromède : Kétos, sur le troisième Sceau."]]
+  };
+
   const etape = (jc, nomRencontre) => { const j = JOURS[jc]; return j && j.etapes ? j.etapes[nomRencontre] || null : null; };
   const enjeu = jc => (JOURS[jc] && JOURS[jc].enjeu) || null;
 
-  const Recit = { JOURS, FINS_CHAPITRE, etape, enjeu };
+  const Recit = { JOURS, FINS_CHAPITRE, REVERS, AVANT, etape, enjeu };
   if (typeof module !== 'undefined' && module.exports) module.exports = Recit; else racine.Recit = Recit;
 })(typeof window !== 'undefined' ? window : this);

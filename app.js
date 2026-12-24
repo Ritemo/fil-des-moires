@@ -1443,7 +1443,7 @@
     };
     return true;
   }
-  $('versionJeu').innerHTML = 'Version 1.42.0 · illustrations Fluent Emoji (MIT)<br>Décors : peintures du domaine public (Chichkine, Friedrich, Böcklin, von Klenze), Wikimedia Commons';
+  $('versionJeu').innerHTML = 'Version 1.43.0 · illustrations Fluent Emoji (MIT)<br>Décors : peintures du domaine public (Chichkine, Friedrich, Böcklin, von Klenze), Wikimedia Commons';
   $('reglagesOk').onclick = () => { if (partie && ecranAvantReglages) ecran(ecranAvantReglages); else accueil(); };
   $('reglageClotho').onchange = e => { profil.clotho = e.target.value; sauver(); };
 
@@ -1482,6 +1482,11 @@
     $('sceneChap').textContent = nomChapitre(ep);
     $('sceneTitre').textContent = 'Jour ' + ep.jour + ' · ' + ep.titre.replace(/^Le Prologue : /, '');
     const enjS = window.Recit && Recit.enjeu(jcEp(ep));
+    // Avant la scène : ce qu'a coûté la défaite d'hier, et un rappel de où l'on va
+    const jcS = jcEp(ep), RC = window.Recit;
+    const hier = profil.rangs.filter(r => !r.echo && (r.chant === 'II' || r.chant === 'III' ? r.jc : r.jour) === jcS - 1 && (r.chant || 'I') === chantEp(ep)).pop();
+    const scene = [].concat(RC && hier && !hier.victoire && RC.REVERS[jcS - 1] ? [RC.REVERS[jcS - 1]] : [], RC && RC.AVANT[jcS] || [], ep.scene);
+    ep = Object.assign({}, ep, { scene });
     $('sceneLignes').innerHTML = ep.scene.map(repliqueHtml).join('') + (enjS ? `<div class="replique enjeuL"><div class="enjeu"><b>🎯 Aujourd'hui :</b> ${enjS}</div></div>` : '');
     $('sceneChoix').innerHTML = '';
     const lignes = [...$('sceneLignes').children];
@@ -1764,6 +1769,9 @@
     $('finXp').textContent = partie.echo ? 'Écho : rang non tissé' : '';
     afficherGains(g, niveaux, niveauAvant, butin);
     $('finBilan').innerHTML = (victoire ? '' : indiceDefaite(etat)) + bilanHtml(etat);
+    // Une défaite a un prix dans le récit : le « Précédemment » de demain le raconte
+    const rv = !victoire && !partie.echo && window.Recit && Recit.REVERS[jcEp(partie.ep)];
+    if (rv) { rang.recit = rv[1]; sauver(); }
     $('finResume').textContent = rang.resume;
     const pers = parole && (C.PERSOS[parole[0]] || C.PERSOS.narrateur);
     $('finQui').textContent = pers ? (pers.emoji + ' ' + (pers.nom || '')).trim() + ' :' : 'Clotho :';

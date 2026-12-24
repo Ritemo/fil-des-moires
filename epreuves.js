@@ -101,6 +101,15 @@
     II: { V: ['gegenes', 'lampade', 'stymphalide'], VI: ['lampade', 'stymphalide'], VII: ['gegenes', 'lampade'], VIII: ['lampade', 'gegenes'] },
     III: { IX: ['stymphalide', 'crabe', 'sirene'], X: ['biche', 'stymphalide'], XI: ['sirene', 'stymphalide', 'gegenes'], XII: ['lampade', 'sirene', 'crabe'] }
   };
+  // Chaque bête surprise n'apparaît que dans un lieu qui lui ressemble (d'après le nom de la rencontre) : le récit reste cohérent
+  const EAU = /étang|eau|roseau|rive|berge|noy|digue|gué|bassin|source|therme|mer\b|grève|écume|récif|quai|ponton|marée|chenal|crique|vague|abîme|tourbillon|anneaux|faille|fleuve|sable|passe|épave|figuier|sœurs|chœur|cercle des sœurs|chant de deuil|aînée/i;
+  const LIEUX_BETES = {
+    sirene: EAU, crabe: EAU,
+    biche: /bois|forêt|orée|lisière|chêne|vallon|battue|curée|clairière|jardin|allée|sentier|ronc|biche|fontaine|plage aux lions/i,
+    stymphalide: /col\b|colline|chemin|route|ciel|plaine|tertre|nid|champ|camp|rocher|marches|palier|phare|falaise|vol noir|carrefour|sortie|grève sans ombre/i,
+    lampade: /forge|cendre|feu|brasier|lave|fourneau|four\b|suie|braise|lueur|étincelle|ombre|nuit|voile|lanterne|bibliothèque|rayonnage|soufflet|couloir rouge|seuil brûlant|fumée|cheminée|coulée/i,
+    gegenes: /galerie|éboulis|montagne|pierre|roche|statue|socle|gonds|chaîne|cellule|escalier|ruine|colonne|théâtre|autel|troncs|moule|réserve|tunnel|vestibule|passage|soupirs|enclume/i
+  };
   const REMPLACABLES = ['satyre', 'harpie', 'sirene', 'dryade', 'salamandre', 'chien_cendre', 'automate', 'nereide', 'pirate', 'pourceau'];
   function varier(ep, jour, chant, chap) {
     let pool = (VARIANTES[chant] || {})[chap]; if (!pool || jour <= 3 || ep.final) return;
@@ -110,7 +119,7 @@
     ep.rencontres = ep.rencontres.map((r, k) => {
       if (vus.length >= 2 || r.ennemis.some(id => D.ENNEMIS[id].gardien) || h() > (chant === 'I' ? 0.45 : 0.3)) return r;
       const places = r.ennemis.map((id, i) => i).filter(i => REMPLACABLES.includes(r.ennemis[i]));
-      const choix = pool.filter(id => !r.ennemis.includes(id));
+      const choix = pool.filter(id => !r.ennemis.includes(id) && (!LIEUX_BETES[id] || LIEUX_BETES[id].test(r.nom)));
       if (!places.length || !choix.length) return r;
       const i = places[Math.floor(h() * places.length)], nouveau = choix[Math.floor(h() * choix.length)];
       vus.push(nouveau);
