@@ -617,10 +617,10 @@
   const ACTIONS_TITAN = 12;          // actions de ton équipe par assaut
   const OBJECTIF_PAR_JOUEUR = 3000;  // dégâts à infliger en une semaine, par joueur
   const PALIERS = [
-    { pct: 25, libelle: '40 drachmes et 2 airain', gains: { drachmes: 40, materiaux: { airain: 2 } } },
-    { pct: 50, libelle: '2 éclats d\'oracle et 2 laines sacrées', gains: { drachmes: 0, materiaux: { eclat: 2, laine: 2 } } },
-    { pct: 75, libelle: '70 drachmes et 1 perle de Thétis', gains: { drachmes: 70, materiaux: { perle: 1 } } },
-    { pct: 100, libelle: '1 Fil de réserve, 100 drachmes et 2 perles', gains: { drachmes: 100, materiaux: { perle: 2 }, fil: 1 } }
+    { pct: 25, libelle: '40 drachmes, 2 airain et 1 sang de Titan', gains: { drachmes: 40, materiaux: { airain: 2 }, sang: 1 } },
+    { pct: 50, libelle: '2 éclats d\'oracle, 2 laines sacrées et 1 sang de Titan', gains: { drachmes: 0, materiaux: { eclat: 2, laine: 2 }, sang: 1 } },
+    { pct: 75, libelle: '70 drachmes, 1 perle de Thétis et 1 sang de Titan', gains: { drachmes: 70, materiaux: { perle: 1 }, sang: 1 } },
+    { pct: 100, libelle: '1 Fil de réserve, 100 drachmes, 2 perles et 2 sangs de Titan', gains: { drachmes: 100, materiaux: { perle: 2 }, fil: 1, sang: 2 } }
   ];
   function semaine(date) { const n = joursDepuis(date), lundi = n - ((n + 3) % 7); return dateDe(lundi); } // lundi de la semaine
   function titanDeLaSemaine(date) { const n = Math.floor((joursDepuis(semaine(date))) / 7); return TITANS[((n % TITANS.length) + TITANS.length) % TITANS.length]; }
@@ -683,6 +683,7 @@
     t.paliers.push(pct);
     profil.drachmes += p.gains.drachmes; ajouterMateriaux(profil, p.gains.materiaux);
     if (p.gains.fil) profil.filsReserve = Math.min(3, (profil.filsReserve || 0) + p.gains.fil);
+    if (p.gains.sang) profil.sangTitan = (profil.sangTitan || 0) + p.gains.sang; // pour forger la Chimère
     if (pct === 100) profil.activites.titansVaincus = (profil.activites.titansVaincus || 0) + 1;
     // Butin : un coffre à 50 %, un coffre au moins rare quand le Titan tombe
     const c = coffreTitan(profil, date, pct);
@@ -761,6 +762,7 @@
     if (pct === 100) a.titansVaincus = (a.titansVaincus || 0) + 1;
     profil.drachmes += p.gains.drachmes; ajouterMateriaux(profil, p.gains.materiaux);
     if (p.gains.fil) profil.filsReserve = Math.min(3, (profil.filsReserve || 0) + p.gains.fil);
+    if (p.gains.sang) profil.sangTitan = (profil.sangTitan || 0) + p.gains.sang;
     return Object.assign({}, p, { coffre: coffreTitan(profil, 'prec|' + date, pct) });
   }
   function reclamerDefiPrec(profil, date, autres, pctAnnonce) {

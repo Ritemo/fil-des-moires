@@ -40,6 +40,7 @@
       const actif = profil.liens.find(l => l.espece === profil.creature);
       profil.lienActif = actif ? actif.uid : null;
     }
+    (profil.liens || []).forEach(l => { if (niveauLien(l) >= NIVEAU_CARTE_LIEN) apprendreCarteLien(profil, l.espece); });
     if (!profil.codex) profil.codex = {};
     if (!profil.histoire) profil.histoire = { choix: {}, jauges: { honneur: 0, ruse: 0, piete: 0 }, sceaux: [] };
     return profil;
@@ -122,13 +123,36 @@
     return SLOTS;
   }
   // ---------- Lien des créatures : une créature liée qui combat gagne des niveaux (PV et attaque +5 % par niveau) ----------
-  const SEUILS_LIEN = [0, 3, 7, 12, 18]; // combats gagnés pour atteindre les niveaux 1 à 5
+  const SEUILS_LIEN = [0, 2, 4, 7, 10, 14, 19, 25]; // victoires (en équipe ou en renfort) pour atteindre les niveaux 1 à 8
+  const NIVEAU_CARTE_LIEN = 5; // à ce niveau, l'espèce apprend sa carte de lien (lien5)
   const niveauLien = l => SEUILS_LIEN.filter(x => (l.combats || 0) >= x).length;
-  function progresserLien(profil) {
-    const la = lienActif(profil); if (!la || profil.creature !== la.espece) return null;
+  function progresserLien(profil, lien) {
+    const la = lien || lienActif(profil); if (!la || (!lien && profil.creature !== la.espece)) return null;
     const avant = niveauLien(la); la.combats = (la.combats || 0) + 1;
     const apres = niveauLien(la);
-    return apres > avant ? { lien: la, niveau: apres } : null;
+    let carte = null;
+    if (apres >= NIVEAU_CARTE_LIEN) carte = apprendreCarteLien(profil, la.espece);
+    return apres > avant || carte ? { lien: la, niveau: apres, carte } : null;
+  }
+  // La carte de lien d'une espèce : apprise une fois, et équipée d'office
+  function apprendreCarteLien(profil, espece) {
+    const cr = D.CREATURES.find(c => c.id === espece); if (!cr) return null;
+    const c = cr.competences.find(x => x.lien5); if (!c || profil.cartes[c.id]) return null;
+    profil.cartes[c.id] = { niveau: 1, doublons: 0 };
+    const eq = profil.equipement[espece] || (profil.equipement[espece] = []);
+    if (!eq.includes(c.id)) eq.push(c.id);
+    return c;
+  }
+  // Le renfort : une créature liée, hors de l'équipe, qui intervient toutes les 3 actions de tes héros
+  const renfortLien = profil => (profil.liens || []).find(l => l.uid === profil.renfort && l.uid !== profil.lienActif) || null;
+  function renfortDuJoueur(profil) {
+    const l = renfortLien(profil); if (!l) return null;
+    const cr = JSON.parse(JSON.stringify(D.CREATURES.find(c => c.id === l.espece) || null)); if (!cr) return null;
+    const comps = cr.competences.filter(c => profil.cartes[c.id]).map(c => { c = carteEvoluee(profil, c); const n = profil.cartes[c.id]; c.niveau = n.niveau; if (c.puissance) c.puissance = Math.round(c.puissance * multiplicateurCarte(n.niveau) * (1 + EVEIL_BONUS * (n.eveil || 0))); return c; });
+    const m = multiplicateurEquipe(profil.niveau), nl = niveauLien(l), k = 1 + 0.05 * (nl - 1);
+    const u = Object.assign(cr, { competences: comps, pvMax: Math.round(cr.pvMax * m * k), attaque: Math.round(cr.attaque * m * k), nom: l.surnom || cr.nom, niveauLien: nl, don: l.espece, lienUid: l.uid });
+    const t = trait(l.trait); if (t) t.appliquer(u);
+    return u;
   }
   // Équiper / déséquiper une carte (4 emplacements par héros, plus selon la progression)
   function basculerEquipement(profil, herosId, carteId) {
@@ -145,12 +169,16 @@
   // Équipe pour une épreuve. Jours 1 à 3 : le tutoriel impose les compétences. Ensuite : l'équipement du joueur.
   function equipeDuJoueur(ep, profil, jour) {
     let base = D.equipeDuJour(ep);
+    // La Chimère : remplace Kelos (à partir du jour 4)
+    const chim = jour > 3 && profil.creature === CHIMERE.id ? chimereDuJoueur(profil) : null;
+    if (chim) base = base.map(h => h.id === 'griffon' ? Object.assign(chim, { estChimere: true }) : h);
     // Créature d'équipe : remplace Kelos à partir du jour 4
     if (jour > 3 && profil.creature && profil.creature !== 'griffon' && profil.creatures.includes(profil.creature)) {
       const cr = JSON.parse(JSON.stringify(D.CREATURES.find(c => c.id === profil.creature)));
       base = base.map(h => h.id === 'griffon' ? cr : h);
     }
     return base.map(h => {
+      if (h.estChimere) return h;
       const modele = D.HEROS.concat(D.CREATURES).find(x => x.id === h.id);
       let comps;
       if (jour > 3) {
@@ -258,10 +286,14 @@
     if (jour > 3) {
       m = 1.04 + 0.07 * (profil.niveau - 1) + 0.012 * (Math.min(jour, 30) - 4) + 0.0055 * Math.max(0, jour - 30); // après le Chant I, la pente ralentit
       m *= 1 + COMPENSATION_BUTIN * bonusButin(profil);
+      // Le renfort aide beaucoup : comme pour le butin, le monde compense une partie de son aide (elle reste nette)
+      const lr = renfortLien(profil); if (lr) m *= 1.05 + 0.006 * (niveauLien(lr) - 1);
     }
     const echelle = x => Object.assign(x, { pvMax: Math.round(x.pvMax * m), attaque: Math.round(x.attaque * m) });
+    const avecRenfort = jour > 3 && !!renfortLien(profil);
     return e.map(x => {
       echelle(x);
+      if (avecRenfort && x.gardien) x.pvMax = Math.round(x.pvMax * 1.12); // un Gardien tient plus longtemps face à une créature de plus
       // Renforts de la deuxième phase d'un Gardien : préparés à la même échelle (un peu plus faibles)
       if (x.phase2 && x.phase2.renforts) x.renfortsModeles = D.ennemisDeRencontre({ ennemis: x.phase2.renforts, modif: Object.assign({}, r.modif || {}) }).map(y => {
         echelle(y); y.pvMax = Math.round(y.pvMax * 0.8); return y; });
@@ -316,26 +348,105 @@
     if (!cr) return null;
     const nouvelle = !profil.creatures.includes(id);
     if (nouvelle) profil.creatures.push(id);
-    cr.competences.forEach(c => { if (!profil.cartes[c.id]) profil.cartes[c.id] = { niveau: 1, doublons: 0 }; });
-    if (!profil.equipement[id]) profil.equipement[id] = cr.competences.map(c => c.id);
+    const base = cr.competences.filter(c => !c.lien5);
+    base.forEach(c => { if (!profil.cartes[c.id]) profil.cartes[c.id] = { niveau: 1, doublons: 0 }; });
+    if (!profil.equipement[id]) profil.equipement[id] = base.map(c => c.id);
     if ((profil.liens || []).length >= LIENS_MAX) {
-      cr.competences.forEach(c => { profil.cartes[c.id].doublons++; });
+      base.forEach(c => { profil.cartes[c.id].doublons++; });
       return { id, nouvelle, plein: true };
     }
     const lien = nouveauLien(profil, id, graine || Date.now(), date, profil.joursJoues);
     profil.liens.push(lien);
     return { id, nouvelle, lien };
   }
+  // ---------- La Chimère : forgée dans l'Antre d'Échidna à partir de cinq créatures liées (sacrifiées) ----------
+  const CHIMERE = { sang: 5, drachmes: 150, sceau: 'maia', id: 'chimere_j' };
+  const PARTIES = [
+    { id: 'tete', nom: 'Tête', desc: "donne son affinité et sa meilleure attaque" },
+    { id: 'corps', nom: 'Corps', desc: 'donne ses PV, sa défense et son trait' },
+    { id: 'pattes', nom: 'Pattes', desc: 'donnent sa vitesse et une deuxième carte' },
+    { id: 'queue', nom: 'Queue', desc: "donne une troisième carte et l'affinité de la Fureur" },
+    { id: 'attribut', nom: 'Attribut', desc: 'donne un pouvoir propre à son espèce' }
+  ];
+  const ATTRIBUTS = {
+    satyre: { nom: 'Cornes', desc: "+10 % d'attaque", appliquer: u => { u.attaque = Math.round(u.attaque * 1.1); } },
+    harpie: { nom: 'Ailes', desc: '+15 vitesse', appliquer: u => { u.vitesse += 15; } },
+    sirene: { nom: 'Voix des profondeurs', desc: '+1 énergie au départ', appliquer: u => { u.energieDepart = (u.energieDepart != null ? u.energieDepart : 2) + 1; } },
+    dryade: { nom: 'Écorce', desc: '+12 % de PV et +10 % de défense', appliquer: u => { u.pvMax = Math.round(u.pvMax * 1.12); u.defense = Math.round(u.defense * 1.1); } },
+    salamandre: { nom: 'Écailles de feu', desc: '+12 % de défense, brûle sa cible une fois sur quatre', appliquer: u => { u.defense = Math.round(u.defense * 1.12); u.competences.filter(c => c.type === 'attaque' && !c.brulure).forEach(c => { c.brulureChance = 0.25; }); } },
+    chien_cendre: { nom: 'Crocs de cendre', desc: '+10 % de coups critiques', appliquer: u => { u.critBonus = (u.critBonus || 0) + 0.1; } },
+    automate: { nom: 'Cœur de bronze', desc: '+15 % de PV', appliquer: u => { u.pvMax = Math.round(u.pvMax * 1.15); } },
+    stymphalide: { nom: 'Plumes de bronze', desc: "+8 % d'attaque et +6 vitesse", appliquer: u => { u.attaque = Math.round(u.attaque * 1.08); u.vitesse += 6; } },
+    biche: { nom: "Bois d'or", desc: '+20 % aux soins donnés', appliquer: u => { u.soinMult = (u.soinMult || 1) * 1.2; } },
+    nereide: { nom: 'Écume', desc: 'regagne 10 % des dégâts infligés', appliquer: u => { u.volVie = (u.volVie || 0) + 0.1; } },
+    crabe: { nom: 'Carapace', desc: '+18 % de défense', appliquer: u => { u.defense = Math.round(u.defense * 1.18); } }
+  };
+  const espece = id => D.CREATURES.find(c => c.id === id);
+  // Les cartes données par chaque partie (sans doublon)
+  function cartesChimere(parties) {
+    const pris = new Set();
+    const base = id => espece(id).competences.filter(c => !c.lien5);
+    const prendre = (id, filtre, tri) => { const l = base(id).filter(c => !pris.has(c.id) && filtre(c)).sort(tri)[0]; if (l) pris.add(l.id); return l || null; };
+    const parPuiss = (a, b) => (b.puissance || 0) - (a.puissance || 0);
+    const tete = prendre(parties.tete, c => c.type === 'attaque', parPuiss);
+    const pattes = prendre(parties.pattes, c => c.type !== 'attaque', parPuiss) || prendre(parties.pattes, () => true, parPuiss);
+    const queue = prendre(parties.queue, () => true, parPuiss) || prendre(parties.corps, () => true, parPuiss);
+    const aq = espece(parties.queue).affinite;
+    const fureur = { id: 'fureur_chimere', art: '🐉', nom: 'Fureur hybride', type: 'attaque', cible: 'ennemi', zone: true, puissance: 36, cout: 3, poids: 'normal', affinite: aq, etourdit: 0.1, desc: 'Touche tous les ennemis, 10 % d\'étourdir. Son affinité vient de la queue.' };
+    return [tete, pattes, queue].filter(Boolean).concat([fureur]);
+  }
+  // Modèle de base (avant les niveaux du joueur), pour l'aperçu et le combat
+  function modeleChimere(rec) {
+    const P_ = rec.parties, t = espece(P_.tete), c = espece(P_.corps), p = espece(P_.pattes);
+    if (!t || !c || !p || !espece(P_.queue) || !espece(P_.attribut)) return null;
+    return { id: CHIMERE.id, nom: rec.nom || 'Chimère', emoji: '🐉', affinite: t.affinite,
+      pvMax: Math.round(c.pvMax * 1.25), defense: Math.round(c.defense * 1.2), vitesse: p.vitesse + 10, attaque: Math.round((t.attaque + c.attaque) / 2 * 1.15),
+      competences: JSON.parse(JSON.stringify(cartesChimere(P_))), chimere: true };
+  }
+  const bonusSacrifice = niveaux => Math.min(0.3, niveaux.reduce((s, n) => s + 0.015 * Math.max(0, n - 1), 0));
+  function peutForger(profil, choix) {
+    const ok = { sceau: ((profil.histoire && profil.histoire.sceaux) || []).includes(CHIMERE.sceau), sang: (profil.sangTitan || 0) >= CHIMERE.sang, drachmes: profil.drachmes >= CHIMERE.drachmes };
+    const uids = PARTIES.map(x => choix && choix[x.id]).filter(Boolean);
+    ok.parties = uids.length === 5 && new Set(uids).size === 5 && uids.every(u => (profil.liens || []).some(l => l.uid === u));
+    ok.tout = ok.sceau && ok.sang && ok.drachmes && ok.parties;
+    return ok;
+  }
+  // Forge : les cinq créatures sont sacrifiées, la Chimère reprend leur force (lien de chacune)
+  function forgerChimere(profil, choix, nom) {
+    if (!peutForger(profil, choix).tout) return null;
+    const parties = {}, niveaux = [], trait_ = (profil.liens.find(l => l.uid === choix.corps) || {}).trait;
+    PARTIES.forEach(x => { const l = profil.liens.find(y => y.uid === choix[x.id]); parties[x.id] = l.espece; niveaux.push(niveauLien(l)); });
+    PARTIES.forEach(x => libererLien(profil, choix[x.id]));
+    profil.sangTitan -= CHIMERE.sang; profil.drachmes -= CHIMERE.drachmes;
+    profil.chimere = { nom: (nom || 'Chimère').slice(0, 20), parties, bonus: bonusSacrifice(niveaux), trait: trait_ || null, date: new Date().toISOString().slice(0, 10) };
+    profil.lienActif = null; profil.creature = CHIMERE.id;
+    return profil.chimere;
+  }
+  // La Chimère prête au combat : niveaux du joueur, cartes améliorées, attribut, trait et force des sacrifiés
+  function chimereDuJoueur(profil) {
+    if (!profil.chimere) return null;
+    const u = modeleChimere(profil.chimere); if (!u) return null;
+    u.competences = u.competences.map(c => { const n = profil.cartes[c.id]; c = n ? carteEvoluee(profil, c) : c; c.niveau = n ? n.niveau : 1; if (c.puissance) c.puissance = Math.round(c.puissance * multiplicateurCarte(c.niveau) * (1 + EVEIL_BONUS * ((n && n.eveil) || 0))); return c; });
+    u.competences.push(JSON.parse(JSON.stringify(D.HEROS[0].competences.find(c => c.type === 'garde'))));
+    const m = multiplicateurEquipe(profil.niveau) * (1 + (profil.chimere.bonus || 0));
+    u.pvMax = Math.round(u.pvMax * m); u.attaque = Math.round(u.attaque * m);
+    const at = ATTRIBUTS[profil.chimere.parties.attribut]; if (at) at.appliquer(u);
+    const t = trait(profil.chimere.trait); if (t) { t.appliquer(u); u.traitNom = t.nom; u.traitDesc = t.desc; }
+    appliquerPassifs(u, profil);
+    return u;
+  }
   function lienActif(profil) { return (profil.liens || []).find(l => l.uid === profil.lienActif) || null; }
   function choisirLien(profil, uid) {
     if (uid === 'griffon') { profil.lienActif = null; profil.creature = 'griffon'; return true; }
+    if (uid === CHIMERE.id) { if (!profil.chimere) return false; profil.lienActif = null; profil.creature = CHIMERE.id; return true; }
     const l = (profil.liens || []).find(x => x.uid === uid); if (!l) return false;
-    profil.lienActif = uid; profil.creature = l.espece; return true;
+    profil.lienActif = uid; profil.creature = l.espece; if (profil.renfort === uid) profil.renfort = null; return true;
   }
   function libererLien(profil, uid) {
     const k = (profil.liens || []).findIndex(x => x.uid === uid); if (k < 0) return false;
     const l = profil.liens.splice(k, 1)[0];
     if (profil.lienActif === uid) { profil.lienActif = null; profil.creature = 'griffon'; }
+    if (profil.renfort === uid) profil.renfort = null;
     // plus aucune créature de cette espèce : elle quitte la liste des créatures (ses cartes restent dans la collection)
     if (!profil.liens.some(x => x.espece === l.espece)) profil.creatures = profil.creatures.filter(id => id !== l.espece);
     return true;
@@ -505,7 +616,7 @@
     peutEvoluer, evoluer, carteEvoluee, lierCreature, liable, noterCodex, lienBonus, appliquerChoix, bonusDuJour,
     choixEnAttente, choisirVoie, choisirSerment, gloireDepart, secondSouffle, appliquerPassifs,
     QUALITES, ROUTE, offrandeDisponible, ouvrirOffrande, remplirAmphore, qualiteSerie, prochainPalier, reclamerRoute, ecartJours,
-    NIVEAU_MAX_CARTE, NIVEAU_MAX_EQUIPE, SLOTS, slots, EVEIL_MAX, EVEIL_BONUS, PRIX_EXEMPLAIRE, coutEveil, drachmesEveil, peutEveiller, eveiller, SEUILS_LIEN, niveauLien, progresserLien, LIENS_MAX, TRAITS, trait, lienActif, choisirLien, libererLien, NOMS_RARETE, COULEURS_RARETE,
+    NIVEAU_MAX_CARTE, NIVEAU_MAX_EQUIPE, SLOTS, slots, NIVEAU_CARTE_LIEN, apprendreCarteLien, renfortLien, renfortDuJoueur, CHIMERE, PARTIES, ATTRIBUTS, modeleChimere, peutForger, forgerChimere, chimereDuJoueur, bonusSacrifice, EVEIL_MAX, EVEIL_BONUS, PRIX_EXEMPLAIRE, coutEveil, drachmesEveil, peutEveiller, eveiller, SEUILS_LIEN, niveauLien, progresserLien, LIENS_MAX, TRAITS, trait, lienActif, choisirLien, libererLien, NOMS_RARETE, COULEURS_RARETE,
     initialiser, rarete, carteInfo, coutAmelioration, peutAmeliorer, ameliorer, basculerEquipement,
     equipeDuJoueur, ennemisPourJoueur, bonusButin, COMPENSATION_BUTIN, butin, xpPourNiveau, gains, ajouterXp, herosDisponibles, genererDon, appliquerDon,
     multiplicateurCarte, multiplicateurEquipe, invite, departager

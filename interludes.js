@@ -177,5 +177,15 @@
     return lignes.map((l, k) => ({ titre: titre || 'Révélation', scene: sc(), qui: l[0], texte: l[1], d: 5, son: k === 0 ? 'evolue' : null }));
   }
 
-  racine.Interlude = { jouer, chapitre, gardien, sceau, revelation, DECORS, DECOR_CHAP, enCours: () => !!actif };
+  // Naissance de la Chimère : les cinq parties se rejoignent, puis elle apparaît
+  function naissance(emojis, nom) {
+    const pos = [[60, 70], [300, 70], [40, 230], [320, 230], [180, 40]];
+    return [
+      { titre: "L'Antre d'Échidna", son: 'evolue', d: 4, qui: 'narrateur', texte: 'Échidna coud les bêtes entre elles, fil par fil.',
+        scene: `${DECORS.ciel()}${halo(180, 160, 70)}${emojis.map((e, k) => `<g class="il-converge" style="--dx:${180 - pos[k][0]}px;--dy:${160 - pos[k][1]}px;${d(0.2 + k * 0.25)}">${img(e, pos[k][0], pos[k][1], 46)}</g>${filOr(pos[k][0], pos[k][1], 180, 160, 0.2 + k * 0.25)}`).join('')}` },
+      { titre: nom, son: 'niveau', d: 4.5, qui: 'narrateur', texte: nom + ' ouvre les yeux. Elle se souvient de chacune.',
+        scene: `${DECORS.ciel()}${halo(180, 150, 90)}<g class="il-surgit">${img('🐉', 180, 150, 120)}</g>${emojis.map((e, k) => `<g class="il-pop" style="${d(1 + k * 0.15)}">${img(e, 70 + k * 55, 262, 22)}</g>`).join('')}${tampon(nom.toUpperCase().slice(0, 14))}` }
+    ];
+  }
+  racine.Interlude = { jouer, chapitre, gardien, sceau, revelation, naissance, DECORS, DECOR_CHAP, enCours: () => !!actif };
 })(window);

@@ -571,9 +571,19 @@
   .interlude .il-fil { stroke-dasharray: 400; stroke-dashoffset: 400; animation: ilFil 1.6s ease-out both; filter: drop-shadow(0 0 4px #f6d27a); } @keyframes ilFil { to { stroke-dashoffset: 0; } }
   .interlude .il-halo { animation: ilHalo 2.6s ease-in-out infinite; } @keyframes ilHalo { 50% { opacity: .55; } }
   .interlude .il-fissure { stroke-dasharray: 30; stroke-dashoffset: 30; animation: ilFil .5s ease-out both, ilLueur .8s ease-in-out 3s infinite; }
+  .interlude .il-converge { animation: ilConverge 1.6s ease-in-out both; } @keyframes ilConverge { 0% { opacity: 0; transform: none; } 20% { opacity: 1; } 100% { opacity: .2; transform: translate(var(--dx), var(--dy)) scale(.4); } }
+  .tuile.bloquee { opacity: .35; }
   .interlude .il-rature { stroke-dasharray: 40; stroke-dashoffset: 40; animation: ilFil .3s ease-out both; }
   .interlude .il-ciseaux { animation: ilCiseaux 1.6s ease-in-out .6s both; } @keyframes ilCiseaux { 0% { transform: scale(1.4) rotate(-30deg); opacity: 0; } 40% { opacity: 1; transform: scale(1) rotate(0); } 70% { transform: scale(1.05) rotate(-14deg); } 100% { transform: scale(1) rotate(0); } }
   .interlude .il-chute { animation: ilChute 2s ease-in both; } @keyframes ilChute { from { opacity: 0; } 20% { opacity: 1; } to { transform: translateY(260px) rotate(40deg); opacity: 0; } }
+  /* Créatures : renfort, conseil du jour */
+  #allies .unite { min-width: 0; } #allies:has(.renfortU) { gap: 5px; }
+  .unite.renfortU { flex: 0 0 54px; min-width: 54px; padding: 4px 2px; opacity: .92; border-style: dashed; overflow: hidden; }
+  .unite.renfortU .nom { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .unite.renfortU .e { font-size: 24px; } .unite.renfortU .nom { font-size: 10px; } .unite.renfortU .small { font-size: 9px; color: var(--doux); }
+  .rebours { display: flex; gap: 3px; justify-content: center; margin: 3px 0 1px; } .rebours b { width: 8px; height: 8px; border-radius: 50%; border: 1px solid var(--or); } .rebours b.on { background: var(--or); }
+  .conseilB { font-size: 11px; display: flex; gap: 4px; justify-content: center; margin-top: 2px; } .conseilB .up { color: #5fd17a; } .conseilB .down { color: #e05b4b; }
+  .conseilJour { margin: 6px 0 10px; padding: 8px 10px; border-radius: 10px; background: rgba(95,209,122,.12); border-left: 3px solid #5fd17a; font-size: 14px; line-height: 1.35; }
   /* Le récit dans les combats : enjeu du jour, étape de chaque rencontre, fin de chapitre */
   .enjeu { margin: 8px 0 4px; padding: 7px 10px; border-left: 3px solid var(--or); background: rgba(224,176,79,.12); border-radius: 0 8px 8px 0; font-size: 14px; line-height: 1.35; }
   .enjeu b { color: var(--or); }

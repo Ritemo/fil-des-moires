@@ -3,6 +3,7 @@
    Options (variables d'environnement) :
      REEL=1   équipe réaliste : talismans (niveau 1 au jour 10, 2 au jour 25, 3 au jour 40) et butin équipé
      DE=31    n'affiche que les jours à partir de celui-ci
+     RENFORT=dryade  une créature liée en renfort dès le jour 6 (son lien progresse à chaque victoire)
    Le joueur simulé améliore ses cartes dès qu'il peut, prend les dons, choisit la première option des choix. */
 const M = require('../engine.js'), D = require('../data.js'), P = require('../progression.js');
 const E = require('../epreuves.js'), A = require('../activites.js'), B = require('../butin.js');
@@ -20,7 +21,7 @@ function jouerJour(profil, jour, graine) {
   for (let k = 0; k < ep.rencontres.length; k++) {
     const r = ep.rencontres[k];
     etat = M.creerCombat({ graine: graine + k * 101, allies: JSON.parse(JSON.stringify(allies)), ennemis: P.ennemisPourJoueur(r, profil, jour), reprise, gloire,
-      gloireActive: ep.gloire, chaleur: !!ep.chaleur, maree: !!ep.maree });
+      gloireActive: ep.gloire, chaleur: !!ep.chaleur, maree: !!ep.maree, renfort: P.renfortDuJoueur(profil) });
     let garde = 0;
     while (!etat.fini && garde++ < 800) {
       const d = M.debutTour(etat);
@@ -44,7 +45,14 @@ function campagne(n) {
   if (REEL) A.initialiser(profil);
   const res = [];
   for (let jour = 1; jour <= FIN; jour++) {
+    if (process.env.RENFORT && jour === 6) { const l = P.lierCreature(profil, process.env.RENFORT, n, dateDu(jour)); if (l && l.lien) profil.renfort = l.lien.uid; }
+    if (process.env.CHIMERE && jour === +process.env.CHIMERE) { // CHIMERE=32 : forge une Chimère type ce jour-là (sirène, crabe, harpie, salamandre, chien de cendre)
+      const uids = ['sirene', 'crabe', 'harpie', 'salamandre', 'chien_cendre'].map(id => (P.lierCreature(profil, id, n + id, dateDu(jour)).lien || {}).uid);
+      profil.sangTitan = 9; profil.drachmes += 200; profil.histoire.sceaux = profil.histoire.sceaux.includes('maia') ? profil.histoire.sceaux : profil.histoire.sceaux.concat('maia');
+      P.forgerChimere(profil, { tete: uids[0], corps: uids[1], pattes: uids[2], queue: uids[3], attribut: uids[4] }, 'Sim');
+    }
     const r = jouerJour(profil, jour, 1000 * n + jour * 7);
+    if (r.victoire && P.renfortLien(profil)) P.progresserLien(profil, P.renfortLien(profil));
     profil.joursJoues = jour;
     res.push({ jour, jc: r.ep.jc || r.ep.jour, chant: r.ep.chant || 'I', titre: r.ep.titre, victoire: r.victoire, gardien: r.ep.rencontres.some(x => x.ennemis.some(id => D.ENNEMIS[id].gardien)) });
     const g = P.bonusDuJour(P.gains(r.victoire, r.etoiles), r.ep);

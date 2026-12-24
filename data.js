@@ -466,7 +466,8 @@
       competences: [
         { id: 'corne_l', art: '🐐', nom: 'Coup de corne', type: 'attaque', cible: 'ennemi', puissance: 40, cout: 0, poids: 'normal', affinite: 'airain', desc: 'Une charge tête baissée.' },
         { id: 'flute_l', art: '🪈', nom: 'Flûte de Pan', type: 'attaque', cible: 'ennemi', zone: true, puissance: 22, cout: 3, poids: 'normal', affinite: 'sylve', etourdit: 0.2, desc: 'Sylve. Touche tous les ennemis, 20 % d\'étourdir chacun.' },
-        { id: 'vin_l', art: '🍷', nom: 'Vin de Dionysos', type: 'soin', cible: 'allie', puissance: 42, cout: 2, poids: 'normal', affinite: 'sylve', desc: 'Rend environ 42 PV à un allié.' }
+        { id: 'vin_l', art: '🍷', nom: 'Vin de Dionysos', type: 'soin', cible: 'allie', puissance: 42, cout: 2, poids: 'normal', affinite: 'sylve', desc: 'Rend environ 42 PV à un allié.' },
+        { id: 'bacchanale_l', art: '🍇', nom: 'Bacchanale', type: 'attaque', cible: 'ennemi', zone: true, puissance: 26, cout: 3, poids: 'normal', affinite: 'sylve', affaiblit: { tours: 2, chance: 0.5 }, lien5: true, secret: true, desc: 'Sylve. Touche tous les ennemis, une chance sur deux de les affaiblir. Apprise au lien de niveau 5.' }
       ] },
     { id: 'harpie', nom: 'Harpie', emoji: '🦇', role: 'Créature liée', titre: 'l\'aile noire', affinite: 'vent',
       pvMax: 105, attaque: 30, defense: 11, vitesse: 140, energieDepart: 2,
@@ -475,7 +476,8 @@
       competences: [
         { id: 'griffes_l', art: '🪶', nom: 'Griffes', type: 'attaque', cible: 'ennemi', puissance: 30, cout: 0, poids: 'leger', affinite: 'airain', desc: 'Légère : elle rejoue vite.' },
         { id: 'bourrasque_l', art: '🌪️', nom: 'Bourrasque', type: 'attaque', cible: 'ennemi', puissance: 50, cout: 2, poids: 'normal', affinite: 'vent', desc: 'Vent, fort contre le Roc.' },
-        { id: 'cristrident_l', art: '📣', nom: 'Cri strident', type: 'attaque', cible: 'ennemi', puissance: 18, cout: 1, poids: 'leger', affinite: 'vent', recul: 60, desc: 'Légère. Repousse la cible loin dans la File.' }
+        { id: 'cristrident_l', art: '📣', nom: 'Cri strident', type: 'attaque', cible: 'ennemi', puissance: 18, cout: 1, poids: 'leger', affinite: 'vent', recul: 60, desc: 'Légère. Repousse la cible loin dans la File.' },
+        { id: 'cyclone_l', art: '🌪️', nom: 'Œil du cyclone', type: 'attaque', cible: 'ennemi', puissance: 58, cout: 2, poids: 'normal', affinite: 'vent', voleEnergie: 1, lien5: true, secret: true, desc: "Vent. Vole 1 énergie à la cible. Apprise au lien de niveau 5." }
       ] },
     { id: 'sirene', nom: 'Sirène', emoji: '🧜‍♀️', role: 'Créature liée', titre: 'la voix des récifs', affinite: 'onde',
       pvMax: 115, attaque: 29, defense: 13, vitesse: 122, energieDepart: 2,
@@ -484,7 +486,8 @@
       competences: [
         { id: 'vague_l', art: '🌊', nom: 'Vague', type: 'attaque', cible: 'ennemi', puissance: 44, cout: 1, poids: 'normal', affinite: 'onde', desc: 'Onde, forte contre la Flamme.' },
         { id: 'chant_l', art: '🎶', nom: 'Chant des abysses', type: 'attaque', cible: 'ennemi', zone: true, puissance: 18, cout: 3, poids: 'normal', affinite: 'onde', etourdit: 0.3, desc: 'Onde. Touche tous les ennemis, 30 % d\'étourdir chacun.' },
-        { id: 'ecume_l', art: '🫧', nom: 'Écume', type: 'soin', cible: 'allie', puissance: 36, cout: 2, poids: 'leger', affinite: 'onde', desc: 'Légère. Rend environ 36 PV à un allié.' }
+        { id: 'ecume_l', art: '🫧', nom: 'Écume', type: 'soin', cible: 'allie', puissance: 36, cout: 2, poids: 'leger', affinite: 'onde', desc: 'Légère. Rend environ 36 PV à un allié.' },
+        { id: 'abysses_l', art: '🐚', nom: 'Appel des abysses', type: 'attaque', cible: 'ennemi', puissance: 60, cout: 2, poids: 'normal', affinite: 'onde', etourdit: 0.25, lien5: true, secret: true, desc: "Onde. 25 % d'étourdir. Apprise au lien de niveau 5." }
       ] },
     { id: 'dryade', nom: 'Dryade', emoji: '🧚‍♀️', role: 'Créature liée', titre: 'la sève retrouvée', affinite: 'sylve',
       pvMax: 120, attaque: 26, defense: 14, vitesse: 104, energieDepart: 2,
@@ -493,7 +496,8 @@
       competences: [
         { id: 'epines_l', art: '🌵', nom: 'Épines', type: 'attaque', cible: 'ennemi', puissance: 42, cout: 1, poids: 'normal', affinite: 'sylve', desc: 'Sylve, forte contre l\'Onde (et l\'Hydre).' },
         { id: 'seve_l', art: '🌿', nom: 'Sève verte', type: 'soin', cible: 'allie', puissance: 46, cout: 2, poids: 'normal', affinite: 'sylve', desc: 'Rend environ 46 PV à un allié.' },
-        { id: 'racines_l', art: '🌳', nom: 'Racines', type: 'attaque', cible: 'ennemi', zone: true, puissance: 20, cout: 3, poids: 'normal', affinite: 'sylve', etourdit: 0.25, desc: 'Sylve. Touche tous les ennemis, 25 % d\'étourdir chacun.' }
+        { id: 'racines_l', art: '🌳', nom: 'Racines', type: 'attaque', cible: 'ennemi', zone: true, puissance: 20, cout: 3, poids: 'normal', affinite: 'sylve', etourdit: 0.25, desc: 'Sylve. Touche tous les ennemis, 25 % d\'étourdir chacun.' },
+        { id: 'etreinte_l', art: '🌳', nom: 'Étreinte des racines', type: 'attaque', cible: 'ennemi', puissance: 48, cout: 2, poids: 'normal', affinite: 'sylve', poison: { tours: 3, part: 0.25 }, lien5: true, secret: true, desc: 'Sylve. Empoisonne la cible. Apprise au lien de niveau 5.' }
       ] },
     { id: 'salamandre', nom: 'Salamandre', emoji: '🦎', role: 'Créature liée', titre: 'la braise apprivoisée', affinite: 'flamme',
       pvMax: 125, attaque: 31, defense: 13, vitesse: 112, energieDepart: 2,
@@ -502,7 +506,8 @@
       competences: [
         { id: 'langue_l', art: '🔥', nom: 'Langue de feu', type: 'attaque', cible: 'ennemi', puissance: 38, cout: 1, poids: 'normal', affinite: 'flamme', brulure: { tours: 2, degats: 8 }, desc: 'Flamme. Brûle la cible 2 tours.' },
         { id: 'queue_l', art: '🦎', nom: 'Coup de queue', type: 'attaque', cible: 'ennemi', puissance: 40, cout: 0, poids: 'leger', affinite: 'airain', desc: 'Léger. Un coup vif.' },
-        { id: 'gerbe_l', art: '✨', nom: "Gerbe d'étincelles", type: 'attaque', cible: 'ennemi', zone: true, puissance: 26, cout: 3, poids: 'normal', affinite: 'flamme', brulure: { tours: 2, degats: 6 }, desc: 'Flamme. Touche et brûle tous les ennemis.' }
+        { id: 'gerbe_l', art: '✨', nom: "Gerbe d'étincelles", type: 'attaque', cible: 'ennemi', zone: true, puissance: 26, cout: 3, poids: 'normal', affinite: 'flamme', brulure: { tours: 2, degats: 6 }, desc: 'Flamme. Touche et brûle tous les ennemis.' },
+        { id: 'souffle_l', art: '🔥', nom: 'Souffle de braise', type: 'attaque', cible: 'ennemi', zone: true, puissance: 30, cout: 3, poids: 'normal', affinite: 'flamme', brulure: { tours: 2, degats: 8 }, lien5: true, secret: true, desc: 'Flamme. Touche et brûle tous les ennemis. Apprise au lien de niveau 5.' }
       ] },
     { id: 'chien_cendre', nom: 'Chien de cendre', emoji: '🐕', role: 'Créature liée', titre: 'le fidèle de suie', affinite: 'ombre',
       pvMax: 115, attaque: 32, defense: 11, vitesse: 140, energieDepart: 2,
@@ -511,7 +516,8 @@
       competences: [
         { id: 'morsure_l', art: '🐕', nom: 'Morsure sombre', type: 'attaque', cible: 'ennemi', puissance: 22, coups: 2, cout: 1, poids: 'normal', affinite: 'ombre', desc: 'Ombre. Frappe deux fois, forte contre la Lumière.' },
         { id: 'croc_l', art: '🦷', nom: 'Croc de suie', type: 'attaque', cible: 'ennemi', puissance: 36, cout: 0, poids: 'leger', affinite: 'airain', desc: 'Léger. Il joue très vite.' },
-        { id: 'meute_l', art: '🐾', nom: 'Hurlement de meute', type: 'attaque', cible: 'ennemi', zone: true, puissance: 22, cout: 3, poids: 'normal', affinite: 'ombre', etourdit: 0.2, desc: 'Ombre. Touche tous les ennemis, 20 % d\'étourdir chacun.' }
+        { id: 'meute_l', art: '🐾', nom: 'Hurlement de meute', type: 'attaque', cible: 'ennemi', zone: true, puissance: 22, cout: 3, poids: 'normal', affinite: 'ombre', etourdit: 0.2, desc: 'Ombre. Touche tous les ennemis, 20 % d\'étourdir chacun.' },
+        { id: 'curee_l', art: '🦴', nom: 'Curée', type: 'attaque', cible: 'ennemi', puissance: 34, coups: 2, cout: 2, poids: 'normal', affinite: 'ombre', drain: 0.3, lien5: true, secret: true, desc: 'Ombre. Deux morsures qui rendent des PV. Apprise au lien de niveau 5.' }
       ] },
     { id: 'automate', nom: 'Automate de bronze', emoji: '🤖', role: 'Créature liée', titre: 'la servante sans maître', affinite: 'airain',
       pvMax: 165, attaque: 27, defense: 22, vitesse: 92, energieDepart: 2,
@@ -520,7 +526,8 @@
       competences: [
         { id: 'poing_l', art: '🤖', nom: 'Poing de bronze', type: 'attaque', cible: 'ennemi', puissance: 42, cout: 0, poids: 'normal', affinite: 'airain', desc: 'Un coup lourd de bronze.' },
         { id: 'vapeur_l', art: '♨️', nom: 'Jet de vapeur', type: 'attaque', cible: 'ennemi', puissance: 44, cout: 1, poids: 'normal', affinite: 'onde', desc: 'Onde, forte contre la Flamme (et les Forges).' },
-        { id: 'bouclier_l', art: '🛡️', nom: 'Engrenage', type: 'bouclier', cible: 'aucune', zone: true, cout: 2, poids: 'normal', affinite: 'airain', desc: 'Toute l\'équipe prend moitié moins de dégâts au prochain coup reçu.' }
+        { id: 'bouclier_l', art: '🛡️', nom: 'Engrenage', type: 'bouclier', cible: 'aucune', zone: true, cout: 2, poids: 'normal', affinite: 'airain', desc: 'Toute l\'équipe prend moitié moins de dégâts au prochain coup reçu.' },
+        { id: 'marteau_l', art: '🔨', nom: "Marteau d'Héphaïstos", type: 'attaque', cible: 'ennemi', puissance: 62, cout: 2, poids: 'lourd', affinite: 'airain', briseGarde: 2, lien5: true, secret: true, desc: 'Brise la garde de la cible (-40 % de défense, 2 tours). Apprise au lien de niveau 5.' }
       ] },
     { id: 'stymphalide', nom: 'Oiseau du Stymphale', emoji: '🐦', role: 'Créature liée', titre: 'la plume de bronze', affinite: 'airain',
       pvMax: 100, attaque: 31, defense: 15, vitesse: 130, energieDepart: 2,
@@ -529,7 +536,8 @@
       competences: [
         { id: 'bec_l', art: '🐦', nom: 'Bec de bronze', type: 'attaque', cible: 'ennemi', puissance: 38, cout: 0, poids: 'leger', affinite: 'airain', desc: 'Léger. Il rejoue vite.' },
         { id: 'pique_l', art: '🪶', nom: 'Piqué', type: 'attaque', cible: 'ennemi', puissance: 54, cout: 2, poids: 'normal', affinite: 'airain', desc: 'Un piqué depuis le ciel.' },
-        { id: 'plumes_l', art: '✨', nom: 'Pluie de plumes', type: 'attaque', cible: 'ennemi', zone: true, puissance: 24, cout: 3, poids: 'normal', affinite: 'airain', desc: 'Touche tous les ennemis.' }
+        { id: 'plumes_l', art: '✨', nom: 'Pluie de plumes', type: 'attaque', cible: 'ennemi', zone: true, puissance: 24, cout: 3, poids: 'normal', affinite: 'airain', desc: 'Touche tous les ennemis.' },
+        { id: 'pique_bronze_l', art: '🪶', nom: 'Piqué de bronze', type: 'attaque', cible: 'ennemi', puissance: 64, cout: 2, poids: 'normal', affinite: 'vent', critique: 0.25, lien5: true, secret: true, desc: 'Vent. 25 % de coup critique en plus. Apprise au lien de niveau 5.' }
       ] },
     { id: 'biche', nom: 'Biche de Cérynie', emoji: '🦌', role: 'Créature liée', titre: "l'amie d'Artémis", affinite: 'lumiere',
       pvMax: 120, attaque: 24, defense: 14, vitesse: 134, energieDepart: 2,
@@ -538,7 +546,8 @@
       competences: [
         { id: 'sabot_l', art: '🦌', nom: 'Coup de sabot', type: 'attaque', cible: 'ennemi', puissance: 34, cout: 0, poids: 'leger', affinite: 'airain', desc: 'Léger. Elle rejoue vite.' },
         { id: 'eclatdor_l', art: '🌟', nom: "Éclat d'or", type: 'attaque', cible: 'ennemi', puissance: 44, cout: 1, poids: 'normal', affinite: 'lumiere', desc: "Lumière, forte contre l'Ombre." },
-        { id: 'benediction_l', art: '🌙', nom: "Bénédiction d'Artémis", type: 'soin', cible: 'allie', zone: true, puissance: 26, cout: 3, poids: 'normal', affinite: 'lumiere', desc: 'Soigne toute l\'équipe (environ 26 PV chacun).' }
+        { id: 'benediction_l', art: '🌙', nom: "Bénédiction d'Artémis", type: 'soin', cible: 'allie', zone: true, puissance: 26, cout: 3, poids: 'normal', affinite: 'lumiere', desc: 'Soigne toute l\'équipe (environ 26 PV chacun).' },
+        { id: 'lune_l', art: '🌕', nom: 'Flèche de lune', type: 'attaque', cible: 'ennemi', puissance: 56, cout: 2, poids: 'normal', affinite: 'lumiere', etourdit: 0.2, lien5: true, secret: true, desc: "Lumière. 20 % d'étourdir. Apprise au lien de niveau 5." }
       ] },
     { id: 'nereide', nom: 'Néréide', emoji: '🧜‍♀️', role: 'Créature liée', titre: 'la fille de Nérée', affinite: 'onde',
       pvMax: 122, attaque: 30, defense: 12, vitesse: 124, energieDepart: 2,
@@ -547,7 +556,8 @@
       competences: [
         { id: 'flot_l', art: '🌊', nom: 'Flot', type: 'attaque', cible: 'ennemi', puissance: 40, cout: 1, poids: 'normal', affinite: 'onde', desc: 'Onde, forte contre la Flamme.' },
         { id: 'caresse_l', art: '🐚', nom: 'Caresse de la mer', type: 'soin', cible: 'allie', puissance: 46, cout: 2, poids: 'normal', affinite: 'onde', desc: 'Rend environ 46 PV à un allié.' },
-        { id: 'grandemaree_l', art: '🌀', nom: 'Grande marée', type: 'attaque', cible: 'ennemi', zone: true, puissance: 26, cout: 3, poids: 'normal', affinite: 'onde', etourdit: 0.15, desc: 'Onde. Touche tous les ennemis, 15 % d\'étourdir chacun.' }
+        { id: 'grandemaree_l', art: '🌀', nom: 'Grande marée', type: 'attaque', cible: 'ennemi', zone: true, puissance: 26, cout: 3, poids: 'normal', affinite: 'onde', etourdit: 0.15, desc: 'Onde. Touche tous les ennemis, 15 % d\'étourdir chacun.' },
+        { id: 'source_l', art: '💧', nom: 'Source vive', type: 'soin', cible: 'allie', puissance: 40, regen: { tours: 2, pct: 0.05 }, cout: 2, poids: 'normal', affinite: 'onde', lien5: true, secret: true, desc: 'Soigne un allié (environ 40 PV), puis il se régénère 2 tours. Apprise au lien de niveau 5.' }
       ] },
     { id: 'crabe', nom: 'Crabe de Carcinos', emoji: '🦀', role: 'Créature liée', titre: 'la pince des récifs', affinite: 'roc',
       pvMax: 178, attaque: 27, defense: 24, vitesse: 88, energieDepart: 2,
@@ -556,7 +566,8 @@
       competences: [
         { id: 'pince_l', art: '🦀', nom: 'Pince', type: 'attaque', cible: 'ennemi', puissance: 40, cout: 0, poids: 'normal', affinite: 'roc', desc: 'Roc, fort contre la Foudre.' },
         { id: 'tenaille_l', art: '✂️', nom: 'Tenaille', type: 'attaque', cible: 'ennemi', puissance: 24, coups: 2, cout: 1, poids: 'normal', affinite: 'airain', desc: 'Frappe deux fois.' },
-        { id: 'carapace_l', art: '🪸', nom: 'Carapace de corail', type: 'bouclier', cible: 'aucune', zone: true, cout: 2, poids: 'normal', affinite: 'roc', desc: 'Toute l\'équipe prend moitié moins de dégâts au prochain coup reçu.' }
+        { id: 'carapace_l', art: '🪸', nom: 'Carapace de corail', type: 'bouclier', cible: 'aucune', zone: true, cout: 2, poids: 'normal', affinite: 'roc', desc: 'Toute l\'équipe prend moitié moins de dégâts au prochain coup reçu.' },
+        { id: 'raz_l', art: '🦀', nom: 'Raz de corail', type: 'attaque', cible: 'ennemi', puissance: 58, cout: 2, poids: 'lourd', affinite: 'roc', bouclierSoi: true, lien5: true, secret: true, desc: 'Roc. Frappe, puis le crabe se protège. Apprise au lien de niveau 5.' }
       ] }
   ];
 
@@ -738,6 +749,8 @@
     discret: "Tu connais les bases. Désormais je me tais, sauf pour les nouveautés. Le bouton 💡 te donne un indice si tu en veux un.",
     poids: "Chaque action a un poids. Léger : tu rejoues vite. Lourd : tu frappes fort, mais tu recules dans la File. Le jeton en pointillés te montre où.",
     garde: "La Garde : protège un allié. Le prochain coup qui le vise sera pour toi, et tu n'en prendras que la moitié. Regarde les intentions pour savoir qui protéger.",
+    renfort: "Une créature en renfort ne prend pas de place dans l'équipe : elle intervient seule toutes les 3 actions de tes héros, avec son don (soin, bouclier, marque, énergie...). Elle progresse aussi en lien à chaque victoire.",
+    chimere: "Ta Chimère remplace Kelos dans l'équipe. Tu peux reprendre Kelos quand tu veux, depuis l'Enclos ou la préparation. Ses cartes viennent des espèces sacrifiées : améliorer ces cartes la renforce aussi.",
     comboEnnemi: "Attention : une annonce ennemie en violet 💥 prépare un combo sur un de tes héros. Mets-le en garde (la garde efface sa marque et amortit le coup), étourdis l'ennemi, ou abats-le avant qu'il joue.",
     combo: "Le bouton violet : cette carte ferait réagir un ennemi déjà marqué. La roue ☯️ liste tous les combos de ton équipe, et la fiche de chaque carte dit avec quelles cartes elle réagit.",
     reaction: "Une réaction ! Ton coup a frappé une cible marquée par une autre affinité. Varie les affinités de ton équipe et enchaîne-les : la roue ☯️ en haut de l'écran donne toutes les paires.",
@@ -836,6 +849,9 @@
     { cat: 'Épreuve', icone: '🔁', terme: 'Mode Écho', texte: "Dans l'Entraînement 🎯 : rejouer la dernière épreuve pour tester une autre équipe. Aucune récompense." },
     { cat: 'Épreuve', icone: '⭐', terme: 'Étoiles', texte: "3 : victoire sans perte. 2 : un héros tombé. 1 : victoire de justesse." },
     { cat: 'Épreuve', icone: '⏪', terme: 'Rattrapage', texte: "Chaque jour manqué donne droit à une épreuve de plus, à jouer quand tu veux (3 au maximum en réserve). L'accueil propose alors « Rattraper un jour »." },
+    { cat: 'Créatures', icone: '🐾', terme: 'Renfort', texte: "Une créature liée qui ne prend pas de place dans l'équipe : elle intervient seule toutes les 3 actions de tes héros, avec le don de son espèce (Dryade : soigne l'équipe ; Automate et Crabe : bouclier ; Sirène : marque Onde ; Harpie : donne de l'énergie ; Satyre : affaiblit ; Salamandre : brûle ; Chien de cendre : mord deux fois ; Stymphalide : frappe tous les ennemis ; Biche : régénération ; Néréide : soigne et efface les marques). On la choisit à la préparation ou dans sa fiche de l'Enclos." },
+    { cat: 'Créatures', icone: '🔗', terme: 'Lien', texte: "Chaque victoire avec une créature (dans l'équipe ou en renfort) renforce son lien : niveau 8 au plus, +5 % de PV et d'attaque par niveau. Au niveau 5, son espèce apprend une carte de lien." },
+    { cat: 'Créatures', icone: '🐉', terme: 'Chimère', texte: "Après le premier Sceau, l'Antre d'Échidna (dans l'Enclos) forge une Chimère à partir de cinq créatures liées, sacrifiées : la tête donne l'affinité et la meilleure attaque, le corps les PV et la défense, les pattes la vitesse et une carte, la queue une carte et l'affinité de la Fureur hybride, l'attribut un pouvoir. Coût : 5 sangs de Titan (paliers du Titan, Gardiens vaincus) et 150 drachmes. Plus les liens sacrifiés étaient forts, plus elle l'est." },
     { cat: 'Combat', icone: '🎯', terme: 'Entraînement', texte: "Sous le bouton de l'épreuve : des leçons courtes et sans risque (réactions, parer un combo, interrompre un grand coup, rôles ennemis), 40 drachmes à la première réussite. On y trouve aussi l'Écho : rejouer la dernière épreuve sans récompense." },
     { cat: 'Combat', icone: '💡', terme: 'Revanche', texte: "Après une défaite, Clotho donne un indice précis sur l'adversaire. Contre un Gardien, chaque défaite donne aussi un soutien pour la revanche : +8 % de PV et d'attaque (jusqu'à +16 %), jusqu'à la victoire." },
     { cat: 'Combat', icone: '🔎', terme: 'Fiche en combat', texte: "Touche une carte (ou appuie longtemps pendant que tu vises) pour lire sa fiche : affinité, faiblesses, rôle, états en cours, prochain coup et combo annoncé." },

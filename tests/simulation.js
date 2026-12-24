@@ -100,5 +100,19 @@ console.log('Tests OK');
   assert.strictEqual((M2.comboSur(e4, z, heros, ze.competences[0]) || {}).reaction, 'electrocution', 'combo ennemi repéré');
   const ev4 = M2.agir(e4, heros.uid, 'garde', heros.uid);
   assert(!heros.etats.marque && ev4.some(x => x.type === 'marqueEffacee'), 'la garde efface la marque');
+  // Renfort : il ne joue pas dans la file, n'est jamais visé, et intervient toutes les 4 actions des héros
+  const Dd = require('../data.js'), Pp = require('../progression.js');
+  const e5 = M2.creerCombat({ graine: 5, allies: Dd.HEROS.slice(0, 2), ennemis: [Dd.ENNEMIS.satyre], renfort: Object.assign({}, Dd.CREATURES.find(c => c.id === 'dryade')) });
+  assert(!M2.vivants(e5).some(u => u.renfort) && !M2.vivants(e5, 'allie').some(u => u.renfort), 'le renfort reste hors de la file');
+  let interv = 0;
+  for (let k = 0; k < 4; k++) { const h = M2.vivants(e5, 'allie')[k % 2]; interv += M2.agir(e5, h.uid, 'garde', h.uid).filter(x => x.type === 'renfort').length; }
+  assert.strictEqual(interv, 1, 'une intervention du renfort toutes les 4 actions');
+  // Chimère : forge et combat
+  const prof = Pp.initialiser({ pseudo: 't', drachmes: 400 }); prof.sangTitan = 5; prof.histoire.sceaux = ['maia']; prof.niveau = 5;
+  const uids = ['crabe', 'sirene', 'harpie', 'salamandre', 'chien_cendre'].map(id => Pp.lierCreature(prof, id, 1, '2026-12-24').lien.uid);
+  const ch = Pp.forgerChimere(prof, { tete: uids[1], corps: uids[0], pattes: uids[2], queue: uids[3], attribut: uids[4] }, 'Test');
+  assert(ch && prof.liens.length === 0 && prof.sangTitan === 0 && prof.creature === Pp.CHIMERE.id, 'la Chimère est forgée, les créatures sacrifiées');
+  const cu = Pp.chimereDuJoueur(prof);
+  assert(cu.affinite === 'onde' && cu.competences.some(c => c.id === 'fureur_chimere') && cu.critBonus >= 0.1, 'la Chimère prend la tête, la Fureur et l\'attribut');
   console.log('Réactions, provocation et phases : OK');
 }
