@@ -190,6 +190,14 @@ Il commence le lendemain de la victoire sur l'Hydre éveillée (le jeu note ce j
 - Décors : quatre peintures du domaine public téléchargées par le robot Décors (`outils/decors.py`, il les cherche sur Wikimedia Commons).
 - Si Campé n'est pas vaincue au jour 60 du récit, la finale revient chaque jour (un peu plus facile à chaque tentative). Ensuite, des épreuves générées avec les ennemis des Forges, en attendant le Chant III.
 
+## Le récit dans les combats (version 1.42.0)
+
+- Nouveau fichier **recit.js** : pour chacun des 90 jours, un **enjeu** (pourquoi ce jour compte pour la quête du chapitre) et, pour chacune des 240 rencontres, une **étape** (ce que ce combat accomplit dans l'histoire). Un test (tests/recit.js) vérifie qu'aucune rencontre n'en manque.
+- L'enjeu s'affiche sur l'accueil (🎯 Enjeu) et en dernière ligne de la scène du jour. L'étape s'affiche avant chaque rencontre (« Étape 1 sur 3 »), sous le nom de la rencontre pendant le combat et dans le journal.
+- **Fins de chapitre** : quand un nouveau chapitre s'ouvre, on lit d'abord comment s'est terminé le précédent, avec le nombre de jours tenus. Deux versions selon que l'Errant a tenu au moins les deux tiers des jours, ou non : les défaites comptent dans le récit.
+- Enjeux posés plus tôt : dès le jour 1, Clotho dit pourquoi elle a filé l'Errant. Les quêtes des chapitres I à III disent où l'on va (l'étang noir) et pourquoi.
+- Scènes plus lisibles : chaque réplique reste affichée le temps de la lire (environ 45 ms par lettre, entre 1,6 et 4,5 secondes). « Passer » affiche tout d'un coup.
+
 ## Combat épuré, entraînement, revanche, voyage (version 1.41.0)
 
 - **Écran de combat allégé** : l'affinité devient une pastille sur l'emoji, les PV s'affichent dans la barre, le rôle et les faiblesses passent en petits coins, les états tiennent sur une ligne (au-delà de 4 : « +n »). Les annonces ennemies tiennent sur une ligne : 🎯 cible et dégâts, 💥 et l'icône de la réaction en cas de combo, ⚠️ et le nom pour un grand coup.

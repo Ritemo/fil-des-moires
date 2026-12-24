@@ -331,11 +331,27 @@
     if (!liste.length) html += '<p>Ta première épreuve t\'apprendra quelque chose.</p>';
     ouvrirModale('📖 Ce que tu sais', html);
   }
+  // Fin du chapitre précédent : ce que l'Errant a tenu (ou pas), pour relier les chapitres
+  const ORDRE_CHAP = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
+  function bilanChapitre(num) {
+    const ch = [].concat(C.CHAPITRES, C2 ? C2.CHAPITRES : [], C3 ? C3.CHAPITRES : []).find(c => c.num === num); if (!ch) return null;
+    const jcR = r => (r.chant === 'II' || r.chant === 'III' ? r.jc : r.jour);
+    const jours = {};
+    profil.rangs.filter(r => !r.echo && jcR(r) >= ch.debut && jcR(r) <= ch.fin).forEach(r => { const k = jcR(r); jours[k] = jours[k] || r.victoire; });
+    const n = Object.keys(jours).length, g = Object.values(jours).filter(Boolean).length;
+    return n ? { ch, n, g, tenu: g >= Math.ceil(n * 2 / 3) } : null;
+  }
+  function finChapitrePrecedent(num) {
+    const i = ORDRE_CHAP.indexOf(num); if (i < 1 || !window.Recit) return '';
+    const b = bilanChapitre(ORDRE_CHAP[i - 1]); if (!b) return '';
+    const f = Recit.FINS_CHAPITRE[b.ch.num]; if (!f) return '';
+    return `<div class="finChap"><div class="chroChap">Fin du chapitre ${b.ch.num} : ${b.ch.titre} · ${b.g} jour${b.g > 1 ? 's' : ''} tenu${b.g > 1 ? 's' : ''} sur ${b.n}</div><div class="sceneModale">${repliqueHtml(b.tenu ? f.tenu : f.fragile)}</div></div>`;
+  }
   // Page d'ouverture d'un chapitre (montrée une fois, et à la demande)
   function pageChapitre(ep) {
     const ch = Q() && ep.chapitre && Q().CHAPITRES[ep.chapitre.num]; if (!ch) return false;
     const debutChant = ep.chapitre.num === 'I' || ep.chapitre.num === 'V' || ep.chapitre.num === 'IX';
-    ouvrirModale('Chapitre ' + ep.chapitre.num + ' : ' + ep.chapitre.titre, (debutChant ? `<p class="small"><i>${Q().CHANTS[chantEp(ep)]}</i></p>` : '') +
+    ouvrirModale('Chapitre ' + ep.chapitre.num + ' : ' + ep.chapitre.titre, finChapitrePrecedent(ep.chapitre.num) + (debutChant ? `<p class="small"><i>${Q().CHANTS[chantEp(ep)]}</i></p>` : '') +
       `<div class="sceneModale">${ch.ouverture.map(repliqueHtml).join('')}</div><div class="quete"><div class="t">🧵 Ta quête</div><div class="obj">${ch.objectif}</div></div>`);
     return true;
   }
@@ -429,6 +445,9 @@
     $('titreEpreuve').textContent = 'Jour ' + jour + ' · ' + ep.titre;
     $('dateJour').textContent = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
     $('presage').textContent = ep.presage;
+    const enj = window.Recit && Recit.enjeu(jcEp(ep));
+    $('enjeuJour').innerHTML = enj ? '<b>🎯 Enjeu :</b> ' + enj : '';
+    $('enjeuJour').style.display = enj ? 'block' : 'none';
     $('nouveau').textContent = '✨ ' + (ep.nouveau || '');
     $('nouveau').style.display = fait || !ep.nouveau ? 'none' : 'block';
     $('chapitreAccueil').textContent = nomChapitre(ep);
@@ -1424,7 +1443,7 @@
     };
     return true;
   }
-  $('versionJeu').innerHTML = 'Version 1.41.0 · illustrations Fluent Emoji (MIT)<br>Décors : peintures du domaine public (Chichkine, Friedrich, Böcklin, von Klenze), Wikimedia Commons';
+  $('versionJeu').innerHTML = 'Version 1.42.0 · illustrations Fluent Emoji (MIT)<br>Décors : peintures du domaine public (Chichkine, Friedrich, Böcklin, von Klenze), Wikimedia Commons';
   $('reglagesOk').onclick = () => { if (partie && ecranAvantReglages) ecran(ecranAvantReglages); else accueil(); };
   $('reglageClotho').onchange = e => { profil.clotho = e.target.value; sauver(); };
 
@@ -1462,7 +1481,8 @@
   function montrerScene(ep, suite) {
     $('sceneChap').textContent = nomChapitre(ep);
     $('sceneTitre').textContent = 'Jour ' + ep.jour + ' · ' + ep.titre.replace(/^Le Prologue : /, '');
-    $('sceneLignes').innerHTML = ep.scene.map(repliqueHtml).join('');
+    const enjS = window.Recit && Recit.enjeu(jcEp(ep));
+    $('sceneLignes').innerHTML = ep.scene.map(repliqueHtml).join('') + (enjS ? `<div class="replique enjeuL"><div class="enjeu"><b>🎯 Aujourd'hui :</b> ${enjS}</div></div>` : '');
     $('sceneChoix').innerHTML = '';
     const lignes = [...$('sceneLignes').children];
     let i = 0, minuteur = null, coupe = false;
@@ -1471,10 +1491,13 @@
     const suivante = () => {
       if (coupe || i >= lignes.length) return;
       const k = i++; lignes[k].classList.add('vue');
-      const apres = () => { if (i === lignes.length) fin(); else minuteur = setTimeout(suivante, T_(VOIX.actif() ? 350 : 1300)); };
+      // le temps de lire : environ 45 ms par lettre (entre 1,6 et 4,5 s) sans les voix
+      const lg = ((ep.scene[k] || [0, enjS || ''])[1] || '').length;
+      const apres = () => { if (i === lignes.length) fin(); else minuteur = setTimeout(suivante, T_(VOIX.actif() ? 350 : Math.max(1600, Math.min(4500, 45 * lg)))); };
       // si la voix échoue ou s'arrête trop tôt, on laisse quand même le temps de lire
-      const t0 = Date.now(), lecture = T_(Math.min(1300, 25 * ep.scene[k][1].length));
-      if (VOIX.actif()) VOIX.dire(ep.scene[k][0], ep.scene[k][1]).then(() => { if (!coupe) setTimeout(apres, Math.max(0, lecture - (Date.now() - t0))); }); else apres();
+      const ligne = ep.scene[k] || ['narrateur', enjS || ''];
+      const t0 = Date.now(), lecture = T_(Math.min(1300, 25 * ligne[1].length));
+      if (VOIX.actif() && ep.scene[k]) VOIX.dire(ligne[0], ligne[1]).then(() => { if (!coupe) setTimeout(apres, Math.max(0, lecture - (Date.now() - t0))); }); else apres();
     };
     $('sceneOk').textContent = 'Passer'; $('sceneOk').style.display = 'block';
     $('sceneOk').onclick = () => {
@@ -1558,6 +1581,8 @@
   function presenterEnnemis() {
     const r = partie.ep.rencontres[partie.rencontre];
     $('introTitre').textContent = r.nom + ' · ce qui t\'attend';
+    const et = !partie.mode && window.Recit ? Recit.etape(jcEp(partie.ep), r.nom) : null, nR = partie.ep.rencontres.length;
+    $('introEtape').innerHTML = et ? `<div class="etapeRec"><span class="n">${nR > 1 ? 'Étape ' + (partie.rencontre + 1) + ' sur ' + nR + ' · ' : ''}${r.nom}</span>${et}</div>` : '';
     $('introListe').innerHTML = (partie.mode ? partie.ennemis : P.ennemisPourJoueur(r, profil, partie.jour)).map(ficheEnnemi).join('');
     ecran('intro');
     if (partie.rencontre === 0 && !(partie.mode === 'labyrinthe' && partie.salle > 1)) avertirTalismans();
@@ -1608,7 +1633,9 @@
     if (partie.mode) partie.etat.unites.filter(u => u.camp === 'ennemi').forEach(u => { u.liable = false; });
     else partie.etat.unites.filter(u => u.camp === 'ennemi').forEach(u => { u.liable = P.liable(u.id); P.noterCodex(profil, u.id, 'vu'); });
     partie.pvAff = {};
-    $('nomRencontre').textContent = r.nom;
+    const etC = !partie.mode && window.Recit ? Recit.etape(jcEp(partie.ep), r.nom) : null;
+    $('nomRencontre').innerHTML = echapper(r.nom) + (etC ? `<span class="etapeCombat">${echapper(etC)}</span>` : '');
+    if (etC && !partie.echo) journal('📜 ' + etC);
     $('journal').innerHTML = '';
     $('blocGloire').style.display = partie.ep.gloire ? 'flex' : 'none';
     $('btnIndice').style.display = guidage() === 'discrete' ? 'inline-block' : 'none';

@@ -39,6 +39,7 @@
       scene: [
         ['narrateur', "Une clairière. De la rosée, un glaive d'airain dans l'herbe, et toi, sans nom ni souvenir."],
         ['clotho', "Ah, tu t'éveilles. Ne cherche pas ton nom : je l'ai gardé. Pour l'instant, tu es l'Errant."],
+        ['clotho', "Je t'ai filé pour une raison : le monde s'effiloche, et toi seul peux suivre les fils jusqu'à ce qui les tire. Mais d'abord, apprends à tenir debout."],
         ['clotho', "Quelqu'un vient. Il a bu plus que de raison, et son fil est tout emmêlé. Lève ton glaive."]
       ],
       fin: {

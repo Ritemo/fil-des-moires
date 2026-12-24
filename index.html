@@ -521,6 +521,14 @@
   .intention { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; font-size: 12px; }
   .intention b { color: #ffd49a; } .intention .inom { display: block; font-size: 10px; color: #ffb3a8; overflow: hidden; text-overflow: ellipsis; }
   .ficheEtats div { margin: 4px 0; font-size: 13px; }
+  /* Le récit dans les combats : enjeu du jour, étape de chaque rencontre, fin de chapitre */
+  .enjeu { margin: 8px 0 4px; padding: 7px 10px; border-left: 3px solid var(--or); background: rgba(224,176,79,.12); border-radius: 0 8px 8px 0; font-size: 14px; line-height: 1.35; }
+  .enjeu b { color: var(--or); }
+  .parchemin .enjeu { color: #3a2a18; background: rgba(140,90,30,.12); border-left-color: #8a5a1e; } .parchemin .enjeu b { color: #6a3e10; }
+  #introEtape .etapeRec { margin: 8px 0 12px; padding: 10px 12px; background: #f5e6c8; color: #2a1a10; border-radius: 10px; font-size: 15px; line-height: 1.4; box-shadow: 0 2px 8px rgba(0,0,0,.35); }
+  #introEtape .etapeRec .n { display: block; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: #8a5a1e; margin-bottom: 3px; }
+  .etapeCombat { display: block; font-size: 11px; color: var(--doux); font-style: italic; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 62vw; }
+  .finChap { margin: 4px 0 10px; } .finChap .chroChap { margin-top: 0; }
   .voyage { margin: 8px 0; padding: 8px 6px; background: var(--carte); border: 1px solid var(--bord); border-radius: 12px; }
   .voyage .vl { display: flex; align-items: center; justify-content: space-between; }
   .voyage .vl i { flex: 1; height: 2px; background: var(--bord); margin: 0 1px; min-width: 4px; }
@@ -742,6 +750,7 @@
       <h2 id="titreEpreuve"></h2>
       <div style="font-size:13px;color:#6b5440" id="dateJour"></div>
       <p class="presage" id="presage"></p>
+      <div class="enjeu" id="enjeuJour"></div>
       <div class="nouveau" id="nouveau"></div>
       <div class="precedemment" id="precedemment"></div>
       <div class="apercuJour" id="apercuJour"></div>
@@ -838,6 +847,7 @@
   <!-- Présentation des ennemis -->
   <section class="ecran" id="intro">
     <div class="info" id="introTitre"></div>
+    <div id="introEtape"></div>
     <div id="introListe" class="bestiaire"></div>
     <div style="flex:1"></div>
     <button class="principal" id="btnCombat">Au combat</button>
@@ -919,6 +929,7 @@
 <script src="chant2.js"></script>
 <script src="chant3.js"></script>
 <script src="quete.js"></script>
+<script src="recit.js"></script>
 <script src="epreuves.js"></script>
 <script src="sync.js"></script>
 <script src="emojis.js"></script>

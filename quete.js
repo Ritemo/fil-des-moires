@@ -8,25 +8,26 @@
   'use strict';
 
   const CHANTS = {
-    I: "Le monde s'effiloche : des fils se défont, des villages oublient. Quelque part sous l'étang noir, une pierre qui retient un Titan se fissure.",
+    I: "Le monde s'effiloche : des fils se défont, des villages oublient. Tout descend vers l'étang noir, où une pierre qui retient un Titan se fissure. Il faut l'atteindre avant ceux qui veulent la briser.",
     II: "Le Sceau de Maïa tient, mais il y en a sept. Le deuxième, sous les Monts du Nord, ferme les portes du Tartare. Et tu viens d'apprendre d'où tu viens.",
     III: "Deux Sceaux tiennent. Le troisième dort à l'Ouest, sous la mer. Le fil de Phaéna s'use, et Atropos le sait."
   };
 
   const CHAPITRES = {
-    I: { objectif: "Comprendre pourquoi le monde s'effiloche, et suivre le fil d'or qui pend vers l'étang noir.",
+    I: { objectif: "Protéger Myrtos, le village qui oublie, et trouver ce qui le ronge. Tous les fils qui se défont descendent vers l'étang noir.",
       ouverture: [
         ['clotho', "Tu t'éveilles sans nom ni souvenir. C'est normal : je t'ai filé cette nuit, en secret de mes sœurs."],
         ['clotho', "Le monde s'effiloche, Errant. Des fils se défont, des villages oublient leurs enfants. Je veux savoir pourquoi, et toi seul peux aller voir sans être coupé."],
-        ['clotho', "Commence par Myrtos, le village des bergers. Ensuite, suis les fils qui se défont. Ils te mèneront quelque part."]
+        ['clotho', "Une seule chose est sûre : tout ce qui se défait descend vers l'étang noir, là où dort la bête à plusieurs têtes. Ce qu'elle garde, je n'ose pas encore le nommer."],
+        ['clotho', "Commence par Myrtos, le village des bergers : c'est là que l'oubli est le plus fort. Défends-le, et suis les fils qui se défont."]
       ] },
-    II: { objectif: "Trouver qui coupe les fils, et pourquoi tout ce qui s'effiloche semble descendre vers l'étang.",
+    II: { objectif: "Rejoindre les Eldrans avant leur départ. Leurs chants racontent ce qu'on a enfermé sous l'étang, il y a mille ans.",
       ouverture: [
         ['clotho', "À Myrtos, tu as vu les premiers fils se défaire, et un fil d'or coupé net qui pendait vers l'étang noir."],
         ['clotho', "Les Eldrans, le vieux peuple des chants, savent peut-être ce qui se passe. Leurs ruines sont à l'Est. Va les voir avant qu'ils ne partent."],
         ['phaena', "Et moi, je veux comprendre pourquoi je ne vois pas ton fil. Je n'ai jamais rien vu de pareil."]
       ] },
-    III: { objectif: "Arrêter les Effilés, ceux qui coupent leurs propres souvenirs au nom d'Atropos, avant qu'ils n'atteignent l'étang.",
+    III: { objectif: "Arrêter les Effilés et leur cheffe, Lysandre. Ils marchent vers l'étang pour y briser ce que les Eldrans ont enfermé.",
       ouverture: [
         ['clotho', "Les Effilés. Des mortels qui prient ma sœur Atropos et brûlent les chants pour oublier. Ils marchent sur Myrtos."],
         ['clotho', "Atropos coupe les fils d'en haut. Eux les coupent d'en bas. Ensemble, ils défont la trame plus vite que je ne la file."],
