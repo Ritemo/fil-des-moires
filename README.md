@@ -190,6 +190,15 @@ Il commence le lendemain de la victoire sur l'Hydre éveillée (le jeu note ce j
 - Décors : quatre peintures du domaine public téléchargées par le robot Décors (`outils/decors.py`, il les cherche sur Wikimedia Commons).
 - Si Campé n'est pas vaincue au jour 60 du récit, la finale revient chaque jour (un peu plus facile à chaque tentative). Ensuite, des épreuves générées avec les ennemis des Forges, en attendant le Chant III.
 
+## Interludes animés aux moments charnières (version 1.44.0)
+
+- Nouveau fichier **interludes.js** : de courtes transitions animées au format « stories » (comme le film de Carton Plein) : barres de progression, scène animée en SVG et CSS, bulle du personnage qui parle. Toucher à droite pour avancer, à gauche pour revenir, appui long pour mettre en pause, « Passer » pour fermer. Les voix lisent les bulles si elles sont activées.
+- **Ouverture de chapitre** : carte-titre sur le décor du chapitre (bois, ruines, Effilés, étang, Nord, Forge, lave, Tartare, mer, île de Circé, détroit, phare), fin du chapitre précédent avec le nombre de jours tenus, répliques d'ouverture, puis la quête. Remplace la fenêtre d'ouverture (toujours lisible par « ↺ Le chapitre »).
+- **Entrée d'un Gardien** : il surgit sur le décor du chapitre, avec son nom et l'étape du récit.
+- **Sceau tenu** : la pierre d'étoile et ses chaînes, le tampon « Sceau tenu », puis les sept Sceaux avec ceux déjà tenus. Après Kétos, le fil du premier Errant remonte des abysses.
+- **Révélations** (une seule fois) avant la scène des jours 20 (les ciseaux dans le ciel), 22 (ce qui dort sous l'étang), 31 (le quatrième fuseau), 46 (la statue sans visage), 55 (Atropos) et 86 (le sommet du phare).
+- Les robots de test ne voient pas les interludes (sauf window.INTERLUDE_TEST).
+
 ## Récit resserré, défaites qui comptent, bêtes à leur place (version 1.43.0)
 
 - **Jours 10 à 12 et 19 réécrits** pour faire avancer l'enquête : Phaéna voit la pierre d'étoile sous l'étang (jour 11), la mosaïque des thermes montre sept étoiles sur une bête enchaînée et quelqu'un l'a grattée, Dionysos a vu les hommes en gris rôder autour de la bibliothèque (jour 12, ce qui mène à l'incendie du jour 13), l'Errant rêve du nom de Maïa avant qu'on le lui dise (jour 19). « Ce que tu sais » suit.

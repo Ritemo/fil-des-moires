@@ -361,6 +361,12 @@
     profil.vus.chapitres = profil.vus.chapitres || [];
     if (profil.vus.chapitres.includes(ep.chapitre.num)) return false;
     profil.vus.chapitres.push(ep.chapitre.num); sauver();
+    if (window.Interlude) {
+      const ch = Q().CHAPITRES[ep.chapitre.num], i = ORDRE_CHAP.indexOf(ep.chapitre.num), b = i > 0 && bilanChapitre(ORDRE_CHAP[i - 1]);
+      const f = b && window.Recit && Recit.FINS_CHAPITRE[b.ch.num];
+      Interlude.jouer(Interlude.chapitre({ num: ep.chapitre.num, titre: ep.chapitre.titre, chant: chantEp(ep), fin: f ? (b.tenu ? f.tenu : f.fragile) : null, bilan: b ? `Fin du chapitre ${b.ch.num} · ${b.g} jour${b.g > 1 ? 's' : ''} tenu${b.g > 1 ? 's' : ''} sur ${b.n}` : '', ouverture: ch ? ch.ouverture : [], objectif: ch && ch.objectif }));
+      return true;
+    }
     return pageChapitre(ep);
   }
   // « Demain… » : l'épreuve suivante, pour relier les jours
@@ -1443,7 +1449,7 @@
     };
     return true;
   }
-  $('versionJeu').innerHTML = 'Version 1.43.0 · illustrations Fluent Emoji (MIT)<br>Décors : peintures du domaine public (Chichkine, Friedrich, Böcklin, von Klenze), Wikimedia Commons';
+  $('versionJeu').innerHTML = 'Version 1.44.0 · illustrations Fluent Emoji (MIT)<br>Décors : peintures du domaine public (Chichkine, Friedrich, Böcklin, von Klenze), Wikimedia Commons';
   $('reglagesOk').onclick = () => { if (partie && ecranAvantReglages) ecran(ecranAvantReglages); else accueil(); };
   $('reglageClotho').onchange = e => { profil.clotho = e.target.value; sauver(); };
 
@@ -1463,9 +1469,21 @@
     const suite = () => { if (jour > 3) ouvrirCollection(true); else presenterEnnemis(); };
     const nouveaux = echo ? [] : Object.keys(ep.equipe).filter(id => !profil.compagnons.includes(id));
     const enchainer = () => { const id = nouveaux.shift(); if (id) presenterCompagnon(id, enchainer); else suite(); };
-    if (!echo && ep.scene && ep.scene.length) montrerScene(ep, () => ensuite(enchainer, 0));
-    else ensuite(enchainer, 0);
+    const lancerScene = () => { if (!echo && ep.scene && ep.scene.length) montrerScene(ep, () => ensuite(enchainer, 0)); else ensuite(enchainer, 0); };
+    // Les grandes révélations s'ouvrent sur un interlude animé (une seule fois)
+    const rev = !echo && window.Interlude && REVELATIONS[jcEp(ep)], cleRev = 'rev' + jcEp(ep);
+    if (rev && !profil.vus[cleRev]) { profil.vus[cleRev] = true; sauver(); Interlude.jouer(Interlude.revelation(rev.id, rev.lignes, rev.titre), lancerScene); }
+    else lancerScene();
   }
+  // Révélations : un court interlude animé avant la scène du jour
+  const REVELATIONS = {
+    20: { id: 'atropos', titre: 'Les ciseaux dans le ciel', lignes: [['narrateur', "Au crépuscule, le ciel s'est ouvert."], ['narrateur', "Deux lames immenses se sont refermées, et des fils d'or sont tombés comme une pluie."]] },
+    22: { id: 'kronar', titre: "Ce qui dort sous l'étang", lignes: [['narrateur', "Cette nuit, l'étang a débordé. Sous l'eau noire, quelque chose de très vieux respire."], ['narrateur', "Sept étoiles enchaînent une bête plus ancienne que les dieux. L'une d'elles se fissure."]] },
+    31: { id: 'fuseau', titre: 'Le quatrième fuseau', lignes: [['narrateur', "Sur le Grand Métier, il y a quatre fuseaux. Trois tournent depuis toujours."], ['narrateur', "Le quatrième n'avait jamais tourné. Une nuit, Clotho l'a fait tourner. Une fois. Une seule."]] },
+    46: { id: 'statue', titre: 'La statue sans visage', lignes: [['narrateur', "Au centre du labyrinthe, une statue de bronze, un glaive à la main."], ['narrateur', "Quelqu'un a effacé son visage au burin. Il y a très longtemps."]] },
+    55: { id: 'atropos', titre: 'Atropos', lignes: [['narrateur', "Devant les Portes du Tartare, une femme voilée attend, des ciseaux à la main."], ['atropos', "Enfin. Je te vois, Errant."]] },
+    86: { id: 'atropos', titre: 'Au sommet du phare', lignes: [['narrateur', "Au sommet du phare, les ciseaux d'or sont ouverts."], ['narrateur', "Entre les deux lames, un fil très fin, presque transparent. Celui de Phaéna."]] }
+  };
 
   // ---------- Récit : scènes, choix, Chronique ----------
   function nomChapitre(ep) {
@@ -1585,6 +1603,15 @@
   }
   function presenterEnnemis() {
     const r = partie.ep.rencontres[partie.rencontre];
+    // Un Gardien se lève : courte transition animée avant de le présenter
+    const g = !partie.mode && !partie.echo && window.Interlude && r.ennemis.map(id => D.ENNEMIS[id]).find(x => x && x.gardien);
+    partie.gardiensVus = partie.gardiensVus || {};
+    if (g && !partie.gardiensVus[partie.rencontre]) {
+      partie.gardiensVus[partie.rencontre] = true;
+      const pg = D.PAROLES_GARDIENS && D.PAROLES_GARDIENS[g.id];
+      const texte = (window.Recit && Recit.etape(jcEp(partie.ep), r.nom)) || (pg && pg[0].replace(/^\*|\*$/g, '')) || '';
+      return Interlude.jouer(Interlude.gardien({ emoji: g.emoji, nom: g.nom, decor: partie.ep.chapitre && Interlude.DECOR_CHAP[partie.ep.chapitre.num] }, texte), presenterEnnemis);
+    }
     $('introTitre').textContent = r.nom + ' · ce qui t\'attend';
     const et = !partie.mode && window.Recit ? Recit.etape(jcEp(partie.ep), r.nom) : null, nR = partie.ep.rencontres.length;
     $('introEtape').innerHTML = et ? `<div class="etapeRec"><span class="n">${nR > 1 ? 'Étape ' + (partie.rencontre + 1) + ' sur ' + nR + ' · ' : ''}${r.nom}</span>${et}</div>` : '';
@@ -1741,7 +1768,7 @@
       if (victoire) { const pl = P.progresserLien(profil); if (pl) setTimeout(() => toast('🔗 ' + (pl.lien.surnom || pl.lien.espece) + ' : lien de niveau ' + pl.niveau + ' (+' + 5 * (pl.niveau - 1) + ' % de PV et d\'attaque)'), 2500); }
       const sceau = partie.ep.sceau || 'maia';
       if (victoire && partie.ep.final && !profil.histoire.sceaux.includes(sceau)) {
-        profil.histoire.sceaux.push(sceau);
+        profil.histoire.sceaux.push(sceau); partie.sceauTenu = sceau;
         if (sceau === 'maia' && !profil.histoire.debutChant2) profil.histoire.debutChant2 = partie.jour + 1;
         if (sceau === 'campe' && !profil.histoire.debutChant3) profil.histoire.debutChant3 = partie.jour + 1;
         if (partie.ep.epilogue) partie.epilogue = partie.ep.epilogue;
@@ -1757,6 +1784,13 @@
       sauver();
     }
     ecran('fin');
+    if (partie.sceauTenu && window.Interlude) {
+      const NOMS_SCEAUX = { maia: 'Le Sceau de Maïa', campe: 'Le Sceau des Monts', ketos: 'Le Sceau du Couchant' };
+      const fv = partie.ep.fin && partie.ep.fin.victoire, seq = Interlude.sceau(NOMS_SCEAUX[partie.sceauTenu] || 'Le Sceau', profil.histoire.sceaux.length, fv ? fv[1] : '', fv ? fv[0] : 'clotho');
+      if (partie.sceauTenu === 'ketos') seq.push(...Interlude.revelation('filPremier', [['narrateur', "Dans la gorge de Kétos, un fil d'or, enroulé sur lui-même depuis des siècles."], ['narrateur', "Le fil du premier Errant."]], 'Au fond des abysses'));
+      partie.sceauTenu = null;
+      setTimeout(() => Interlude.jouer(seq), 600);
+    }
     document.querySelector('#fin .tapis').style.display = '';
     $('finTitre').textContent = victoire ? 'Le fil tient' : 'Le fil a cédé';
     $('finEtoiles').textContent = victoire ? '★'.repeat(etoiles) + '☆'.repeat(3 - etoiles) : '✕';

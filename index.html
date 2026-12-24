@@ -521,6 +521,59 @@
   .intention { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; font-size: 12px; }
   .intention b { color: #ffd49a; } .intention .inom { display: block; font-size: 10px; color: #ffb3a8; overflow: hidden; text-overflow: ellipsis; }
   .ficheEtats div { margin: 4px 0; font-size: 13px; }
+  /* ---------- Interludes : transitions animées aux moments charnières (format stories) ---------- */
+  .interlude { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; padding: calc(env(safe-area-inset-top) + 8px) 12px calc(env(safe-area-inset-bottom) + 12px);
+    background: radial-gradient(90% 60% at 50% 30%, #241830, #07050a 75%); color: #f3e9dc; touch-action: none; user-select: none; animation: ilFondu .35s ease both; }
+  .interlude.sortie { animation: ilSortie .28s ease both; }
+  .interlude.pause *, .interlude.pause *::before, .interlude.pause *::after { animation-play-state: paused !important; }
+  @keyframes ilFondu { from { opacity: 0; } } @keyframes ilSortie { to { opacity: 0; transform: scale(1.03); } }
+  .il-barres { display: flex; gap: 4px; } .il-barres i { flex: 1; height: 3px; border-radius: 2px; background: rgba(255,255,255,.22); overflow: hidden; }
+  .il-barres i b { display: block; height: 100%; width: 0; background: var(--or); } .il-barres i.vu b { width: 100%; }
+  .il-barres i.en-cours b { animation: ilBarre var(--dur) linear both; } @keyframes ilBarre { to { width: 100%; } }
+  .il-haut { display: flex; justify-content: space-between; align-items: center; margin: 8px 2px; color: var(--or); font-variant: small-caps; font-size: 16px; letter-spacing: .04em; }
+  .il-scene { flex: 0 1 auto; width: 100%; aspect-ratio: 6 / 5; margin: auto 0 0; min-height: 0; border-radius: 16px; overflow: hidden; border: 1px solid rgba(224,176,79,.35); background: #0d0a12; animation: ilZoom 9s ease-out both; }
+  .il-scene svg { display: block; width: 100%; height: 100%; }
+  @keyframes ilZoom { from { transform: scale(1.04); } to { transform: scale(1); } }
+  .il-legende { display: flex; gap: 10px; align-items: flex-start; margin: 12px 0 auto; background: #f5e6c8; color: #2a1a10; border-radius: 14px; padding: 10px 12px; box-shadow: 0 4px 14px rgba(0,0,0,.5); animation: ilIn .45s ease .25s both; }
+  .il-legende.recit { background: #2b2030; color: #efe3ff; border: 1px solid #6b558a; font-style: italic; }
+  .il-legende p { margin: 0; font-size: 16px; line-height: 1.4; } .il-legende b { display: block; font-size: 12px; color: #8a5a1e; font-variant: small-caps; font-style: normal; }
+  .il-por { flex: 0 0 40px; height: 40px; border-radius: 50%; background: #2a1d14; display: grid; place-items: center; } .il-por img { width: 30px; height: 30px; } .il-por span { font-size: 26px; }
+  .il-indice { text-align: center; font-size: 12px; opacity: .55; margin-top: 8px; }
+  .interlude > .il-indice:only-of-type { margin-top: auto; }
+  .il-obj { font-family: Georgia, serif; color: #2a1a10; font-size: 16px; line-height: 1.4; text-align: center; }
+  .interlude svg * { transform-box: fill-box; transform-origin: center; }
+  .interlude .il-tourbillon, .interlude .il-faisceau, .interlude .il-tampon, .interlude .il-ciseaux, .interlude .il-tourne { transform-box: view-box; }
+  @keyframes ilIn { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+  .interlude .il-pop { animation: ilPop .55s ease both; } @keyframes ilPop { 0% { opacity: 0; transform: scale(.6); } 70% { opacity: 1; transform: scale(1.08); } 100% { opacity: 1; transform: scale(1); } }
+  .interlude .il-in { animation: ilIn .6s ease both; }
+  .interlude .il-scint { animation: ilScint 2.6s ease-in-out infinite; } @keyframes ilScint { 50% { opacity: .2; } }
+  .interlude .il-luciole { animation: ilLuciole 3s ease-in-out infinite; } @keyframes ilLuciole { 0%, 100% { opacity: 0; transform: translate(0, 0); } 50% { opacity: 1; transform: translate(6px, -10px); } }
+  .interlude .il-brume { animation: ilBrume 6s ease-in-out infinite alternate; } @keyframes ilBrume { to { transform: translateX(40px); } }
+  .interlude .il-marche { animation: ilMarche 7s linear both; } @keyframes ilMarche { from { opacity: 0; transform: translateX(-60px); } 15% { opacity: 1; } to { opacity: 1; transform: translateX(90px); } }
+  .interlude .il-etincelle { animation: ilEtincelle 2.4s ease-out infinite; } @keyframes ilEtincelle { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(-90px); } }
+  .interlude .il-pouls { animation: ilPouls 1.6s ease-in-out infinite; } @keyframes ilPouls { 50% { transform: scale(1.18); opacity: 1; } }
+  .interlude .il-onde { animation: ilOnde 3.3s ease-out infinite; } @keyframes ilOnde { from { transform: scale(.4); opacity: .7; } to { transform: scale(3); opacity: 0; } }
+  .interlude .il-fumee { animation: ilFumee 4s ease-out infinite; } @keyframes ilFumee { from { transform: translateY(0); opacity: .6; } to { transform: translateY(-70px) scale(1.6); opacity: 0; } }
+  .interlude .il-cendre { animation: ilCendre 4s linear infinite; } @keyframes ilCendre { from { transform: translateY(0); } to { transform: translate(20px, 200px); opacity: 0; } }
+  .interlude .il-lueur { animation: ilLueur 1.8s ease-in-out infinite; } @keyframes ilLueur { 50% { opacity: .55; } }
+  .interlude .il-lave { animation: ilLave 3s ease-in-out infinite alternate; } .interlude .il-lave.l2 { animation-duration: 2.2s; } @keyframes ilLave { to { transform: translateX(-30px); } }
+  .interlude .il-entrebaille { animation: ilEntre 4s ease-in-out infinite alternate; } @keyframes ilEntre { to { transform: scaleX(2.2); opacity: .7; } }
+  .interlude .il-chaine { stroke-dashoffset: 400; animation: ilChaine 1.4s ease-out both; } @keyframes ilChaine { from { stroke-dashoffset: 400; opacity: 0; } to { stroke-dashoffset: 0; opacity: 1; } }
+  .interlude .il-vague { animation: ilVague 2.6s ease-in-out infinite alternate; } @keyframes ilVague { to { transform: translateX(10px); } }
+  .interlude .il-tangue { animation: ilTangue 2.8s ease-in-out infinite; } @keyframes ilTangue { 50% { transform: rotate(-5deg) translateY(3px); } }
+  .interlude .il-tourbillon { animation: ilTourne 3s linear infinite; } @keyframes ilTourne { to { transform: rotate(360deg); } }
+  .interlude .il-tourne { animation: ilTourne 2.5s linear infinite both; }
+  .interlude .il-faisceau { animation: ilFaisceau 4s ease-in-out infinite alternate; } @keyframes ilFaisceau { from { transform: rotate(-25deg); } to { transform: rotate(205deg); } }
+  .interlude .il-surgit { animation: ilSurgit 1.4s cubic-bezier(.2,.9,.3,1.2) both; } @keyframes ilSurgit { from { opacity: 0; transform: translateY(80px) scale(.7); } to { opacity: 1; transform: none; } }
+  .interlude .il-bulle { animation: ilBulle 4s ease-in infinite; } @keyframes ilBulle { to { transform: translateY(-300px); opacity: 0; } }
+  .interlude .il-oeil { animation: ilOeil 4s ease-in-out infinite; } @keyframes ilOeil { 0%, 30% { transform: scaleY(.05); } 45%, 90% { transform: scaleY(1); } 100% { transform: scaleY(.05); } }
+  .interlude .il-tampon { animation: ilTampon .55s ease both; } @keyframes ilTampon { 0% { opacity: 0; transform: rotate(-6deg) scale(2.2); } 60% { opacity: 1; transform: rotate(-6deg) scale(.92); } 100% { opacity: 1; transform: rotate(-6deg) scale(1); } }
+  .interlude .il-fil { stroke-dasharray: 400; stroke-dashoffset: 400; animation: ilFil 1.6s ease-out both; filter: drop-shadow(0 0 4px #f6d27a); } @keyframes ilFil { to { stroke-dashoffset: 0; } }
+  .interlude .il-halo { animation: ilHalo 2.6s ease-in-out infinite; } @keyframes ilHalo { 50% { opacity: .55; } }
+  .interlude .il-fissure { stroke-dasharray: 30; stroke-dashoffset: 30; animation: ilFil .5s ease-out both, ilLueur .8s ease-in-out 3s infinite; }
+  .interlude .il-rature { stroke-dasharray: 40; stroke-dashoffset: 40; animation: ilFil .3s ease-out both; }
+  .interlude .il-ciseaux { animation: ilCiseaux 1.6s ease-in-out .6s both; } @keyframes ilCiseaux { 0% { transform: scale(1.4) rotate(-30deg); opacity: 0; } 40% { opacity: 1; transform: scale(1) rotate(0); } 70% { transform: scale(1.05) rotate(-14deg); } 100% { transform: scale(1) rotate(0); } }
+  .interlude .il-chute { animation: ilChute 2s ease-in both; } @keyframes ilChute { from { opacity: 0; } 20% { opacity: 1; } to { transform: translateY(260px) rotate(40deg); opacity: 0; } }
   /* Le récit dans les combats : enjeu du jour, étape de chaque rencontre, fin de chapitre */
   .enjeu { margin: 8px 0 4px; padding: 7px 10px; border-left: 3px solid var(--or); background: rgba(224,176,79,.12); border-radius: 0 8px 8px 0; font-size: 14px; line-height: 1.35; }
   .enjeu b { color: var(--or); }
@@ -936,6 +989,7 @@
 <script src="son.js"></script>
 <script src="voix.js"></script>
 <script src="cinematique.js"></script>
+<script src="interludes.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
