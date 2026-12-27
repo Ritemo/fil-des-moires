@@ -190,6 +190,12 @@ Il commence le lendemain de la victoire sur l'Hydre éveillée (le jeu note ce j
 - Décors : quatre peintures du domaine public téléchargées par le robot Décors (`outils/decors.py`, il les cherche sur Wikimedia Commons).
 - Si Campé n'est pas vaincue au jour 60 du récit, la finale revient chaque jour (un peu plus facile à chaque tentative). Ensuite, des épreuves générées avec les ennemis des Forges, en attendant le Chant III.
 
+## Le visage et le nom de la Chimère (version 1.45.2)
+
+- **Portrait composé** (app.js, portraitChimere) : le corps au centre, la tête dans un médaillon cousu de fil d'or, les pattes en bas, la queue à droite, et l'attribut qui l'habille (ailes ou plumes de bronze, cornes, bois d'or, flammes, carapace, écorce et feuilles, bulles, notes, rouage, croc). Le halo prend la couleur de l'affinité de la tête. Visible en combat, à la préparation, dans l'Enclos, dans l'aperçu de l'Antre et à la naissance.
+- **Nom automatique** (progression.js, nomChimere) : la tête donne le début, le corps la fin, l'attribut l'épithète. Exemples : Pyrotragos aux ailes de tempête (tête de salamandre, corps de satyre, ailes de harpie), Cynosaure aux crocs de cendre, Thalassocarcine à la voix des profondeurs, Architragos à l'écorce (même espèce pour la tête et le corps). On peut toujours lui donner un autre nom.
+- L'Enclos montre la Chimère en tête, avec ses cinq parties et un bouton pour la mettre dans l'équipe. Les cases de l'Enclos affichent le lien sur 8 et le renfort.
+
 ## Enclos à portée de main, conseils d'Échidna (version 1.45.1)
 
 - **Raccourcis sur l'accueil** : « 🐾 L'Enclos » (nombre de créatures, renfort en cours) et « 🐉 Chimère » (sang de Titan réuni, ou « prête à forger ! » en violet).

@@ -41,6 +41,7 @@
       profil.lienActif = actif ? actif.uid : null;
     }
     (profil.liens || []).forEach(l => { if (niveauLien(l) >= NIVEAU_CARTE_LIEN) apprendreCarteLien(profil, l.espece); });
+    if (profil.chimere && (!profil.chimere.nom || profil.chimere.nom === 'Chimère')) Object.assign(profil.chimere, nomChimere(profil.chimere.parties));
     if (!profil.codex) profil.codex = {};
     if (!profil.histoire) profil.histoire = { choix: {}, jauges: { honneur: 0, ruse: 0, piete: 0 }, sceaux: [] };
     return profil;
@@ -399,9 +400,20 @@
   function modeleChimere(rec) {
     const P_ = rec.parties, t = espece(P_.tete), c = espece(P_.corps), p = espece(P_.pattes);
     if (!t || !c || !p || !espece(P_.queue) || !espece(P_.attribut)) return null;
-    return { id: CHIMERE.id, nom: rec.nom || 'Chimère', emoji: '🐉', affinite: t.affinite,
+    return { id: CHIMERE.id, nom: rec.nom || nomChimere(P_).nom, titre: rec.titre || nomChimere(P_).titre, parties: P_, emoji: '🐉', affinite: t.affinite,
       pvMax: Math.round(c.pvMax * 1.25), defense: Math.round(c.defense * 1.2), vitesse: p.vitesse + 10, attaque: Math.round((t.attaque + c.attaque) / 2 * 1.15),
       competences: JSON.parse(JSON.stringify(cartesChimere(P_))), chimere: true };
+  }
+  // Le nom de la Chimère se compose de ce qu'elle est : la tête donne le début, le corps la fin, l'attribut l'épithète
+  const PREFIXE_CHIM = { satyre: 'Tragi', harpie: 'Harpo', sirene: 'Thalasso', dryade: 'Dendro', salamandre: 'Pyro', chien_cendre: 'Cyno', automate: 'Chalco', stymphalide: 'Ornitho', biche: 'Élapho', nereide: 'Néréo', crabe: 'Carcino' };
+  const SUFFIXE_CHIM = { satyre: 'tragos', harpie: 'harpie', sirene: 'sirène', dryade: 'dryade', salamandre: 'saure', chien_cendre: 'cyon', automate: 'talos', stymphalide: 'ornis', biche: 'élaphe', nereide: 'néride', crabe: 'carcine' };
+  const EPITHETE_CHIM = { satyre: 'aux cornes torses', harpie: 'aux ailes de tempête', sirene: 'à la voix des profondeurs', dryade: "à l'écorce", salamandre: 'aux écailles de feu', chien_cendre: 'aux crocs de cendre', automate: 'au cœur de bronze', stymphalide: 'aux plumes de bronze', biche: "aux bois d'or", nereide: "d'écume", crabe: 'à carapace' };
+  function nomChimere(parties) {
+    const t = parties.tete, c = parties.corps;
+    let pre = t === c ? 'Archi' : (PREFIXE_CHIM[t] || 'Chimé'), suf = SUFFIXE_CHIM[c] || 'chimère';
+    if (/[aeiouyéè]$/i.test(pre) && /^[aeiouyéèh]/i.test(suf) && pre !== 'Archi') pre = pre.slice(0, -1);
+    const nom = pre + suf;
+    return { nom, titre: nom + ' ' + (EPITHETE_CHIM[parties.attribut] || '') };
   }
   const bonusSacrifice = niveaux => Math.min(0.3, niveaux.reduce((s, n) => s + 0.015 * Math.max(0, n - 1), 0));
   function peutForger(profil, choix) {
@@ -418,7 +430,8 @@
     PARTIES.forEach(x => { const l = profil.liens.find(y => y.uid === choix[x.id]); parties[x.id] = l.espece; niveaux.push(niveauLien(l)); });
     PARTIES.forEach(x => libererLien(profil, choix[x.id]));
     profil.sangTitan -= CHIMERE.sang; profil.drachmes -= CHIMERE.drachmes;
-    profil.chimere = { nom: (nom || 'Chimère').slice(0, 20), parties, bonus: bonusSacrifice(niveaux), trait: trait_ || null, date: new Date().toISOString().slice(0, 10) };
+    const auto = nomChimere(parties);
+    profil.chimere = { nom: (nom || auto.nom).slice(0, 20), titre: nom && nom !== auto.nom ? nom.slice(0, 20) : auto.titre, parties, bonus: bonusSacrifice(niveaux), trait: trait_ || null, date: new Date().toISOString().slice(0, 10) };
     profil.lienActif = null; profil.creature = CHIMERE.id;
     return profil.chimere;
   }
@@ -674,7 +687,7 @@
     peutEvoluer, evoluer, carteEvoluee, lierCreature, liable, noterCodex, lienBonus, appliquerChoix, bonusDuJour,
     choixEnAttente, choisirVoie, choisirSerment, gloireDepart, secondSouffle, appliquerPassifs,
     QUALITES, ROUTE, offrandeDisponible, ouvrirOffrande, remplirAmphore, qualiteSerie, prochainPalier, reclamerRoute, ecartJours,
-    NIVEAU_MAX_CARTE, NIVEAU_MAX_EQUIPE, SLOTS, slots, NIVEAU_CARTE_LIEN, apprendreCarteLien, renfortLien, renfortDuJoueur, CHIMERE, PARTIES, ATTRIBUTS, BUTS_CHIMERE, apportPartie, suggestionChimere, modeleChimere, peutForger, forgerChimere, chimereDuJoueur, bonusSacrifice, EVEIL_MAX, EVEIL_BONUS, PRIX_EXEMPLAIRE, coutEveil, drachmesEveil, peutEveiller, eveiller, SEUILS_LIEN, niveauLien, progresserLien, LIENS_MAX, TRAITS, trait, lienActif, choisirLien, libererLien, NOMS_RARETE, COULEURS_RARETE,
+    NIVEAU_MAX_CARTE, NIVEAU_MAX_EQUIPE, SLOTS, slots, NIVEAU_CARTE_LIEN, apprendreCarteLien, renfortLien, renfortDuJoueur, CHIMERE, PARTIES, ATTRIBUTS, BUTS_CHIMERE, apportPartie, suggestionChimere, nomChimere, modeleChimere, peutForger, forgerChimere, chimereDuJoueur, bonusSacrifice, EVEIL_MAX, EVEIL_BONUS, PRIX_EXEMPLAIRE, coutEveil, drachmesEveil, peutEveiller, eveiller, SEUILS_LIEN, niveauLien, progresserLien, LIENS_MAX, TRAITS, trait, lienActif, choisirLien, libererLien, NOMS_RARETE, COULEURS_RARETE,
     initialiser, rarete, carteInfo, coutAmelioration, peutAmeliorer, ameliorer, basculerEquipement,
     equipeDuJoueur, ennemisPourJoueur, bonusButin, COMPENSATION_BUTIN, butin, xpPourNiveau, gains, ajouterXp, herosDisponibles, genererDon, appliquerDon,
     multiplicateurCarte, multiplicateurEquipe, invite, departager

@@ -1259,9 +1259,12 @@
     const especes = [...new Set(liens.map(l => l.espece))];
     const cases = liens.slice().sort((a, b) => especes.indexOf(a.espece) - especes.indexOf(b.espece));
     const tuile = l => { const c = D.CREATURES.find(x => x.id === l.espece), t = P.trait(l.trait), actif = profil.lienActif === l.uid;
-      return `<button class="caseEnclos${actif ? ' actif' : ''}" data-uid="${l.uid}" style="--a:${aff(c.affinite).couleur}"><span class="ico">${c.emoji}</span><b>${l.surnom}</b><span class="small">${t ? t.nom : ''}</span><span class="small effetTrait">${t ? t.desc : ''}</span><span class="small">🔗 lien ${P.niveauLien(l)}/5</span>${(() => { const tid = profil.activites && A.portesDe(profil.activites)[l.uid], ta = tid && A.talisman(tid); return ta ? `<span class="small">${ta.emoji} ${ta.nom}</span>` : ''; })()}${actif ? '<span class="badge">⚔️ En équipe</span>' : ''}</button>`; };
+      return `<button class="caseEnclos${actif ? ' actif' : ''}" data-uid="${l.uid}" style="--a:${aff(c.affinite).couleur}"><span class="ico">${c.emoji}</span><b>${l.surnom}</b><span class="small">${t ? t.nom : ''}</span><span class="small effetTrait">${t ? t.desc : ''}</span><span class="small">🔗 lien ${P.niveauLien(l)}/${P.SEUILS_LIEN.length}${profil.renfort === l.uid ? " · 🐾 renfort" : ""}</span>${(() => { const tid = profil.activites && A.portesDe(profil.activites)[l.uid], ta = tid && A.talisman(tid); return ta ? `<span class="small">${ta.emoji} ${ta.nom}</span>` : ''; })()}${actif ? '<span class="badge">⚔️ En équipe</span>' : ''}</button>`; };
     let vides = ''; for (let i = cases.length; i < P.LIENS_MAX; i++) vides += '<div class="caseEnclos vide">·</div>';
     const html = intro + `<div class="bourse"><span>🐾 ${liens.length} / ${P.LIENS_MAX} créatures</span><span>${profil.creature === 'griffon' ? '🦅 Kelos en équipe' : ''}</span></div>
+      ${profil.chimere ? `<div class="chimEnclos"><div class="pt">${portraitChimere(profil.chimere.parties, 84)}</div><div><b>${echapper(profil.chimere.nom)}</b><div class="small">${echapper(profil.chimere.titre || '')}</div>
+        <div class="small">${P.PARTIES.map(pt => pt.nom + ' : ' + (D.CREATURES.find(c => c.id === profil.chimere.parties[pt.id]) || {}).emoji).join(' · ')}</div>
+        ${profil.creature === P.CHIMERE.id ? '<span class="small">✓ dans l\'équipe</span>' : '<button id="enclosChim">Mettre dans l\'équipe</button>'}</div></div>` : ''}
       <div class="enclos">${cases.map(tuile).join('')}${vides}</div>
       <p class="small">Touche une créature pour la mettre dans l'équipe, la renommer ou la libérer. Quand l'Enclos est plein, une nouvelle liaison renforce seulement les cartes de l'espèce.</p>
       ${profil.creature !== 'griffon' ? '<button id="enclosKelos" style="width:100%">🦅 Reprendre Kelos dans l\'équipe</button>' : ''}
@@ -1271,6 +1274,7 @@
     $('lexiqueCorps').querySelectorAll('.caseEnclos[data-uid]').forEach(b => b.onclick = () => ficheLien(b.dataset.uid, retour));
     if ($('enclosKelos')) $('enclosKelos').onclick = () => { P.choisirLien(profil, 'griffon'); sauver(); SON.jouer('clic'); ouvrirEnclos(retour); };
     $('enclosAntre').onclick = () => { SON.jouer('page'); ouvrirAntre({}, retour); };
+    if ($('enclosChim')) $('enclosChim').onclick = () => { P.choisirLien(profil, P.CHIMERE.id); sauver(); SON.jouer('action'); ouvrirEnclos(retour); };
     if ($('enclosRetour')) $('enclosRetour').onclick = () => { $('modale').classList.remove('visible'); retour(); };
   }
   // ---------- L'Antre d'Échidna : forger la Chimère à partir de cinq créatures liées ----------
@@ -1290,8 +1294,9 @@
     let apercu = '';
     if (P.PARTIES.every(pt => lienDe(choix[pt.id]))) {
       const rec = { nom: 'Chimère', parties: {} }; P.PARTIES.forEach(pt => { rec.parties[pt.id] = lienDe(choix[pt.id]).espece; });
-      const m = P.modeleChimere(rec), b = P.bonusSacrifice(P.PARTIES.map(pt => P.niveauLien(lienDe(choix[pt.id]))));
-      apercu = `<div class="sousTitre">Aperçu</div><div class="ficheEp"><div class="ficheMotif">🐉</div><div>${aff(m.affinite).icone} <b>${aff(m.affinite).nom}</b> · ${m.pvMax} PV · ${m.attaque} attaque · ${m.defense} défense · ${m.vitesse} vitesse${b ? ' · force des sacrifiés +' + Math.round(b * 100) + ' %' : ''}
+      const m = P.modeleChimere(rec), b = P.bonusSacrifice(P.PARTIES.map(pt => P.niveauLien(lienDe(choix[pt.id])))), nm = P.nomChimere(rec.parties);
+      choix._auto = nm.nom;
+      apercu = `<div class="sousTitre">Aperçu</div><div class="ficheEp"><div class="ficheMotif portraitM">${portraitChimere(rec.parties, 92)}</div><div><b style="font-size:17px">${nm.nom}</b><div class="small"><i>${nm.titre}</i></div>${aff(m.affinite).icone} <b>${aff(m.affinite).nom}</b> · ${m.pvMax} PV · ${m.attaque} attaque · ${m.defense} défense · ${m.vitesse} vitesse${b ? ' · force des sacrifiés +' + Math.round(b * 100) + ' %' : ''}
         <div class="small">${m.competences.map(c => (c.art || '✦') + ' ' + c.nom).join(' · ')}</div></div></div>`;
     }
     const manque = [!ok.sceau && 'le premier Sceau tenu', !ok.sang && (C_.sang - (profil.sangTitan || 0)) + ' sang de Titan', !ok.drachmes && (C_.drachmes - profil.drachmes) + ' drachmes', !ok.parties && 'cinq créatures différentes'].filter(Boolean);
@@ -1302,7 +1307,7 @@
       <p class="small">Le sang de Titan tombe aux paliers du Titan de la semaine, et après chaque Gardien vaincu.</p>
       ${profil.chimere ? `<p class="small">Ta Chimère actuelle : 🐉 <b>${echapper(profil.chimere.nom)}</b>. En forger une nouvelle la remplacera.</p>` : ''}
       ${buts}${slots}${liste}${apercu}
-      <div class="sousTitre">Son nom</div><div class="saisieMsg"><input id="nomChim" maxlength="20" placeholder="Chimère" value="${echapper(choix._nom || '')}"></div>
+      <div class="sousTitre">Son nom <span class="small">(laisse vide pour garder celui d'Échidna)</span></div><div class="saisieMsg"><input id="nomChim" maxlength="20" placeholder="${echapper(choix._auto || 'Donné par Échidna')}" value="${echapper(choix._nom || '')}"></div>
       <button class="principal" id="forger" style="width:100%;margin-top:10px" ${ok.tout ? '' : 'disabled'}>🐉 Forger (${C_.sang} 🩸 et ${C_.drachmes} 🪙)</button>
       ${manque.length ? `<p class="small">Il manque : ${manque.join(', ')}.</p>` : ''}
       <button class="lien" id="antreRetour" style="margin-top:8px">← L'Enclos</button>`;
@@ -1328,10 +1333,10 @@
       if (!confirmer) { confirmer = true; $('forger').textContent = 'Confirmer : ces cinq créatures seront sacrifiées'; $('forger').classList.add('danger'); return; }
       const emojis = P.PARTIES.map(pt => D.CREATURES.find(x => x.id === lienDe(choix[pt.id]).espece).emoji);
       P.PARTIES.forEach(pt => { if (profil.activites && A.portesDe(profil.activites)[choix[pt.id]]) A.porter(profil, choix[pt.id], null); if (profil.renfort === choix[pt.id]) profil.renfort = null; });
-      const ch = P.forgerChimere(profil, choix, (choix._nom || '').trim() || 'Chimère'); if (!ch) return;
+      const ch = P.forgerChimere(profil, choix, (choix._nom || '').trim()); if (!ch) return;
       sauver(); $('modale').classList.remove('visible');
-      const apres = () => { toast('🐉 ' + ch.nom + ' rejoint ton équipe, à la place de Kelos.'); clotho('chimere'); if (retour) retour(); else accueil(); };
-      if (window.Interlude) Interlude.jouer(Interlude.naissance(emojis, ch.nom), apres); else apres();
+      const apres = () => { toast('🐉 ' + ch.titre + ' rejoint ton équipe, à la place de Kelos.'); clotho('chimere'); if (retour) retour(); else accueil(); };
+      if (window.Interlude) Interlude.jouer(Interlude.naissance(emojis, ch.nom, ch.titre, portraitChimere(ch.parties, 150)), apres); else apres();
     };
   }
   function ficheLien(uid, retour) {
@@ -1537,7 +1542,7 @@
     };
     return true;
   }
-  $('versionJeu').innerHTML = 'Version 1.45.1 · illustrations Fluent Emoji (MIT)<br>Décors : peintures du domaine public (Chichkine, Friedrich, Böcklin, von Klenze), Wikimedia Commons';
+  $('versionJeu').innerHTML = 'Version 1.45.2 · illustrations Fluent Emoji (MIT)<br>Décors : peintures du domaine public (Chichkine, Friedrich, Böcklin, von Klenze), Wikimedia Commons';
   $('reglagesOk').onclick = () => { if (partie && ecranAvantReglages) ecran(ecranAvantReglages); else accueil(); };
   $('reglageClotho').onchange = e => { profil.clotho = e.target.value; sauver(); };
 
@@ -1712,7 +1717,7 @@
     if (typeof A === 'undefined' || !profil.activites || profil.activites.avisTalisman === aujourdhui()) return;
     const portes = A.portesDe(profil.activites), equipe = partie.mode ? partie.allies : P.equipeDuJoueur(partie.ep, profil, partie.jour);
     const cles = equipe.map(u => u.id === 'errant' || u.id === 'phaena' ? u.id : u.lienUid || u.id);
-    const nus = equipe.filter((u, i) => !portes[cles[i]]), oisifs = Object.keys(portes).filter(k => !cles.includes(k));
+    const nus = equipe.filter((u, i) => !portes[cles[i]] && !u.chimere), oisifs = Object.keys(portes).filter(k => !cles.includes(k));
     if (!nus.length || !oisifs.length) return;
     profil.activites.avisTalisman = aujourdhui();
     const t = A.talisman(portes[oisifs[0]]);
@@ -2197,7 +2202,7 @@
 
   let ongletCol = 'errant';
   // Conseil du jour : quelle créature (ou Kelos) convient aux ennemis d'aujourd'hui, et avec quels combos
-  const modeleCrea = esp => esp === P.CHIMERE.id ? Object.assign(P.modeleChimere(profil.chimere), { emoji: '🐉' }) : D.HEROS.concat(D.CREATURES).find(x => x.id === esp);
+  const modeleCrea = esp => esp === P.CHIMERE.id ? Object.assign(P.modeleChimere(profil.chimere), { emoji: '🐉', portrait: portraitChimere(profil.chimere.parties, 60) }) : D.HEROS.concat(D.CREATURES).find(x => x.id === esp);
   function analyseCreatures(liste) {
     const ennemis = [...new Set(partie.ep.rencontres.flatMap(r => r.ennemis))].map(id => D.ENNEMIS[id]).filter(Boolean);
     const cartesHeros = ['errant', 'phaena'].flatMap(h => (profil.equipement[h] || []).map(id => P.carteInfo(id)).filter(x => x && x.carte.type === 'attaque' && x.carte.affinite).map(x => x.carte));
@@ -2247,7 +2252,7 @@
         return `<div class="tuile choixRenfort ${on ? 'equipee' : ''}" data-renfort="${l.uid}" style="--r:${aff(c.affinite).couleur}"><div class="art" style="--a:${aff(c.affinite).couleur}"><span>${c.emoji}</span><div class="affb">${aff(c.affinite).icone}</div></div><div class="nom">${l.surnom}</div><div class="sous">${dn ? dn.nom : ''} · niv. ${P.niveauLien(l)}</div>${badge(l)}${on ? '<div class="coche">✓</div>' : ''}</div>`; }).join('') +
       `<div class="tuile choixRenfort ${lienR ? '' : 'equipee'}" data-renfort=""><div class="art"><span>∅</span></div><div class="nom">Aucun</div></div></div>` : '';
     const blocCreature = (preparation && creaturesDispo.length > 1) ? conseilHtml(an, creaturesDispo) + `<h3>🐾 Créature de l'équipe <button class="lien" id="voirEnclos">L'Enclos</button></h3><div class="grille">${creaturesDispo.map(l => { const c = modeleCrea(l.espece), t = l.uid === CH ? null : P.trait(l.trait);
-      return `<div class="tuile choixCrea ${estActif(l) ? 'equipee' : ''}" data-lien="${l.uid}" style="--r:${aff(c.affinite).couleur}"><div class="art" style="--a:${aff(c.affinite).couleur}"><span>${c.emoji}</span><div class="affb">${aff(c.affinite).icone}</div></div><div class="nom">${l.surnom || c.nom}</div><div class="sous">${t ? t.nom + ' · ' + t.desc : aff(c.affinite).nom}</div>${badge(l)}${estActif(l) ? '<div class="coche">✓</div>' : ''}</div>`; }).join('')}</div>` + blocRenfort : '';
+      return `<div class="tuile choixCrea ${estActif(l) ? 'equipee' : ''}" data-lien="${l.uid}" style="--r:${aff(c.affinite).couleur}"><div class="art" style="--a:${aff(c.affinite).couleur}"><span>${c.portrait || c.emoji}</span><div class="affb">${aff(c.affinite).icone}</div></div><div class="nom">${l.surnom || c.nom}</div><div class="sous">${c.titre ? c.titre.replace(c.nom, '').trim() : t ? t.nom + ' · ' + t.desc : aff(c.affinite).nom}</div>${badge(l)}${estActif(l) ? '<div class="coche">✓</div>' : ''}</div>`; }).join('')}</div>` + blocRenfort : '';
     const boutonEnclos = !preparation && (profil.liens || []).length ? `<button class="enclosBtn" id="voirEnclos">🐾 L'Enclos de Chiron · ${profil.liens.length}/${P.LIENS_MAX} créatures</button>` : '';
     const herosL = D.HEROS.filter(h => heros.includes(h.id)), crea = D.CREATURES.filter(c => profil.creatures.includes(c.id));
     const avecButin = !!(window.Butin && profil.activites && A.debloquee(profil, 'forge'));
@@ -2590,6 +2595,30 @@
     if (E.cauterise) l.push({ i: '♨️', n: E.cauterise, t: 'Cautérisé', d: 'Insensible aux brûlures.' });
     return l;
   }
+  // ---------- Le portrait de la Chimère : ses cinq parties assemblées ----------
+  // Corps au centre, tête en haut à gauche, pattes en bas, queue à droite, et l'attribut qui l'habille (ailes, cornes, bois...)
+  function portraitChimere(parties, taille, cls) {
+    if (!parties) return '🐉';
+    const em = id => (D.CREATURES.find(c => c.id === id) || {}).emoji || '❔';
+    const src = e => window.Emojis && Emojis.src(e);
+    const im = (e, x, y, t, extra) => { const s = src(e); return s ? `<image href="${s}" x="${x - t / 2}" y="${y - t / 2}" width="${t}" height="${t}" ${extra || ''}/>` : `<text x="${x}" y="${y + t * 0.35}" font-size="${t}" text-anchor="middle" ${extra || ''}>${e}</text>`; };
+    const tete = D.CREATURES.find(c => c.id === parties.tete) || {}, coul = aff(tete.affinite || 'airain').couleur, at = parties.attribut;
+    const ailes = e => `<g transform="translate(24 44) rotate(-18)">${im(e, 0, 0, 40, 'transform="scale(-1 1)"')}</g><g transform="translate(78 42) rotate(18)">${im(e, 0, 0, 40)}</g>`;
+    const cornes = c => `<path d="M26 18 C 16 10, 14 0, 22 -4 M42 16 C 48 6, 46 -2, 40 -6" stroke="${c}" stroke-width="4" fill="none" stroke-linecap="round" transform="translate(-6 -2)"/>`;
+    const bois = `<path d="M24 16 L18 4 M18 4 L12 0 M18 4 L16 -4 M42 14 L48 2 M48 2 L54 -2 M48 2 L50 -6" stroke="#e8c45a" stroke-width="3" fill="none" stroke-linecap="round" transform="translate(-6 -2)"/>`;
+    const derriere = { harpie: ailes('🪽'), stymphalide: ailes('🪶'), salamandre: im('🔥', 70, 30, 22) + im('🔥', 82, 50, 18), crabe: `<ellipse cx="54" cy="62" rx="34" ry="26" fill="#c0603a" opacity=".35"/>`, dryade: `<circle cx="52" cy="58" r="36" fill="none" stroke="#5fae5a" stroke-width="3" stroke-dasharray="4 5" opacity=".7"/>` }[at] || '';
+    const devant = { satyre: cornes('#e8c45a'), biche: bois, chien_cendre: im('🦷', 46, 40, 14), automate: im('⚙️', 54, 64, 18), nereide: im('🫧', 80, 30, 14) + im('🫧', 20, 70, 12), sirene: im('🎶', 82, 26, 16), dryade: im('🌿', 20, 86, 18) + im('🌿', 84, 88, 16) }[at] || '';
+    const id = 'pc' + Math.random().toString(36).slice(2, 7);
+    return `<svg class="portraitChim ${cls || ''}" viewBox="-6 -10 112 112" width="${taille}" height="${taille}" xmlns="http://www.w3.org/2000/svg" aria-label="Chimère">
+      <defs><radialGradient id="${id}"><stop offset="0" stop-color="${coul}" stop-opacity=".55"/><stop offset="1" stop-color="${coul}" stop-opacity="0"/></radialGradient></defs>
+      <circle cx="50" cy="52" r="52" fill="url(#${id})"/>${derriere}
+      <g transform="translate(86 72) rotate(28)">${im(em(parties.queue), 0, 0, 30)}</g>
+      ${im(em(parties.corps), 60, 62, 54)}
+      ${im(em(parties.pattes), 38, 92, 22)}${im(em(parties.pattes), 70, 94, 20)}
+      <path d="M40 44 Q 50 50 52 60" stroke="#f2c96a" stroke-width="2.5" stroke-dasharray="3 3" fill="none"/>
+      <circle cx="28" cy="28" r="25" fill="#1a1020" stroke="${coul}" stroke-width="3"/>
+      ${im(em(parties.tete), 28, 28, 40)}${devant}</svg>`;
+  }
   function carte(u, acteur) {
     const pct = Math.round(100 * u.pv / u.pvMax);
     const avant = partie.pvAff[u.uid] != null ? partie.pvAff[u.uid] : pct;
@@ -2604,7 +2633,7 @@
     const fr = faible.length ? `<span class="coin d" title="Faible contre">${faible.map(x => aff(x).icone).join('')}</span>` : '';
     return `<div class="unite ${u.ko ? 'ko' : ''} ${acteur && acteur.uid === u.uid ? 'actif' : ''} ${u.gardien ? 'gardien' : ''} ${u.enPhase2 ? 'phase2' : ''} ${mq ? 'marquee' : ''}" style="--affc:${aff(u.affinite).couleur};${mq ? '--mc:' + aff(u.etats.marque).couleur : ''}" data-uid="${u.uid}" data-pct="${pct}">
       ${u.camp === 'ennemi' ? intention(u) : ''}${role}${fr}
-      <div class="e">${u.emoji}<span class="affU">${aff(u.affinite).icone}</span>${u.talismanPorte ? `<span class="talPorte">${u.talismanPorte}</span>` : ''}</div><div class="nom">${u.nom}${u.enPhase2 ? ' <span class="ph2">II</span>' : ''}</div>
+      <div class="e">${u.chimere && u.parties ? portraitChimere(u.parties, 44) : u.emoji}<span class="affU">${aff(u.affinite).icone}</span>${u.talismanPorte ? `<span class="talPorte">${u.talismanPorte}</span>` : ''}</div><div class="nom">${u.nom}${u.enPhase2 ? ' <span class="ph2">II</span>' : ''}</div>
       <div class="barre ${pct < 30 ? 'bas' : ''}"><i class="ghost" style="width:${Math.max(avant, pct)}%"></i><i class="vrai" style="width:${avant}%"></i><span class="pvtxt">${u.pv}</span></div>
       ${pips}<div class="etats">${etats}</div></div>`;
   }
