@@ -590,19 +590,21 @@
   // ---------- Renfort : chaque espèce a son don ----------
   const DONS = {
     satyre: { nom: 'Flûte enivrante', desc: "Frappe et affaiblit la cible (-25 % d'attaque, 2 tours).", attaque: true, apres: (etat, r, c, ev) => { if (c && !c.ko) { c.etats.affaibli = 2; ev.push({ type: 'etat', cible: c.uid, etat: 'affaibli' }); } } },
-    harpie: { nom: 'Larcin', desc: "Frappe et donne 1 énergie au héros qui en a le moins.", attaque: true, apres: (etat, r, c, ev) => { const a = vivants(etat, 'allie').sort((x, y) => x.energie - y.energie)[0]; if (a && a.energie < a.energieMax) { a.energie++; ev.push({ type: 'energie', source: r.uid, cible: a.uid, gain: 1 }); } } },
+    harpie: { nom: 'Larcin', desc: "Frappe et donne 1 énergie au héros qui en a le moins.", attaque: true, apres: (etat, r, c, ev) => { const a = heros(etat).sort((x, y) => x.energie - y.energie)[0]; if (a && a.energie < a.energieMax) { a.energie++; ev.push({ type: 'energie', source: r.uid, cible: a.uid, gain: 1 }); } } },
     sirene: { nom: 'Chant des profondeurs', desc: "Frappe, puis pose la marque Onde sur tous les ennemis.", attaque: true, apres: (etat, r, c, ev) => vivants(etat, 'ennemi').forEach(u => { if (!u.etats.marque) { u.etats.marque = 'onde'; u.etats.marqueTours = 2; ev.push({ type: 'marque', cible: u.uid, marque: 'onde' }); } }) },
-    dryade: { nom: 'Sève partagée', desc: "Soigne toute l'équipe (6 % des PV, plus 1 % par niveau de lien).", soin: (etat, r, ev) => vivants(etat, 'allie').forEach(u => soignerPct(etat, r, u, 0.04 + 0.005 * (r.niveauLien || 1), ev)) },
+    dryade: { nom: 'Sève partagée', desc: "Soigne toute l'équipe (6 % des PV, plus 0,6 % par niveau de lien).", soin: (etat, r, ev) => heros(etat).forEach(u => soignerPct(etat, r, u, 0.06 + 0.006 * (r.niveauLien || 1), ev)) },
     salamandre: { nom: 'Langue de feu', desc: "Frappe et brûle la cible.", attaque: true, apres: (etat, r, c, ev) => { if (c && !c.ko) { c.etats.brulure = { tours: 3, degats: Math.max(2, Math.round(r.attaque * 0.35)) }; ev.push({ type: 'etat', cible: c.uid, etat: 'brulure' }); } } },
     chien_cendre: { nom: 'Morsures', desc: "Frappe deux fois.", attaque: true, coups: 2 },
-    automate: { nom: 'Rempart de bronze', desc: "Pose un bouclier sur les deux héros les plus blessés.", avant: (etat, r, ev) => vivants(etat, 'allie').sort((a, b) => a.pv / a.pvMax - b.pv / b.pvMax).slice(0, 2).forEach(a => { a.etats.bouclier = true; ev.push({ type: 'bouclier', cible: a.uid }); }) },
+    automate: { nom: 'Rempart de bronze', desc: "Pose un bouclier sur les deux héros les plus blessés.", avant: (etat, r, ev) => heros(etat).sort((a, b) => a.pv / a.pvMax - b.pv / b.pvMax).slice(0, 2).forEach(a => { a.etats.bouclier = true; ev.push({ type: 'bouclier', cible: a.uid }); }) },
     stymphalide: { nom: 'Pluie de plumes', desc: "Frappe tous les ennemis (moitié de puissance).", attaque: true, zone: true },
-    biche: { nom: 'Lumière des bois', desc: "Toute l'équipe se régénère pendant 2 tours.", soin: (etat, r, ev) => vivants(etat, 'allie').forEach(u => { u.etats.regen = { tours: 2, pct: 0.025 + 0.004 * (r.niveauLien || 1) }; ev.push({ type: 'etat', cible: u.uid, etat: 'regen' }); }) },
-    nereide: { nom: 'Caresse des flots', desc: "Soigne le héros le plus blessé (12 %) et efface les marques de l'équipe.", soin: (etat, r, ev) => { const a = plusBlesse(etat); if (a) soignerPct(etat, r, a, 0.09, ev); vivants(etat, 'allie').forEach(u => { if (u.etats.marque) { delete u.etats.marque; delete u.etats.marqueTours; ev.push({ type: 'marqueEffacee', cible: u.uid }); } }); } },
+    biche: { nom: 'Lumière des bois', desc: "Toute l'équipe se régénère pendant 2 tours.", soin: (etat, r, ev) => heros(etat).forEach(u => { u.etats.regen = { tours: 2, pct: 0.035 + 0.005 * (r.niveauLien || 1) }; ev.push({ type: 'etat', cible: u.uid, etat: 'regen' }); }) },
+    nereide: { nom: 'Caresse des flots', desc: "Soigne le héros le plus blessé (12 %) et efface les marques de l'équipe.", soin: (etat, r, ev) => { const a = plusBlesse(etat); if (a) soignerPct(etat, r, a, 0.12, ev); heros(etat).forEach(u => { if (u.etats.marque) { delete u.etats.marque; delete u.etats.marqueTours; ev.push({ type: 'marqueEffacee', cible: u.uid }); } }); } },
     crabe: { nom: 'Carapace', desc: "Le héros le plus blessé reçoit un bouclier et perd sa marque, puis le crabe frappe (moins fort).", attaque: true, faible: true, avant: (etat, r, ev) => { const a = plusBlesse(etat); if (a) { a.etats.bouclier = true; ev.push({ type: 'bouclier', cible: a.uid }); if (a.etats.marque) { delete a.etats.marque; delete a.etats.marqueTours; ev.push({ type: 'marqueEffacee', cible: a.uid }); } } } }
   };
-  function plusBlesse(etat) { return vivants(etat, 'allie').sort((a, b) => a.pv / a.pvMax - b.pv / b.pvMax)[0]; }
-  function soignerPct(etat, src, u, pct, ev) { const avant = u.pv; u.pv = Math.min(u.pvMax, u.pv + Math.round(u.pvMax * pct)); ev.push({ type: 'soin', source: src.uid, cible: u.uid, soin: u.pv - avant }); }
+  // Les héros seulement : pendant son intervention, le renfort agit comme un allié mais ne se soigne ni ne se protège lui-même
+  function heros(etat) { return vivants(etat, 'allie').filter(u => !u.renfort); }
+  function plusBlesse(etat) { return heros(etat).sort((a, b) => a.pv / a.pvMax - b.pv / b.pvMax)[0]; }
+  function soignerPct(etat, src, u, pct, ev) { const avant = u.pv; u.pv = Math.min(u.pvMax, u.pv + Math.round(u.pvMax * pct)); if (u.pv > avant) ev.push({ type: 'soin', source: src.uid, cible: u.uid, soin: u.pv - avant, renfort: true }); }
   function agirRenfort(etat, ev) {
     const r = unite(etat, etat.renfort.uid); if (!r) return;
     const don = DONS[r.don] || { attaque: true };

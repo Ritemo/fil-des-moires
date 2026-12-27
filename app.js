@@ -1542,7 +1542,7 @@
     };
     return true;
   }
-  $('versionJeu').innerHTML = 'Version 1.45.3 · illustrations Fluent Emoji (MIT)<br>Décors : peintures du domaine public (Chichkine, Friedrich, Böcklin, von Klenze), Wikimedia Commons';
+  $('versionJeu').innerHTML = 'Version 1.45.4 · illustrations Fluent Emoji (MIT)<br>Décors : peintures du domaine public (Chichkine, Friedrich, Böcklin, von Klenze), Wikimedia Commons';
   $('reglagesOk').onclick = () => { if (partie && ecranAvantReglages) ecran(ecranAvantReglages); else accueil(); };
   $('reglageClotho').onchange = e => { profil.clotho = e.target.value; sauver(); };
 
@@ -2987,7 +2987,7 @@
           e.renforts && e.renforts.forEach(uid => rejouer(carteEl(uid), 'arrivee'));
         }); break;
         case 'rate': plus(350, () => { SON.jouer('rate'); flotter(carteEl(e.cible), 'Raté', 'faible'); ajouterEffet('Raté'); }); break;
-        case 'soin': plus(450, () => { SON.jouer('soin'); const c = carteEl(e.cible); flotter(c, '+' + e.soin, 'soin'); particules(c, '✨', 5); auraSoin(c); journal(N(e.cible) + ' récupère ' + e.soin + ' PV'); }); break;
+        case 'soin': plus(450, () => { SON.jouer('soin'); const c = carteEl(e.cible); flotter(c, '+' + e.soin + (e.renfort ? ' 🌿' : ''), 'soin'); particules(c, '✨', 5); auraSoin(c); journal(N(e.cible) + ' récupère ' + e.soin + ' PV'); }); break;
         case 'chaleur': plus(900, () => { SON.coup('flamme', true); banniere('♨️ Chaleur des Forges', 'La chaleur monte (' + e.niveau + ')', 'sauf Onde et Flamme'); document.getElementById('combat').classList.add('chaud'); journal('La chaleur des Forges monte (' + e.niveau + ').'); }); break;
         case 'maree': plus(800, () => { SON.coup('onde', true); banniere(e.haute ? '🌊 Marée haute' : '🏖️ Marée basse', e.haute ? 'L\'Onde frappe 25 % plus fort' : 'La mer se retire', e.haute ? 'des deux côtés' : ''); journal(e.haute ? 'La marée monte : l\'Onde frappe plus fort.' : 'La marée descend.'); }); break;
         case 'chaines': plus(200, () => { flotter(carteEl(e.cible), '⛓️ protégée', 'info'); ajouterEffet('Les Chaînes protègent Campé'); }); break;
