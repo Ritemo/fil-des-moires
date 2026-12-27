@@ -1265,6 +1265,7 @@
       ${profil.chimere ? `<div class="chimEnclos"><div class="pt">${portraitChimere(profil.chimere.parties, 84)}</div><div><b>${echapper(profil.chimere.nom)}</b><div class="small">${echapper(profil.chimere.titre || '')}</div>
         <div class="small">${P.PARTIES.map(pt => pt.nom + ' : ' + (D.CREATURES.find(c => c.id === profil.chimere.parties[pt.id]) || {}).emoji).join(' · ')}</div>
         ${profil.creature === P.CHIMERE.id ? '<span class="small">✓ dans l\'équipe</span>' : '<button id="enclosChim">Mettre dans l\'équipe</button>'}</div></div>` : ''}
+      ${liens.length || profil.chimere ? '<button id="enclosComparer" style="width:100%;margin-bottom:8px">⚖️ Comparer Kelos, la Chimère et les créatures</button>' : ''}
       <div class="enclos">${cases.map(tuile).join('')}${vides}</div>
       <p class="small">Touche une créature pour la mettre dans l'équipe, la renommer ou la libérer. Quand l'Enclos est plein, une nouvelle liaison renforce seulement les cartes de l'espèce.</p>
       ${profil.creature !== 'griffon' ? '<button id="enclosKelos" style="width:100%">🦅 Reprendre Kelos dans l\'équipe</button>' : ''}
@@ -1274,8 +1275,60 @@
     $('lexiqueCorps').querySelectorAll('.caseEnclos[data-uid]').forEach(b => b.onclick = () => ficheLien(b.dataset.uid, retour));
     if ($('enclosKelos')) $('enclosKelos').onclick = () => { P.choisirLien(profil, 'griffon'); sauver(); SON.jouer('clic'); ouvrirEnclos(retour); };
     $('enclosAntre').onclick = () => { SON.jouer('page'); ouvrirAntre({}, retour); };
+    if ($('enclosComparer')) $('enclosComparer').onclick = () => { SON.jouer('page'); ouvrirComparateur(() => ouvrirEnclos(retour)); };
     if ($('enclosChim')) $('enclosChim').onclick = () => { P.choisirLien(profil, P.CHIMERE.id); sauver(); SON.jouer('action'); ouvrirEnclos(retour); };
     if ($('enclosRetour')) $('enclosRetour').onclick = () => { $('modale').classList.remove('visible'); retour(); };
+  }
+  // ---------- Comparateur : Kelos, la Chimère et les créatures liées, avec leurs vraies valeurs de combat ----------
+  function candidatsCreature() {
+    const heros = P.herosDisponibles(profil), CH = P.CHIMERE.id;
+    return [{ uid: 'griffon', espece: 'griffon' }].concat(profil.chimere ? [{ uid: CH, espece: CH, surnom: profil.chimere.nom }] : [], (profil.liens || []).filter(l => heros.includes(l.espece)));
+  }
+  function uniteCandidat(l) {
+    const copie = JSON.parse(JSON.stringify(profil));
+    if (!P.choisirLien(copie, l.uid)) return null;
+    const ep = partie && partie.ep ? partie.ep : { equipe: { errant: 'tout', phaena: 'tout', griffon: 'tout' }, gloire: false };
+    const eq = P.equipeDuJoueur(ep, copie, Math.max(4, profil.joursJoues + 1));
+    return eq.find(u => u.id === (l.uid === 'griffon' ? 'griffon' : l.espece)) || null;
+  }
+  function ouvrirComparateur(retour) {
+    const liste = candidatsCreature(), duJour = !!(modePreparation && partie && partie.ep);
+    const an = duJour ? analyseCreatures(liste) : {};
+    const lignes = liste.map(l => {
+      const u = uniteCandidat(l); if (!u) return null;
+      const att = u.competences.filter(c => c.type === 'attaque');
+      const affs = [...new Set(att.filter(c => c.affinite).map(c => c.affinite))];
+      const roles = [];
+      if (u.competences.some(c => c.type === 'soin' || c.soin)) roles.push('🌿 soigne');
+      if (u.competences.some(c => c.type === 'bouclier')) roles.push('🛡️ protège');
+      if (att.some(c => c.zone)) roles.push('🌪️ frappe en zone');
+      if (u.competences.some(c => c.etourdit)) roles.push('💫 étourdit');
+      const a = an[l.uid];
+      return { l, u, affs, roles, a, coup: Math.max(0, ...att.map(c => c.puissance || 0)),
+        nom: l.uid === 'griffon' ? 'Kelos' : l.uid === P.CHIMERE.id ? profil.chimere.nom : l.surnom || u.nom,
+        visuel: l.uid === P.CHIMERE.id ? portraitChimere(profil.chimere.parties, 56) : `<span style="font-size:38px">${(modeleCrea(l.espece) || {}).emoji || u.emoji}</span>`,
+        actif: l.uid === 'griffon' ? profil.creature === 'griffon' : l.uid === P.CHIMERE.id ? profil.creature === P.CHIMERE.id : profil.lienActif === l.uid };
+    }).filter(Boolean);
+    const STATS = [['pvMax', '❤️', 'PV'], ['attaque', '⚔️', 'Attaque'], ['defense', '🛡️', 'Défense'], ['vitesse', '💨', 'Vitesse'], ['coup', '💥', 'Meilleur coup']];
+    const val = (x, k) => k === 'coup' ? x.coup : x.u[k] || 0;
+    const max = {}; STATS.forEach(([k]) => { max[k] = Math.max(1, ...lignes.map(x => val(x, k))); });
+    // Recommandation : conseil du jour d'abord (efficacité et combos), puis la somme des stats relatives
+    const total = x => STATS.reduce((s, [k]) => s + val(x, k) / max[k], 0);
+    lignes.forEach(x => { x.score = (x.a ? x.a.score * 0.6 : 0) + total(x); });
+    lignes.sort((x, y) => y.score - x.score);
+    const html = `<p class="small">${duJour ? 'Classées pour les ennemis d\'aujourd\'hui : ▲ efficace, ▼ résiste, puis leurs combos avec les cartes de tes héros. ' : ''}Valeurs réelles en combat (niveau, cartes, trait, lien). La barre dorée marque la meilleure de chaque ligne.</p>` +
+      lignes.map((x, i) => `<div class="compCrea${x.actif ? ' actif' : ''}">
+        <div class="compTete">${x.visuel}<div style="flex:1"><b>${echapper(x.nom)}</b>${i === 0 ? ' <span class="compReco">👑 conseillé</span>' : ''}${x.actif ? ' <span class="small" style="color:var(--or)">✓ en équipe</span>' : ''}
+          <div class="small">${x.affs.map(f => aff(f).icone + ' ' + aff(f).nom).join(' · ') || 'sans affinité'}${x.u.traitNom ? ' · trait ' + x.u.traitNom : ''}</div>
+          ${x.a ? `<div class="small">${x.a.eff ? '<b class="up">▲ efficace contre ' + x.a.eff + '</b> ' : ''}${x.a.res ? '<b class="down">▼ résiste ' + x.a.res + '</b> ' : ''}${x.a.combos.map(c => M.REACTIONS[c.r].icone + ' ' + M.REACTIONS[c.r].nom + ' avec ' + c.avec).join(' · ')}</div>` : ''}
+          ${x.roles.length ? `<div class="small">${x.roles.join(' · ')}</div>` : ''}</div></div>
+        <div class="compStats">${STATS.map(([k, ic, nm]) => { const v = val(x, k), best = v === max[k];
+          return `<div class="compL" title="${nm}"><span>${ic}</span><div class="compB"><i style="width:${Math.round(100 * v / max[k])}%" class="${best ? 'best' : ''}"></i></div><b>${v}</b></div>`; }).join('')}</div>
+        ${x.actif ? '' : `<button class="compChoisir" data-uid="${x.l.uid}">Mettre dans l'équipe</button>`}</div>`).join('') +
+      (retour ? '<button class="principal" id="compRetour" style="width:100%;margin-top:8px">Retour</button>' : '');
+    ouvrirModale('⚖️ Comparer les créatures', html);
+    $('lexiqueCorps').querySelectorAll('.compChoisir').forEach(b => b.onclick = () => { P.choisirLien(profil, b.dataset.uid); sauver(); SON.jouer('clic'); ouvrirComparateur(retour); if (modePreparation && $('collection').classList.contains('actif')) ouvrirCollection(true); $('modale').classList.add('visible'); });
+    if ($('compRetour')) $('compRetour').onclick = () => { $('modale').classList.remove('visible'); retour(); };
   }
   // ---------- L'Antre d'Échidna : forger la Chimère à partir de cinq créatures liées ----------
   function ouvrirAntre(choix, retour, partieOuverte) {
@@ -1551,7 +1604,7 @@
     };
     return true;
   }
-  $('versionJeu').innerHTML = 'Version 1.46.0 · illustrations Fluent Emoji (MIT)<br>Décors : peintures du domaine public (Chichkine, Friedrich, Böcklin, von Klenze), Wikimedia Commons';
+  $('versionJeu').innerHTML = 'Version 1.47.0 · illustrations Fluent Emoji (MIT)<br>Décors : peintures du domaine public (Chichkine, Friedrich, Böcklin, von Klenze), Wikimedia Commons';
   $('reglagesOk').onclick = () => { if (partie && ecranAvantReglages) ecran(ecranAvantReglages); else accueil(); };
   $('reglageClotho').onchange = e => { profil.clotho = e.target.value; sauver(); };
 
@@ -2260,7 +2313,7 @@
       (profil.liens || []).filter(l => l.uid !== profil.lienActif).map(l => { const c = D.CREATURES.find(x => x.id === l.espece), dn = M.DONS[l.espece], on = lienR && lienR.uid === l.uid;
         return `<div class="tuile choixRenfort ${on ? 'equipee' : ''}" data-renfort="${l.uid}" style="--r:${aff(c.affinite).couleur}"><div class="art" style="--a:${aff(c.affinite).couleur}"><span>${c.emoji}</span><div class="affb">${aff(c.affinite).icone}</div></div><div class="nom">${l.surnom}</div><div class="sous">${dn ? dn.nom : ''} · niv. ${P.niveauLien(l)}</div>${badge(l)}${on ? '<div class="coche">✓</div>' : ''}</div>`; }).join('') +
       `<div class="tuile choixRenfort ${lienR ? '' : 'equipee'}" data-renfort=""><div class="art"><span>∅</span></div><div class="nom">Aucun</div></div></div>` : '';
-    const blocCreature = (preparation && creaturesDispo.length > 1) ? conseilHtml(an, creaturesDispo) + `<h3>🐾 Créature de l'équipe <button class="lien" id="voirEnclos">L'Enclos</button></h3><div class="grille">${creaturesDispo.map(l => { const c = modeleCrea(l.espece), t = l.uid === CH ? null : P.trait(l.trait);
+    const blocCreature = (preparation && creaturesDispo.length > 1) ? conseilHtml(an, creaturesDispo) + `<h3>🐾 Créature de l'équipe <button class="lien" id="voirComparer">⚖️ Comparer</button> <button class="lien" id="voirEnclos">L'Enclos</button></h3><div class="grille">${creaturesDispo.map(l => { const c = modeleCrea(l.espece), t = l.uid === CH ? null : P.trait(l.trait);
       return `<div class="tuile choixCrea ${estActif(l) ? 'equipee' : ''}" data-lien="${l.uid}" style="--r:${aff(c.affinite).couleur}"><div class="art" style="--a:${aff(c.affinite).couleur}"><span>${c.portrait || c.emoji}</span><div class="affb">${aff(c.affinite).icone}</div></div><div class="nom">${l.surnom || c.nom}</div><div class="sous">${c.titre ? c.titre.replace(c.nom, '').trim() : t ? t.nom + ' · ' + t.desc : aff(c.affinite).nom}</div>${badge(l)}${estActif(l) ? '<div class="coche">✓</div>' : ''}</div>`; }).join('')}</div>` + blocRenfort : '';
     const boutonEnclos = !preparation && (profil.liens || []).length ? `<button class="enclosBtn" id="voirEnclos">🐾 L'Enclos de Chiron · ${profil.liens.length}/${P.LIENS_MAX} créatures</button>` : '';
     const herosL = D.HEROS.filter(h => heros.includes(h.id)), crea = D.CREATURES.filter(c => profil.creatures.includes(c.id));
@@ -2290,6 +2343,8 @@
     $('colListe').querySelectorAll('.choixCrea').forEach(t => t.onclick = () => { P.choisirLien(profil, t.dataset.lien); sauver(); ouvrirCollection(true); });
     $('colListe').querySelectorAll('.choixRenfort').forEach(t => t.onclick = () => { profil.renfort = t.dataset.renfort || null; sauver(); SON.jouer('clic'); clotho('renfort'); ouvrirCollection(true); });
     if ($('voirEnclos')) $('voirEnclos').onclick = () => ouvrirEnclos(() => ouvrirCollection(preparation));
+    if ($('voirComparer')) $('voirComparer').onclick = () => ouvrirComparateur();
+    if ($('colComparer')) $('colComparer').onclick = () => ouvrirComparateur();
     if ($('colChimEq')) $('colChimEq').onclick = () => { P.choisirLien(profil, P.CHIMERE.id); sauver(); SON.jouer('clic'); ouvrirCollection(preparation); };
     $('colListe').querySelectorAll('.tuile:not(.choixCrea):not(.choixRenfort)').forEach(t => t.onclick = () => {
       const id = t.dataset.id;
@@ -2317,6 +2372,7 @@
       <div class="small">${aff(u.affinite).icone} ${aff(u.affinite).nom} · ❤️ ${u.pvMax} · ⚔️ ${u.attaque} · 🛡️ ${u.defense} · 💨 ${u.vitesse}</div>
       <div class="small">${P.PARTIES.map(pt => pt.nom + ' : ' + espN(ch.parties[pt.id])).join(' · ')}${u.traitNom ? ' · trait ' + u.traitNom : ''}</div>
       ${dansEq ? '<div class="small" style="color:var(--or)">✓ dans l\'équipe, à la place de Kelos</div>' : '<button class="principal" id="colChimEq">Mettre dans l\'équipe</button>'}</div></div>
+      <button id="colComparer" style="width:100%;margin-top:8px">⚖️ Comparer avec Kelos et les créatures</button>
       <h3>🐉 Ses cartes <span class="small">fixes, héritées de ses parties : touche-les pour les améliorer</span></h3>
       <div class="grille">${cartes}</div>`;
   }
