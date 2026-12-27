@@ -435,6 +435,64 @@
     appliquerPassifs(u, profil);
     return u;
   }
+  // ---------- Aide à la forge : la meilleure Chimère pour un but, avec les créatures qu'on a ----------
+  const BUTS_CHIMERE = [
+    { id: 'robuste', emoji: '🛡️', nom: 'Robuste', desc: 'encaisser longtemps' },
+    { id: 'degats', emoji: '⚔️', nom: 'Dévastatrice', desc: 'frapper fort' },
+    { id: 'soutien', emoji: '🌿', nom: 'Soigneuse', desc: "garder l'équipe en vie" },
+    { id: 'rapide', emoji: '💨', nom: 'Rapide', desc: 'jouer souvent' },
+    { id: 'gardien', emoji: '👑', nom: 'Contre le prochain Gardien', desc: 'frapper là où il est faible' }
+  ];
+  // Ce que chaque espèce apporte à chaque partie (sert à l'aide et à l'aperçu des choix)
+  function apportPartie(esp, partie) {
+    const c = espece(esp); if (!c) return '';
+    const base = c.competences.filter(x => !x.lien5), att = base.filter(x => x.type === 'attaque').sort((a, b) => (b.puissance || 0) - (a.puissance || 0));
+    if (partie === 'tete') return (att[0] ? att[0].nom + ' ' + att[0].puissance : '') + ' · ' + c.affinite;
+    if (partie === 'corps') return Math.round(c.pvMax * 1.25) + ' PV · déf. ' + Math.round(c.defense * 1.2);
+    if (partie === 'pattes') { const k = base.find(x => x.type !== 'attaque') || att[1] || att[0]; return 'vit. ' + (c.vitesse + 10) + (k ? ' · ' + k.nom : ''); }
+    if (partie === 'queue') { const k = att[1] || att[0]; return (k ? k.nom + ' · ' : '') + 'Fureur ' + c.affinite; }
+    if (partie === 'attribut') { const a = ATTRIBUTS[esp]; return a ? a.nom + ' (' + a.desc + ')' : ''; }
+    return '';
+  }
+  function scoreChimere(parties, but, mult) {
+    const t = espece(parties.tete), c = espece(parties.corps), p = espece(parties.pattes), q = espece(parties.queue), at = parties.attribut;
+    const cartes = cartesChimere(parties);
+    let pv = c.pvMax * 1.25, def = c.defense * 1.2, att = (t.attaque + c.attaque) / 2 * 1.15, vit = p.vitesse + 10, crit = 0, soin = 1;
+    ({ satyre: () => { att *= 1.1; }, harpie: () => { vit += 15; }, dryade: () => { pv *= 1.12; def *= 1.1; }, salamandre: () => { def *= 1.12; att *= 1.04; }, chien_cendre: () => { crit = 0.1; },
+      automate: () => { pv *= 1.15; }, stymphalide: () => { att *= 1.08; vit += 6; }, biche: () => { soin = 1.2; }, nereide: () => { att *= 1.05; pv *= 1.04; }, crabe: () => { def *= 1.18; }, sirene: () => { att *= 1.06; } }[at] || (() => {}))();
+    const puiss = cartes.filter(k => k.type === 'attaque').reduce((s, k, i) => s + (k.puissance || 0) * (k.zone ? 1.5 : 1) * (i === 0 ? 1.2 : 1), 0);
+    const soins = cartes.filter(k => k.type === 'soin' || k.type === 'bouclier').reduce((s, k) => s + (k.puissance || 30), 0) * soin;
+    const offensif = att * puiss / 100 * (1 + crit) * (mult || 1);
+    const tenue = pv * (1 + def / 40);
+    return but === 'robuste' ? tenue + offensif * 2 : but === 'soutien' ? soins * 4 + tenue * 0.5 + offensif : but === 'rapide' ? vit * 3 + offensif * 3 : offensif * 6 + tenue * 0.3;
+  }
+  // affContre : affinité du prochain Gardien (but « gardien »). Garde la créature de l'équipe et le renfort si possible.
+  function suggestionChimere(profil, but, affContre, multiplicateurAff) {
+    const liens = (profil.liens || []).slice();
+    const especes = [...new Set(liens.map(l => l.espece))];
+    const compte = {}; liens.forEach(l => { compte[l.espece] = (compte[l.espece] || 0) + 1; });
+    if (liens.length < 5) return null;
+    let mieux = null;
+    const ids = PARTIES.map(x => x.id);
+    const essayer = (k, choix, utilise) => {
+      if (k === 5) {
+        const mult = but === 'gardien' && affContre && multiplicateurAff ? (multiplicateurAff(espece(choix.tete).affinite, affContre) * 0.65 + multiplicateurAff(espece(choix.queue).affinite, affContre) * 0.35) : 1;
+        const s = scoreChimere(choix, but === 'gardien' ? 'degats' : but, mult);
+        if (!mieux || s > mieux.s) mieux = { s, parties: Object.assign({}, choix) };
+        return;
+      }
+      especes.forEach(e => { if ((utilise[e] || 0) < compte[e]) { utilise[e] = (utilise[e] || 0) + 1; choix[ids[k]] = e; essayer(k + 1, choix, utilise); utilise[e]--; } });
+    };
+    essayer(0, {}, {});
+    // Les créatures précises : on garde d'abord l'équipe et le renfort, puis on sacrifie les liens les plus forts (bonus)
+    const garder = l => (l.uid === profil.lienActif ? 2 : 0) + (l.uid === profil.renfort ? 1 : 0);
+    const pris = new Set(), choix = {};
+    ids.forEach(id => {
+      const l = liens.filter(x => x.espece === mieux.parties[id] && !pris.has(x.uid)).sort((a, b) => garder(a) - garder(b) || niveauLien(b) - niveauLien(a))[0];
+      pris.add(l.uid); choix[id] = l.uid;
+    });
+    return { choix, parties: mieux.parties };
+  }
   function lienActif(profil) { return (profil.liens || []).find(l => l.uid === profil.lienActif) || null; }
   function choisirLien(profil, uid) {
     if (uid === 'griffon') { profil.lienActif = null; profil.creature = 'griffon'; return true; }
@@ -616,7 +674,7 @@
     peutEvoluer, evoluer, carteEvoluee, lierCreature, liable, noterCodex, lienBonus, appliquerChoix, bonusDuJour,
     choixEnAttente, choisirVoie, choisirSerment, gloireDepart, secondSouffle, appliquerPassifs,
     QUALITES, ROUTE, offrandeDisponible, ouvrirOffrande, remplirAmphore, qualiteSerie, prochainPalier, reclamerRoute, ecartJours,
-    NIVEAU_MAX_CARTE, NIVEAU_MAX_EQUIPE, SLOTS, slots, NIVEAU_CARTE_LIEN, apprendreCarteLien, renfortLien, renfortDuJoueur, CHIMERE, PARTIES, ATTRIBUTS, modeleChimere, peutForger, forgerChimere, chimereDuJoueur, bonusSacrifice, EVEIL_MAX, EVEIL_BONUS, PRIX_EXEMPLAIRE, coutEveil, drachmesEveil, peutEveiller, eveiller, SEUILS_LIEN, niveauLien, progresserLien, LIENS_MAX, TRAITS, trait, lienActif, choisirLien, libererLien, NOMS_RARETE, COULEURS_RARETE,
+    NIVEAU_MAX_CARTE, NIVEAU_MAX_EQUIPE, SLOTS, slots, NIVEAU_CARTE_LIEN, apprendreCarteLien, renfortLien, renfortDuJoueur, CHIMERE, PARTIES, ATTRIBUTS, BUTS_CHIMERE, apportPartie, suggestionChimere, modeleChimere, peutForger, forgerChimere, chimereDuJoueur, bonusSacrifice, EVEIL_MAX, EVEIL_BONUS, PRIX_EXEMPLAIRE, coutEveil, drachmesEveil, peutEveiller, eveiller, SEUILS_LIEN, niveauLien, progresserLien, LIENS_MAX, TRAITS, trait, lienActif, choisirLien, libererLien, NOMS_RARETE, COULEURS_RARETE,
     initialiser, rarete, carteInfo, coutAmelioration, peutAmeliorer, ameliorer, basculerEquipement,
     equipeDuJoueur, ennemisPourJoueur, bonusButin, COMPENSATION_BUTIN, butin, xpPourNiveau, gains, ajouterXp, herosDisponibles, genererDon, appliquerDon,
     multiplicateurCarte, multiplicateurEquipe, invite, departager

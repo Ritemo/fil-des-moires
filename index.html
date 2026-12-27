@@ -583,6 +583,9 @@
   .unite.renfortU .e { font-size: 24px; } .unite.renfortU .nom { font-size: 10px; } .unite.renfortU .small { font-size: 9px; color: var(--doux); }
   .rebours { display: flex; gap: 3px; justify-content: center; margin: 3px 0 1px; } .rebours b { width: 8px; height: 8px; border-radius: 50%; border: 1px solid var(--or); } .rebours b.on { background: var(--or); }
   .conseilB { font-size: 11px; display: flex; gap: 4px; justify-content: center; margin-top: 2px; } .conseilB .up { color: #5fd17a; } .conseilB .down { color: #e05b4b; }
+  .raccourcis { display: flex; gap: 8px; margin: 8px 0; } .raccourcis button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 6px; }
+  .raccourcis button .small { font-size: 11px; opacity: .8; } .raccourcis button.pret { border-color: #c79bff; box-shadow: 0 0 10px rgba(170,110,255,.5); }
+  .butsChim { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 6px; } .butsChim button { padding: 6px 10px; font-size: 13px; } .butsChim button.on { border-color: var(--or); background: rgba(224,176,79,.2); }
   .conseilJour { margin: 6px 0 10px; padding: 8px 10px; border-radius: 10px; background: rgba(95,209,122,.12); border-left: 3px solid #5fd17a; font-size: 14px; line-height: 1.35; }
   /* Le récit dans les combats : enjeu du jour, étape de chaque rencontre, fin de chapitre */
   .enjeu { margin: 8px 0 4px; padding: 7px 10px; border-left: 3px solid var(--or); background: rgba(224,176,79,.12); border-radius: 0 8px 8px 0; font-size: 14px; line-height: 1.35; }
@@ -824,6 +827,7 @@
     <button id="btnExpress" style="display:none;margin-top:6px">⚡ Express : l'histoire du jour et sa dernière rencontre seulement (2 ★ au plus)</button>
     <div id="voyageAccueil"></div>
     <div id="utileAccueil"></div>
+    <div id="raccourcis"></div>
     <div id="queteAccueil"></div>
     <button id="btnEcho">🎯 Entraînement</button>
   </section>

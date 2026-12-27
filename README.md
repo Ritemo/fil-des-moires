@@ -190,6 +190,13 @@ Il commence le lendemain de la victoire sur l'Hydre éveillée (le jeu note ce j
 - Décors : quatre peintures du domaine public téléchargées par le robot Décors (`outils/decors.py`, il les cherche sur Wikimedia Commons).
 - Si Campé n'est pas vaincue au jour 60 du récit, la finale revient chaque jour (un peu plus facile à chaque tentative). Ensuite, des épreuves générées avec les ennemis des Forges, en attendant le Chant III.
 
+## Enclos à portée de main, conseils d'Échidna (version 1.45.1)
+
+- **Raccourcis sur l'accueil** : « 🐾 L'Enclos » (nombre de créatures, renfort en cours) et « 🐉 Chimère » (sang de Titan réuni, ou « prête à forger ! » en violet).
+- **Utile maintenant** signale les paliers du Titan à réclamer, une Chimère prête à forger et l'absence de renfort.
+- **Conseils d'Échidna** dans l'Antre : on choisit un but (Robuste, Dévastatrice, Soigneuse, Rapide, ou Contre le prochain Gardien) et Échidna remplit les cinq parties avec les meilleures créatures possibles parmi les siennes (progression.js, suggestionChimere). Elle garde si possible la créature d'équipe et le renfort. Contre le Gardien, elle dit si aucune créature ne le frappe là où il est faible, et laquelle capturer.
+- Chaque choix de partie affiche ce que la créature apporterait (attaque, PV et défense, vitesse et carte, Fureur, pouvoir).
+
 ## Créatures utiles : renfort, lien, conseil, Chimère (version 1.45.0)
 
 - **Renfort** : une créature liée (autre que celle de l'équipe) accompagne l'équipe sans prendre de place. Elle n'est pas dans la file et ne peut pas être visée : elle intervient seule toutes les 4 actions de tes héros, avec le don de son espèce (engine.js, DONS) : Dryade soigne l'équipe, Automate pose deux boucliers, Crabe protège et efface une marque, Sirène marque tous les ennemis d'Onde, Harpie donne de l'énergie, Satyre affaiblit, Salamandre brûle, Chien de cendre mord deux fois, Stymphalide frappe tous les ennemis, Biche fait régénérer l'équipe, Néréide soigne et efface les marques. Choix à la préparation (ligne « Renfort ») ou dans la fiche de la créature (Enclos). Une petite tuile montre le compte à rebours en combat.

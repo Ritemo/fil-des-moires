@@ -250,6 +250,10 @@
     if (typeof A === 'undefined' || !profil.activites || profil.joursJoues < 1) return [];
     const d = aujourdhui(), a = profil.activites, u = [];
     const ch = P.choixEnAttente(profil);
+    if (A.debloquee(profil, 'titan')) { const tt = A.totalTitan(profil, d), pal = A.paliersAReclamer(profil, d, tt.total, tt.objectif);
+      if (pal.length) u.push({ id: 'titan', emo: '🎁', txt: pal.length + ' palier' + (pal.length > 1 ? 's' : '') + ' du Titan à réclamer (drachmes, matériaux et sang de Titan).', btn: 'Réclamer' }); }
+    if (forgePrete() && !profil.chimere) u.push({ id: 'chimere', emo: '🐉', txt: 'Tu as tout pour forger ta Chimère : Échidna peut te conseiller selon ce que tu cherches.', btn: 'L\'Antre' });
+    if ((profil.liens || []).length >= 2 && !P.renfortLien(profil) && profil.joursJoues >= 4) u.push({ id: 'renfort', emo: '🐾', txt: 'Aucune créature en renfort : elle aiderait sans prendre la place de Kelos.', btn: 'Choisir' });
     if (ch) u.push({ id: 'choix', emo: '✨', txt: ch.type === 'serment' ? 'Un Serment t\'attend : choisis ta récompense de niveau.' : 'Un choix de Voie t\'attend.', btn: 'Choisir' });
     if (window.Butin && a.butin) {
       const v = BU().emplacementsVides(profil, porteursEquipe());
@@ -262,6 +266,14 @@
     const m = a.materiaux || {}, tot = Object.values(m).reduce((x, y) => x + y, 0);
     if (tot >= 300 || profil.drachmes >= 600) u.push({ id: 'surplus', emo: '📦', txt: 'Tes réserves débordent (' + profil.drachmes + ' 🪙, ' + tot + ' matériaux). Éveille tes cartes, ou envoie un colis.', btn: 'Atelier' });
     return u.slice(0, 3);
+  }
+  // Raccourcis de l'accueil : l'Enclos et l'Antre d'Échidna à portée de pouce
+  const forgePrete = () => ((profil.histoire && profil.histoire.sceaux) || []).includes(P.CHIMERE.sceau) && (profil.liens || []).length >= 5 && (profil.sangTitan || 0) >= P.CHIMERE.sang && profil.drachmes >= P.CHIMERE.drachmes;
+  function raccourcisHtml() {
+    const n = (profil.liens || []).length; if (!n || profil.joursJoues < 4) return '';
+    const R = P.renfortLien(profil);
+    return `<div class="raccourcis"><button id="rcEnclos">🐾 L'Enclos <span class="small">${n} créature${n > 1 ? 's' : ''}${R ? ' · renfort : ' + echapper(R.surnom) : ' · pas de renfort'}</span></button>` +
+      (((profil.histoire && profil.histoire.sceaux) || []).includes(P.CHIMERE.sceau) ? `<button id="rcAntre" class="${forgePrete() && !profil.chimere ? 'pret' : ''}">🐉 Chimère <span class="small">${profil.chimere ? echapper(profil.chimere.nom) : forgePrete() ? 'prête à forger !' : '🩸 ' + (profil.sangTitan || 0) + '/' + P.CHIMERE.sang}</span></button>` : '') + '</div>';
   }
   function utileHtml() {
     const u = utilesMaintenant(); if (!u.length) return '';
@@ -276,6 +288,8 @@
       else if (id === 'cartes') { ongletCol = 'errant'; ouvrirCollection(false); }
       else if (id === 'titan') { ouvrirTresors(); ouvrirTitan(); }
       else if (id === 'surplus') { ouvrirTresors(); ouvrirForge(); }
+      else if (id === 'chimere') ouvrirAntre({}, accueil);
+      else if (id === 'renfort') ouvrirEnclos(accueil);
     });
   }
 
@@ -422,6 +436,11 @@
     try { const ep = E.epreuve(j, aujourdhui(), profil.histoire), r = ep.rencontres[ep.rencontres.length - 1];
       const id = r.ennemis.map(x => x.id || x).find(id => D.ENNEMIS[id] && D.ENNEMIS[id].gardien); return id ? D.ENNEMIS[id] : null; } catch (e) { return null; }
   }
+  function prochainGardien() {
+    const j0 = profil.joursJoues + 1;
+    for (let j = j0; j <= j0 + 25; j++) { const g = gardienDuJour(j); if (g) return g; }
+    return null;
+  }
   function voyageHtml(jour, fait) {
     if (profil.joursJoues < 2) return '';
     const cases = [];
@@ -478,6 +497,9 @@
     const vu = id => profil.codex[id] && profil.codex[id].vu;
     $('utileAccueil').innerHTML = utileHtml(); brancherUtile();
     $('voyageAccueil').innerHTML = voyageHtml(jour, fait);
+    $('raccourcis').innerHTML = raccourcisHtml();
+    if ($('rcEnclos')) $('rcEnclos').onclick = () => { SON.jouer('page'); ouvrirEnclos(accueil); };
+    if ($('rcAntre')) $('rcAntre').onclick = () => { SON.jouer('page'); ouvrirAntre({}, accueil); };
     $('queteAccueil').innerHTML = queteHtml(ep);
     if ($('voirSais')) $('voirSais').onclick = () => { SON.jouer('page'); ouvrirSais(); };
     if ($('voirChap')) $('voirChap').onclick = () => { SON.jouer('page'); pageChapitre(ep); };
@@ -1261,10 +1283,10 @@
     const fiche = l => { const c = D.CREATURES.find(x => x.id === l.espece); return `${c.emoji} ${echapper(l.surnom)} <span class="small">niv. ${P.niveauLien(l)}</span>`; };
     const slots = P.PARTIES.map(pt => { const l = lienDe(choix[pt.id]);
       const extra = l && pt.id === 'attribut' && P.ATTRIBUTS[l.espece] ? ' · <b>' + P.ATTRIBUTS[l.espece].nom + '</b> (' + P.ATTRIBUTS[l.espece].desc + ')' : '';
-      return `<div class="palier ${partieOuverte === pt.id ? 'fait' : ''}"><span class="ic">${l ? D.CREATURES.find(x => x.id === l.espece).emoji : '❔'}</span><span><b>${pt.nom}</b> : ${l ? fiche(l) + extra : '<span class="small">' + pt.desc + '</span>'}</span><button data-partie="${pt.id}">${l ? 'Changer' : 'Choisir'}</button></div>`; }).join('');
+      return `<div class="palier ${partieOuverte === pt.id ? 'fait' : ''}"><span class="ic">${l ? D.CREATURES.find(x => x.id === l.espece).emoji : '❔'}</span><span><b>${pt.nom}</b> : ${l ? fiche(l) + (pt.id === 'attribut' ? extra : '<br><span class="small">' + P.apportPartie(l.espece, pt.id) + '</span>') : '<span class="small">' + pt.desc + '</span>'}</span><button data-partie="${pt.id}">${l ? 'Changer' : 'Choisir'}</button></div>`; }).join('');
     const pris = new Set(Object.values(choix));
     const liste = partieOuverte ? `<div class="sousTitre">${P.PARTIES.find(x => x.id === partieOuverte).nom} : quelle créature ?</div><div class="grille">` + liens.map(l => { const c = D.CREATURES.find(x => x.id === l.espece), occupe = pris.has(l.uid) && choix[partieOuverte] !== l.uid;
-      return `<div class="tuile ${choix[partieOuverte] === l.uid ? 'equipee' : ''} ${occupe ? 'bloquee' : ''}" data-choix="${l.uid}" style="--r:${aff(c.affinite).couleur}"><div class="art" style="--a:${aff(c.affinite).couleur}"><span>${c.emoji}</span><div class="affb">${aff(c.affinite).icone}</div></div><div class="nom">${echapper(l.surnom)}</div><div class="sous">niv. ${P.niveauLien(l)}</div></div>`; }).join('') + '</div>' : '';
+      return `<div class="tuile ${choix[partieOuverte] === l.uid ? 'equipee' : ''} ${occupe ? 'bloquee' : ''}" data-choix="${l.uid}" style="--r:${aff(c.affinite).couleur}"><div class="art" style="--a:${aff(c.affinite).couleur}"><span>${c.emoji}</span><div class="affb">${aff(c.affinite).icone}</div></div><div class="nom">${echapper(l.surnom)}</div><div class="sous">${P.apportPartie(l.espece, partieOuverte)} · niv. ${P.niveauLien(l)}</div></div>`; }).join('') + '</div>' : '';
     let apercu = '';
     if (P.PARTIES.every(pt => lienDe(choix[pt.id]))) {
       const rec = { nom: 'Chimère', parties: {} }; P.PARTIES.forEach(pt => { rec.parties[pt.id] = lienDe(choix[pt.id]).espece; });
@@ -1273,10 +1295,13 @@
         <div class="small">${m.competences.map(c => (c.art || '✦') + ' ' + c.nom).join(' · ')}</div></div></div>`;
     }
     const manque = [!ok.sceau && 'le premier Sceau tenu', !ok.sang && (C_.sang - (profil.sangTitan || 0)) + ' sang de Titan', !ok.drachmes && (C_.drachmes - profil.drachmes) + ' drachmes', !ok.parties && 'cinq créatures différentes'].filter(Boolean);
+    const pg = prochainGardien();
+    const buts = liens.length >= 5 ? `<div class="sousTitre">🧭 Ce que tu cherches</div><div class="butsChim">${P.BUTS_CHIMERE.map(b => `<button class="${choix._but === b.id ? 'on' : ''}" data-but="${b.id}">${b.emoji} ${b.id === 'gardien' && pg ? 'Contre ' + pg.emoji + ' ' + pg.nom.split(',')[0] : b.nom}</button>`).join('')}</div>
+      ${choix._but ? `<p class="small conseilJour">💡 Suggestion d'Échidna pour une Chimère <b>${(P.BUTS_CHIMERE.find(b => b.id === choix._but) || {}).nom}</b>${choix._but === 'gardien' && pg ? ' (' + pg.nom.split(',')[0] + ' est ' + aff(pg.affinite).icone + ' ' + aff(pg.affinite).nom + ')' + (Math.max(...liens.map(l => M.multiplicateur(D.CREATURES.find(x => x.id === l.espece).affinite, pg.affinite))) > 1 ? '' : '. Aucune de tes créatures ne le frappe là où il est faible : Échidna mise sur la force brute. Capture une créature ' + faiblesses(pg.affinite).map(x => aff(x).icone + ' ' + aff(x).nom).join(' ou ') + ' pour mieux faire') : ''} : les cinq parties sont choisies ci-dessous. Tu peux en changer une. Je garde ta créature d'équipe et ton renfort quand c'est possible.</p>` : '<p class="small">Choisis un but : Échidna te propose les cinq créatures qui y répondent le mieux parmi les tiennes.</p>'}` : '';
     const html = intro + `<div class="bourse"><span>🩸 ${profil.sangTitan || 0} / ${C_.sang} sang de Titan</span><span>🪙 ${profil.drachmes}</span></div>
       <p class="small">Le sang de Titan tombe aux paliers du Titan de la semaine, et après chaque Gardien vaincu.</p>
       ${profil.chimere ? `<p class="small">Ta Chimère actuelle : 🐉 <b>${echapper(profil.chimere.nom)}</b>. En forger une nouvelle la remplacera.</p>` : ''}
-      ${slots}${liste}${apercu}
+      ${buts}${slots}${liste}${apercu}
       <div class="sousTitre">Son nom</div><div class="saisieMsg"><input id="nomChim" maxlength="20" placeholder="Chimère" value="${echapper(choix._nom || '')}"></div>
       <button class="principal" id="forger" style="width:100%;margin-top:10px" ${ok.tout ? '' : 'disabled'}>🐉 Forger (${C_.sang} 🩸 et ${C_.drachmes} 🪙)</button>
       ${manque.length ? `<p class="small">Il manque : ${manque.join(', ')}.</p>` : ''}
@@ -1291,6 +1316,12 @@
       ouvrirAntre(choix, retour, suivante ? suivante.id : null);
     });
     $('antreRetour').onclick = () => ouvrirEnclos(retour);
+    $('lexiqueCorps').querySelectorAll('[data-but]').forEach(b => b.onclick = () => {
+      nomV(); SON.jouer('clic');
+      const s = P.suggestionChimere(profil, b.dataset.but, pg && pg.affinite, M.multiplicateur); if (!s) return;
+      const n = { _nom: choix._nom, _but: b.dataset.but }; Object.assign(n, s.choix);
+      ouvrirAntre(n, retour, null);
+    });
     let confirmer = false;
     $('forger').onclick = () => {
       nomV();
@@ -1506,7 +1537,7 @@
     };
     return true;
   }
-  $('versionJeu').innerHTML = 'Version 1.45.0 · illustrations Fluent Emoji (MIT)<br>Décors : peintures du domaine public (Chichkine, Friedrich, Böcklin, von Klenze), Wikimedia Commons';
+  $('versionJeu').innerHTML = 'Version 1.45.1 · illustrations Fluent Emoji (MIT)<br>Décors : peintures du domaine public (Chichkine, Friedrich, Böcklin, von Klenze), Wikimedia Commons';
   $('reglagesOk').onclick = () => { if (partie && ecranAvantReglages) ecran(ecranAvantReglages); else accueil(); };
   $('reglageClotho').onchange = e => { profil.clotho = e.target.value; sauver(); };
 
