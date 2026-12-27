@@ -26,7 +26,7 @@
       const ligne = [];
       for (let c = 0; c < COLS; c++) {
         const t = k / (JOURS - 1);
-        let col = forge ? mel([30, 18, 22], [70, 34, 24], t) : mer ? mel([46, 26, 62], [168, 86, 60], t) : mel([24, 30, 58], [40, 56, 84], t);
+        let col = forge ? mel(mel([44, 20, 30], [150, 60, 28], t), [196, 92, 40], (Math.sin(c * 0.35 + k * 0.9) > 0.7 ? 0.25 : 0)) : mer ? mel([46, 26, 62], [168, 86, 60], t) : mel([24, 30, 58], [40, 56, 84], t);
         if (mer && k >= JOURS - 9) { // la mer au couchant
           const vague = Math.sin(c * 0.6 + k * 1.5) > 0.5;
           col = vague ? [86, 150, 168] : [26, 70, 96];
@@ -67,9 +67,11 @@
           const p = ((k * SH + i) * cv.width + c * 4 + j) * 4;
           const al = d[p + 3] / 255; r += d[p] * al; v += d[p + 1] * al; b += d[p + 2] * al; a += al;
         }
-        if (a > SH * 2) { // point couvert par le Gardien : on renforce un peu les couleurs
-          const col = [r / a, v / a, b / a], l = gris(col)[0];
-          g[k][c] = mel(col, [l, l, l], -0.25);
+        if (a > SH * 2) { // point couvert par le Gardien : on renforce un peu les couleurs (et on éclaire le Gardien sombre des Forges)
+          let col = [r / a, v / a, b / a]; const l = gris(col)[0];
+          col = mel(col, [l, l, l], forge ? -0.45 : -0.25);
+          if (forge) col = col.map(x => Math.min(255, x * 1.3 + 12));
+          g[k][c] = col;
         }
       }
     }
