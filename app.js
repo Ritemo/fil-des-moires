@@ -1446,6 +1446,15 @@
     ecran('tapisserie');
     const r = T.dessiner($('tapisAccueil'), profil.rangs);
     $('tapisCompte').textContent = 'Chant ' + r.chant + ' · ' + r.tisses + ' / 30 rangs';
+    // Le motif à tisser : aperçu de la tapisserie achevée, et ce qu'elle représente
+    const MOTIF = {
+      I: ["🐲 L'Hydre de l'étang", "sous un ciel d'étoiles, au-dessus des eaux noires de l'étang", 'Hydre éveillée'],
+      II: ['🦂 Campé, la Geôlière', 'au-dessus de la lave des Forges, sous un ciel de braises', 'Campé'],
+      III: ['🐳 Kétos, le monstre des abysses', 'surgissant de la mer au couchant', 'Kétos']
+    }[r.chant];
+    const DEC = { I: 0, II: 30, III: 60 }[r.chant];
+    T.dessiner($('tapisApercu'), Array.from({ length: 30 }, (_, i) => ({ jour: DEC + i + 1, jc: DEC + i + 1, chant: r.chant === 'I' ? undefined : r.chant, victoire: true, etoiles: 3 })), null, { chant: r.chant });
+    $('tapisMotifTxt').innerHTML = MOTIF ? `<b>Le motif du Chant ${r.chant}</b> : ${MOTIF[0]}, ${MOTIF[1]}. C'est le Gardien du Sceau de ce chant.<br>Chaque épreuve tisse un rang, de bas en haut : le décor d'abord, puis ${MOTIF[2]} apparaît, rang après rang. En transparence, ce qui reste à tisser.` : '';
     $('tapisLegende').textContent = !r.tisses ? 'Ta tapisserie est vierge. Chaque épreuve y tisse un rang, de bas en haut.'
       : r.splendide ? '✨ Aucun accroc : ta tapisserie est splendide. Touche un rang pour revoir ta journée.' : 'Touche un rang pour revoir ta journée. Chaque victoire parfaite la rend plus belle.';
   }
@@ -1542,7 +1551,7 @@
     };
     return true;
   }
-  $('versionJeu').innerHTML = 'Version 1.45.5 · illustrations Fluent Emoji (MIT)<br>Décors : peintures du domaine public (Chichkine, Friedrich, Böcklin, von Klenze), Wikimedia Commons';
+  $('versionJeu').innerHTML = 'Version 1.45.6 · illustrations Fluent Emoji (MIT)<br>Décors : peintures du domaine public (Chichkine, Friedrich, Böcklin, von Klenze), Wikimedia Commons';
   $('reglagesOk').onclick = () => { if (partie && ecranAvantReglages) ecran(ecranAvantReglages); else accueil(); };
   $('reglageClotho').onchange = e => { profil.clotho = e.target.value; sauver(); };
 

@@ -52,7 +52,7 @@
       const x = cv.getContext('2d');
       // L'image 3D du Gardien si elle est chargée ; sinon l'emoji en texte, et on redessinera une fois l'image arrivée
       const img = racine.Emojis && racine.Emojis.image(emoji, () => { delete motifs[cle]; redessinerTout(); });
-      const t = Math.min(cv.width, cv.height) * 0.86;
+      const t = Math.min(cv.width * (forge ? 1.02 : 0.95), cv.height * 0.86); // le Gardien occupe toute la largeur
       if (img && img.complete && img.naturalWidth) x.drawImage(img, (cv.width - t) / 2, (cv.height - t) / 2, t, t);
       else { x.font = Math.round(t) + 'px serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(emoji, cv.width / 2, cv.height * 0.52); }
       pret = !img || (img.complete && img.naturalWidth > 0);
@@ -61,7 +61,8 @@
       catch (e) { // image d'une autre origine (ouverture en fichier local) : on retombe sur l'emoji en texte
         x.clearRect(0, 0, cv.width, cv.height); x.font = Math.round(t) + 'px serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
         x.fillText(emoji, cv.width / 2, cv.height * 0.52); d = x.getImageData(0, 0, cv.width, cv.height).data; }
-      for (let k = 0; k < JOURS; k++) for (let c = 1; c < COLS - 1; c++) {
+      const couvert = [];
+      for (let k = 0; k < JOURS; k++) { couvert.push([]); for (let c = 1; c < COLS - 1; c++) {
         let r = 0, v = 0, b = 0, a = 0;
         for (let i = 0; i < SH; i++) for (let j = 0; j < 4; j++) {
           const p = ((k * SH + i) * cv.width + c * 4 + j) * 4;
@@ -71,8 +72,14 @@
           let col = [r / a, v / a, b / a]; const l = gris(col)[0];
           col = mel(col, [l, l, l], forge ? -0.45 : -0.25);
           if (forge) col = col.map(x => Math.min(255, x * 1.3 + 12));
-          g[k][c] = col;
+          g[k][c] = col; couvert[k][c] = true;
         }
+      } }
+      // Un contour sombre autour du Gardien, pour que sa silhouette se lise même de loin
+      for (let k = 0; k < JOURS; k++) for (let c = 1; c < COLS - 1; c++) {
+        if (couvert[k][c]) continue;
+        const voisin = [[-1, 0], [1, 0], [0, -1], [0, 1]].some(([dk, dc]) => couvert[k + dk] && couvert[k + dk][c + dc]);
+        if (voisin) g[k][c] = fois(g[k][c], 0.35);
       }
     }
     if (pret) motifs[cle] = g; // pas de mise en cache tant que l'image 3D n'est pas chargée

@@ -589,6 +589,8 @@
   .chimEnclos { display: flex; gap: 10px; align-items: center; margin: 8px 0 12px; padding: 8px; border: 1px solid #6b558a; border-radius: 12px; background: linear-gradient(135deg, rgba(120,80,170,.25), transparent); }
   .chimEnclos button { margin-top: 6px; } .portraitChim { display: block; overflow: visible; } .unite .e .portraitChim { display: inline-block; vertical-align: middle; }
   .ficheMotif.portraitM { font-size: 0; } .tuile .art .portraitChim { margin: auto; }
+  .tapisMotif { display: flex; gap: 12px; align-items: center; margin: 4px 0 10px; padding: 8px; background: var(--carte); border: 1px solid var(--bord); border-radius: 12px; }
+  .tapisMotif canvas { width: 72px; height: auto; flex: 0 0 72px; border-radius: 4px; } .tapisMotif div { font-size: 13px; line-height: 1.4; } .tapisMotif b { color: var(--or); }
   .conseilJour { margin: 6px 0 10px; padding: 8px 10px; border-radius: 10px; background: rgba(95,209,122,.12); border-left: 3px solid #5fd17a; font-size: 14px; line-height: 1.35; }
   /* Le récit dans les combats : enjeu du jour, étape de chaque rencontre, fin de chapitre */
   .enjeu { margin: 8px 0 4px; padding: 7px 10px; border-left: 3px solid var(--or); background: rgba(224,176,79,.12); border-radius: 0 8px 8px 0; font-size: 14px; line-height: 1.35; }
@@ -848,6 +850,7 @@
   <section class="ecran onglet" id="tapisserie">
     <div class="tapisPlein">
       <div class="tete"><b>Tapisserie</b><span id="tapisCompte"></span><button class="rond" id="btnClassement" title="Classement">🏆</button><button class="rond" id="btnTapisInfo" title="Revoir l'introduction">❔</button><button class="rond" id="btnChroniqueModale" title="Chronique">📜</button></div>
+      <div class="tapisMotif" id="tapisMotif"><canvas id="tapisApercu" width="120" height="160"></canvas><div id="tapisMotifTxt"></div></div>
       <canvas id="tapisAccueil" width="440" height="560"></canvas>
       <div class="legende" id="tapisLegende"></div>
     </div>
