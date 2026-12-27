@@ -1542,7 +1542,7 @@
     };
     return true;
   }
-  $('versionJeu').innerHTML = 'Version 1.45.2 · illustrations Fluent Emoji (MIT)<br>Décors : peintures du domaine public (Chichkine, Friedrich, Böcklin, von Klenze), Wikimedia Commons';
+  $('versionJeu').innerHTML = 'Version 1.45.3 · illustrations Fluent Emoji (MIT)<br>Décors : peintures du domaine public (Chichkine, Friedrich, Böcklin, von Klenze), Wikimedia Commons';
   $('reglagesOk').onclick = () => { if (partie && ecranAvantReglages) ecran(ecranAvantReglages); else accueil(); };
   $('reglageClotho').onchange = e => { profil.clotho = e.target.value; sauver(); };
 
@@ -2280,7 +2280,7 @@
     $('colListe').querySelectorAll('.choixCrea').forEach(t => t.onclick = () => { P.choisirLien(profil, t.dataset.lien); sauver(); ouvrirCollection(true); });
     $('colListe').querySelectorAll('.choixRenfort').forEach(t => t.onclick = () => { profil.renfort = t.dataset.renfort || null; sauver(); SON.jouer('clic'); clotho('renfort'); ouvrirCollection(true); });
     if ($('voirEnclos')) $('voirEnclos').onclick = () => ouvrirEnclos(() => ouvrirCollection(preparation));
-    $('colListe').querySelectorAll('.tuile:not(.choixCrea)').forEach(t => t.onclick = () => {
+    $('colListe').querySelectorAll('.tuile:not(.choixCrea):not(.choixRenfort)').forEach(t => t.onclick = () => {
       const id = t.dataset.id;
       if (!profil.cartes[id]) return;
       ouvrirFiche(id);
