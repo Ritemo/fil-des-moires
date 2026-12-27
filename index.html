@@ -587,7 +587,9 @@
   .raccourcis button .small { font-size: 11px; opacity: .8; } .raccourcis button.pret { border-color: #c79bff; box-shadow: 0 0 10px rgba(170,110,255,.5); }
   .butsChim { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 6px; } .butsChim button { padding: 6px 10px; font-size: 13px; } .butsChim button.on { border-color: var(--or); background: rgba(224,176,79,.2); }
   .chimEnclos { display: flex; gap: 10px; align-items: center; margin: 8px 0 12px; padding: 8px; border: 1px solid #6b558a; border-radius: 12px; background: linear-gradient(135deg, rgba(120,80,170,.25), transparent); }
-  .chimEnclos button { margin-top: 6px; } .portraitChim { display: block; overflow: visible; } .unite .e .portraitChim { display: inline-block; vertical-align: middle; }
+  .chimEnclos button { margin-top: 6px; }
+  .chimCol { display: flex; gap: 12px; align-items: center; margin: 8px 0 4px; padding: 10px; border: 1px solid #6b558a; border-radius: 14px; background: linear-gradient(135deg, rgba(120,80,170,.28), transparent); }
+  .chimCol .pt { flex: 0 0 auto; } .chimCol button { margin-top: 8px; } .chimCarte > .small { text-align: center; color: #b89ae0; margin-bottom: 2px; } .portraitChim { display: block; overflow: visible; } .unite .e .portraitChim { display: inline-block; vertical-align: middle; }
   .ficheMotif.portraitM { font-size: 0; } .tuile .art .portraitChim { margin: auto; }
   .tapisMotif { display: flex; gap: 12px; align-items: center; margin: 4px 0 10px; padding: 8px; background: var(--carte); border: 1px solid var(--bord); border-radius: 12px; }
   .tapisMotif canvas { width: 72px; height: auto; flex: 0 0 72px; border-radius: 4px; } .tapisMotif div { font-size: 13px; line-height: 1.4; } .tapisMotif b { color: var(--or); }
@@ -1010,6 +1012,7 @@
 <script src="voix.js"></script>
 <script src="cinematique.js"></script>
 <script src="interludes.js"></script>
+<script src="portrait.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

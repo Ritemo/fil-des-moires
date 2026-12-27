@@ -1551,7 +1551,7 @@
     };
     return true;
   }
-  $('versionJeu').innerHTML = 'Version 1.45.6 · illustrations Fluent Emoji (MIT)<br>Décors : peintures du domaine public (Chichkine, Friedrich, Böcklin, von Klenze), Wikimedia Commons';
+  $('versionJeu').innerHTML = 'Version 1.46.0 · illustrations Fluent Emoji (MIT)<br>Décors : peintures du domaine public (Chichkine, Friedrich, Böcklin, von Klenze), Wikimedia Commons';
   $('reglagesOk').onclick = () => { if (partie && ecranAvantReglages) ecran(ecranAvantReglages); else accueil(); };
   $('reglageClotho').onchange = e => { profil.clotho = e.target.value; sauver(); };
 
@@ -2267,7 +2267,7 @@
     const avecButin = !!(window.Butin && profil.activites && A.debloquee(profil, 'forge'));
     // Un onglet par héros, un pour les créatures, un pour l'équipement (butin)
     const tabs = herosL.map(h => ({ id: h.id, txt: h.emoji + ' ' + (h.id === 'griffon' ? 'Kelos' : h.nom.replace("L'", '')) }))
-      .concat(crea.length ? [{ id: 'creatures', txt: '🐾 Créatures' }] : [], avecButin && !preparation ? [{ id: 'equipement', txt: '🎒 Équipement' }] : []);
+      .concat(profil.chimere ? [{ id: 'chimere', txt: '🐉 ' + echapper(profil.chimere.nom) }] : [], crea.length ? [{ id: 'creatures', txt: '🐾 Créatures' }] : [], avecButin && !preparation ? [{ id: 'equipement', txt: '🎒 Équipement' }] : []);
     if (!tabs.some(t => t.id === ongletCol)) ongletCol = tabs[0].id;
     const groupe = h => {
       const ids = h.competences.filter(c => c.type !== 'garde' && (!c.secret || profil.cartes[c.id])).map(c => c.id);
@@ -2279,6 +2279,7 @@
         (cachees.length ? `<details class="cachees"><summary>🔒 ${cachees.length} carte${cachees.length > 1 ? 's' : ''} encore à découvrir</summary><div class="grille">${cachees.map(id => tuileCarte(id)).join('')}</div></details>` : '');
     };
     const corps = ongletCol === 'equipement' ? '<div class="boutons"><button class="principal" id="equiperTout">🎒 Équiper le meilleur pour l\'équipe</button></div>' + A.porteursDe(profil).slice().sort((x, y) => dansEquipe(y) - dansEquipe(x)).map(x => `<h3>${porteurEmoji(x)} ${porteurNom(x)}${dansEquipe(x) ? ' <span class="small">⚔️ dans l\'équipe</span>' : ''}</h3>` + emplacementsHtml(x)).join('') + sacHtml()
+      : ongletCol === 'chimere' ? chimereCollectionHtml()
       : ongletCol === 'creatures' ? boutonEnclos + crea.map(groupe).join('')
       : groupe(herosL.find(h => h.id === ongletCol));
     $('colListe').innerHTML = blocCreature + `<div class="ongletsCol">${tabs.map(t => `<button data-oc="${t.id}" class="${t.id === ongletCol ? 'on' : ''}">${t.txt}</button>`).join('')}</div>` + corps;
@@ -2289,12 +2290,41 @@
     $('colListe').querySelectorAll('.choixCrea').forEach(t => t.onclick = () => { P.choisirLien(profil, t.dataset.lien); sauver(); ouvrirCollection(true); });
     $('colListe').querySelectorAll('.choixRenfort').forEach(t => t.onclick = () => { profil.renfort = t.dataset.renfort || null; sauver(); SON.jouer('clic'); clotho('renfort'); ouvrirCollection(true); });
     if ($('voirEnclos')) $('voirEnclos').onclick = () => ouvrirEnclos(() => ouvrirCollection(preparation));
+    if ($('colChimEq')) $('colChimEq').onclick = () => { P.choisirLien(profil, P.CHIMERE.id); sauver(); SON.jouer('clic'); ouvrirCollection(preparation); };
     $('colListe').querySelectorAll('.tuile:not(.choixCrea):not(.choixRenfort)').forEach(t => t.onclick = () => {
       const id = t.dataset.id;
+      if (t.dataset.chim != null) return ficheCarteChimere(id);
       if (!profil.cartes[id]) return;
       ouvrirFiche(id);
     });
     ecran('collection');
+  }
+  // ---------- La Chimère dans la Collection : son portrait, sa force et ses cartes (fixes, mais améliorables) ----------
+  function chimereCollectionHtml() {
+    const ch = profil.chimere, u = P.chimereDuJoueur(profil); if (!u) return '';
+    const modele = P.modeleChimere(ch), parts = ['Tête', 'Pattes', 'Queue', 'Queue'];
+    const espN = id => (D.CREATURES.find(c => c.id === id) || {}).nom || id;
+    const cartes = modele.competences.map((c, i) => {
+      const lab = c.id === 'fureur_chimere' ? 'Hybride' : modele.competences.length === 4 ? parts[i] : '';
+      const tuile = c.id === 'fureur_chimere' || !P.carteInfo(c.id)
+        ? `<div class="tuile" data-id="${c.id}" data-chim="" style="--r:#a77ad8"><div class="cout">🔹${c.cout}</div><div class="art" style="--a:${aff(c.affinite).couleur}"><span>${c.art}</span><div class="affb">${aff(c.affinite).icone}</div><div class="nv">Chimère</div></div><div class="nom">${c.nom}</div><div class="sous">propre à ${echapper(ch.nom)}</div></div>`
+        : tuileCarte(c.id, { reveler: true }).replace('<div class="tuile ', '<div data-chim="" class="tuile ');
+      return `<div class="chimCarte"><div class="small">${lab}</div>${tuile}</div>`;
+    }).join('');
+    const dansEq = profil.creature === P.CHIMERE.id;
+    return `<div class="chimCol"><div class="pt">${portraitChimere(ch.parties, 150)}</div>
+      <div><b style="font-size:18px">${echapper(ch.nom)}</b><div class="small"><i>${echapper(ch.titre || '')}</i></div>
+      <div class="small">${aff(u.affinite).icone} ${aff(u.affinite).nom} · ❤️ ${u.pvMax} · ⚔️ ${u.attaque} · 🛡️ ${u.defense} · 💨 ${u.vitesse}</div>
+      <div class="small">${P.PARTIES.map(pt => pt.nom + ' : ' + espN(ch.parties[pt.id])).join(' · ')}${u.traitNom ? ' · trait ' + u.traitNom : ''}</div>
+      ${dansEq ? '<div class="small" style="color:var(--or)">✓ dans l\'équipe, à la place de Kelos</div>' : '<button class="principal" id="colChimEq">Mettre dans l\'équipe</button>'}</div></div>
+      <h3>🐉 Ses cartes <span class="small">fixes, héritées de ses parties : touche-les pour les améliorer</span></h3>
+      <div class="grille">${cartes}</div>`;
+  }
+  function ficheCarteChimere(id) {
+    if (P.carteInfo(id) && profil.cartes[id]) return ouvrirFiche(id, { chimere: true });
+    const c = P.modeleChimere(profil.chimere).competences.find(x => x.id === id); if (!c) return;
+    ouvrirModale(c.art + ' ' + c.nom, `<div class="ligne">${aff(c.affinite).icone} <b>${aff(c.affinite).nom}</b> · 🔹 ${c.cout} Énergie · puissance ${c.puissance || '-'}</div><div class="ligne">${c.desc || ''}</div>
+      <div class="ligne small">${c.id === 'fureur_chimere' ? "La carte propre à ta Chimère : elle n'existe chez aucune autre créature. Son affinité vient de la queue." : "Cette carte vient d'une créature sacrifiée. Retrouve des exemplaires de son espèce pour l'améliorer."}</div>`);
   }
   // Fiche détaillée d'une carte
   // Fiche d'une carte : la marque qu'elle pose, et les cartes que tu possèdes qui la font réagir
@@ -2308,7 +2338,8 @@
     });
     return `<div class="ligne">☯️ Marque la cible <b>${M.MARQUES[c.affinite].icone} ${M.MARQUES[c.affinite].nom}</b>. Combos :<br>${lignes.join('<br>')}</div>`;
   }
-  function ouvrirFiche(id) {
+  function ouvrirFiche(id, opts) {
+    opts = opts || {};
     const info = P.carteInfo(id); const c = P.carteEvoluee(profil, info.carte), h = info.heros;
     const possede = profil.cartes[id], cout = P.coutAmelioration(profil, id);
     const evo = D.EVOLUTIONS[id];
@@ -2333,13 +2364,13 @@
         ${cout ? `<button class="${P.peutAmeliorer(profil, id) ? 'principal' : ''}" id="ficheAm" style="flex:1" ${P.peutAmeliorer(profil, id) ? '' : 'disabled'}>⬆ Améliorer (🪙${cout.drachmes})</button>` : ''}
         ${!cout && evo && !c.evoluee ? `<button class="${P.peutEvoluer(profil, id) ? 'principal' : ''}" id="ficheEvo" style="flex:1" ${P.peutEvoluer(profil, id) ? '' : 'disabled'}>✦ Faire évoluer (🪙${D.COUT_EVOLUTION})</button>` : ''}
         ${!cout && (c.evoluee || !evo) && P.coutEveil(profil, id) ? `<button class="${P.peutEveiller(profil, id) ? 'principal' : ''}" id="ficheEveil" style="flex:1" ${P.peutEveiller(profil, id) ? '' : 'disabled'}>🌟 Éveiller${P.drachmesEveil(profil, id) ? ' (🪙' + P.drachmesEveil(profil, id) + ')' : ''}</button>` : ''}
-        ${c.prouesse ? '' : `<button id="ficheEq" style="flex:1">${equipee ? 'Retirer' : 'Équiper'}</button>`}
+        ${c.prouesse || opts.chimere ? '' : `<button id="ficheEq" style="flex:1">${equipee ? 'Retirer' : 'Équiper'}</button>`}
       </div><div class="small" id="ficheMsg"></div>`;
     $('modale').classList.add('visible');
-    if ($('ficheAm')) $('ficheAm').onclick = () => { if (P.ameliorer(profil, id)) { sauver(); ouvrirFiche(id); ouvrirCollection(modePreparation); $('modale').classList.add('visible'); rejouer(document.querySelector('#lexiqueCorps .tuile'), 'monte'); SON.jouer('niveau'); } };
-    if ($('ficheEvo')) $('ficheEvo').onclick = () => { if (P.evoluer(profil, id)) { sauver(); ouvrirCollection(modePreparation); ouvrirFiche(id); rejouer(document.querySelector('#lexiqueCorps .tuile'), 'evolue'); SON.jouer('evolue'); particules(document.querySelector('#lexiqueCorps .tuile'), '✦', 14); } };
-    if ($('ficheEveil')) $('ficheEveil').onclick = () => { if (P.eveiller(profil, id)) { sauver(); ouvrirCollection(modePreparation); ouvrirFiche(id); rejouer(document.querySelector('#lexiqueCorps .tuile'), 'evolue'); SON.jouer('evolue'); particules(document.querySelector('#lexiqueCorps .tuile'), '🌟', 14); } };
-    if ($('ficheEq')) $('ficheEq').onclick = () => { if (!P.basculerEquipement(profil, h.id, id)) { $('ficheMsg').textContent = P.slots(profil, h.id) + ' cartes déjà équipées pour ce héros : retire-en une d\'abord.'; return; } sauver(); ouvrirCollection(modePreparation); ouvrirFiche(id); };
+    if ($('ficheAm')) $('ficheAm').onclick = () => { if (P.ameliorer(profil, id)) { sauver(); ouvrirFiche(id, opts); ouvrirCollection(modePreparation); $('modale').classList.add('visible'); rejouer(document.querySelector('#lexiqueCorps .tuile'), 'monte'); SON.jouer('niveau'); } };
+    if ($('ficheEvo')) $('ficheEvo').onclick = () => { if (P.evoluer(profil, id)) { sauver(); ouvrirCollection(modePreparation); ouvrirFiche(id, opts); rejouer(document.querySelector('#lexiqueCorps .tuile'), 'evolue'); SON.jouer('evolue'); particules(document.querySelector('#lexiqueCorps .tuile'), '✦', 14); } };
+    if ($('ficheEveil')) $('ficheEveil').onclick = () => { if (P.eveiller(profil, id)) { sauver(); ouvrirCollection(modePreparation); ouvrirFiche(id, opts); rejouer(document.querySelector('#lexiqueCorps .tuile'), 'evolue'); SON.jouer('evolue'); particules(document.querySelector('#lexiqueCorps .tuile'), '🌟', 14); } };
+    if ($('ficheEq')) $('ficheEq').onclick = () => { if (!P.basculerEquipement(profil, h.id, id)) { $('ficheMsg').textContent = P.slots(profil, h.id) + ' cartes déjà équipées pour ce héros : retire-en une d\'abord.'; return; } sauver(); ouvrirCollection(modePreparation); ouvrirFiche(id, opts); };
   }
 
   // ---------- Choix : Voie, Voie secondaire, Serment ----------
@@ -2607,27 +2638,9 @@
   // ---------- Le portrait de la Chimère : ses cinq parties assemblées ----------
   // Corps au centre, tête en haut à gauche, pattes en bas, queue à droite, et l'attribut qui l'habille (ailes, cornes, bois...)
   function portraitChimere(parties, taille, cls) {
-    if (!parties) return '🐉';
-    const em = id => (D.CREATURES.find(c => c.id === id) || {}).emoji || '❔';
-    const src = e => window.Emojis && Emojis.src(e);
-    const im = (e, x, y, t, extra) => { const s = src(e); return s ? `<image href="${s}" x="${x - t / 2}" y="${y - t / 2}" width="${t}" height="${t}" ${extra || ''}/>` : `<text x="${x}" y="${y + t * 0.35}" font-size="${t}" text-anchor="middle" ${extra || ''}>${e}</text>`; };
-    const tete = D.CREATURES.find(c => c.id === parties.tete) || {}, coul = aff(tete.affinite || 'airain').couleur, at = parties.attribut;
-    const ailes = e => `<g transform="translate(24 44) rotate(-18)">${im(e, 0, 0, 40, 'transform="scale(-1 1)"')}</g><g transform="translate(78 42) rotate(18)">${im(e, 0, 0, 40)}</g>`;
-    const cornes = c => `<path d="M26 18 C 16 10, 14 0, 22 -4 M42 16 C 48 6, 46 -2, 40 -6" stroke="${c}" stroke-width="4" fill="none" stroke-linecap="round" transform="translate(-6 -2)"/>`;
-    const bois = `<path d="M24 16 L18 4 M18 4 L12 0 M18 4 L16 -4 M42 14 L48 2 M48 2 L54 -2 M48 2 L50 -6" stroke="#e8c45a" stroke-width="3" fill="none" stroke-linecap="round" transform="translate(-6 -2)"/>`;
-    const derriere = { harpie: ailes('🪽'), stymphalide: ailes('🪶'), salamandre: im('🔥', 70, 30, 22) + im('🔥', 82, 50, 18), crabe: `<ellipse cx="54" cy="62" rx="34" ry="26" fill="#c0603a" opacity=".35"/>`, dryade: `<circle cx="52" cy="58" r="36" fill="none" stroke="#5fae5a" stroke-width="3" stroke-dasharray="4 5" opacity=".7"/>` }[at] || '';
-    const devant = { satyre: cornes('#e8c45a'), biche: bois, chien_cendre: im('🦷', 46, 40, 14), automate: im('⚙️', 54, 64, 18), nereide: im('🫧', 80, 30, 14) + im('🫧', 20, 70, 12), sirene: im('🎶', 82, 26, 16), dryade: im('🌿', 20, 86, 18) + im('🌿', 84, 88, 16) }[at] || '';
-    const id = 'pc' + Math.random().toString(36).slice(2, 7);
-    return `<svg class="portraitChim ${cls || ''}" viewBox="-6 -10 112 112" width="${taille}" height="${taille}" xmlns="http://www.w3.org/2000/svg" aria-label="Chimère">
-      <defs><radialGradient id="${id}"><stop offset="0" stop-color="${coul}" stop-opacity=".55"/><stop offset="1" stop-color="${coul}" stop-opacity="0"/></radialGradient></defs>
-      <circle cx="50" cy="52" r="52" fill="url(#${id})"/>${derriere}
-      <g transform="translate(86 72) rotate(28)">${im(em(parties.queue), 0, 0, 30)}</g>
-      ${im(em(parties.corps), 60, 62, 54)}
-      ${im(em(parties.pattes), 38, 92, 22)}${im(em(parties.pattes), 70, 94, 20)}
-      <path d="M40 44 Q 50 50 52 60" stroke="#f2c96a" stroke-width="2.5" stroke-dasharray="3 3" fill="none"/>
-      <circle cx="28" cy="28" r="25" fill="#1a1020" stroke="${coul}" stroke-width="3"/>
-      ${im(em(parties.tete), 28, 28, 40)}${devant}</svg>`;
+    return window.PortraitChimere ? PortraitChimere.dessiner(parties, taille, cls) : '🐉';
   }
+  window.__pc = portraitChimere; // pour les tests visuels
   function carte(u, acteur) {
     const pct = Math.round(100 * u.pv / u.pvMax);
     const avant = partie.pvAff[u.uid] != null ? partie.pvAff[u.uid] : pct;
