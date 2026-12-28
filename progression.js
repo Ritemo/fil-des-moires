@@ -220,7 +220,35 @@
     return ex[0];
   }
   // Passifs de Voie (Errant) et de Serments (toute l'équipe)
+  // ---------- Kelos grandit avec le voyage : les Plumes d'orage ----------
+  // +1 plume par épreuve jouée (même s'il reste au nid), +1 s'il a combattu et gagné, +3 par Gardien vaincu.
+  // Tous les 3 plumes, un rang d'orage : +2,5 % de PV et d'attaque, et des paliers tous les 5 rangs.
+  // Une Chimère garde la force de Kelos au jour de sa forge : Kelos finit donc toujours par la rattraper.
+  const COMPENSATION_KELOS = +((typeof process !== 'undefined' && process.env && process.env.CK) || 0.5);
+  const KELOS = { PLUMES_RANG: 3, RANG_MAX: 40, PAR_RANG: 0.025 };
+  const PALIERS_KELOS = [
+    { rang: 5, nom: "Œil d'orage", desc: '+8 % de coups critiques', appliquer: u => { u.critBonus = (u.critBonus || 0) + 0.08; } },
+    { rang: 10, nom: 'Ailes de tempête', desc: "+1 Énergie au départ du combat", appliquer: u => { u.energieDepart = (u.energieDepart || 2) + 1; } },
+    { rang: 15, nom: 'Foudre de Zeus', desc: '+12 de vitesse', appliquer: u => { u.vitesse += 12; } },
+    { rang: 20, nom: 'Griffon de Titan', desc: '+10 % de PV et +3 de défense', appliquer: u => { u.pvMax = Math.round(u.pvMax * 1.1); u.defense += 3; } }
+  ];
+  function rangKelos(profil) { return Math.min(KELOS.RANG_MAX, Math.floor(((profil.kelos && profil.kelos.plumes) || 0) / KELOS.PLUMES_RANG)); }
+  function bonusKelos(rang) { return KELOS.PAR_RANG * rang; }
+  function gagnerPlumes(profil, o) {
+    profil.kelos = profil.kelos || { plumes: 0 };
+    const avant = rangKelos(profil), n = 1 + (o.victoire && o.kelosEnEquipe ? 1 : 0) + (o.victoire && o.gardien ? 3 : 0);
+    profil.kelos.plumes += n;
+    const apres = rangKelos(profil);
+    return { plumes: n, avant, apres, palier: apres > avant ? PALIERS_KELOS.find(p => p.rang > avant && p.rang <= apres) || null : null };
+  }
+  function appliquerKelos(u, profil) {
+    const r = rangKelos(profil); if (!r) return;
+    const m = 1 + bonusKelos(r);
+    u.pvMax = Math.round(u.pvMax * m); u.attaque = Math.round(u.attaque * m); u.rangOrage = r;
+    PALIERS_KELOS.forEach(p => { if (r >= p.rang) p.appliquer(u); });
+  }
   function appliquerPassifs(u, profil) {
+    if (u.id === 'griffon') appliquerKelos(u, profil);
     // Faveur du penchant
     const d = profil.histoire && profil.histoire.dominante;
     if (d === 'honneur') u.pvMax = Math.round(u.pvMax * 1.05);
@@ -289,6 +317,8 @@
       m *= 1 + COMPENSATION_BUTIN * bonusButin(profil);
       // Le renfort aide beaucoup : comme pour le butin, le monde compense une partie de son aide (elle reste nette)
       const lr = renfortLien(profil); if (lr) m *= 1.05 + 0.006 * (niveauLien(lr) - 1);
+      // Kelos grandit avec le voyage : le monde aussi (une vieille Chimère finit donc par être dépassée)
+      m *= 1 + COMPENSATION_KELOS * bonusKelos(rangKelos(profil));
     }
     const echelle = x => Object.assign(x, { pvMax: Math.round(x.pvMax * m), attaque: Math.round(x.attaque * m) });
     const avecRenfort = jour > 3 && !!renfortLien(profil);
@@ -431,7 +461,7 @@
     PARTIES.forEach(x => libererLien(profil, choix[x.id]));
     profil.sangTitan -= CHIMERE.sang; profil.drachmes -= CHIMERE.drachmes;
     const auto = nomChimere(parties);
-    profil.chimere = { nom: (nom || auto.nom).slice(0, 20), titre: nom && nom !== auto.nom ? nom.slice(0, 20) : auto.titre, parties, bonus: bonusSacrifice(niveaux), trait: trait_ || null, date: new Date().toISOString().slice(0, 10) };
+    profil.chimere = { nom: (nom || auto.nom).slice(0, 20), titre: nom && nom !== auto.nom ? nom.slice(0, 20) : auto.titre, parties, bonus: bonusSacrifice(niveaux), trait: trait_ || null, forgeRang: rangKelos(profil), date: new Date().toISOString().slice(0, 10) };
     profil.lienActif = null; profil.creature = CHIMERE.id;
     return profil.chimere;
   }
@@ -441,7 +471,8 @@
     const u = modeleChimere(profil.chimere); if (!u) return null;
     u.competences = u.competences.map(c => { const n = profil.cartes[c.id]; c = n ? carteEvoluee(profil, c) : c; c.niveau = n ? n.niveau : 1; if (c.puissance) c.puissance = Math.round(c.puissance * multiplicateurCarte(c.niveau) * (1 + EVEIL_BONUS * ((n && n.eveil) || 0))); return c; });
     u.competences.push(JSON.parse(JSON.stringify(D.HEROS[0].competences.find(c => c.type === 'garde'))));
-    const m = multiplicateurEquipe(profil.niveau) * (1 + (profil.chimere.bonus || 0));
+    // Elle naît avec la force de Kelos au jour de sa forge (rang d'orage figé), puis ne grandit plus que par ses cartes
+    const m = multiplicateurEquipe(profil.niveau) * (1 + (profil.chimere.bonus || 0)) * (1 + bonusKelos(profil.chimere.forgeRang || 0));
     u.pvMax = Math.round(u.pvMax * m); u.attaque = Math.round(u.attaque * m);
     const at = ATTRIBUTS[profil.chimere.parties.attribut]; if (at) at.appliquer(u);
     const t = trait(profil.chimere.trait); if (t) { t.appliquer(u); u.traitNom = t.nom; u.traitDesc = t.desc; }
@@ -687,6 +718,7 @@
     peutEvoluer, evoluer, carteEvoluee, lierCreature, liable, noterCodex, lienBonus, appliquerChoix, bonusDuJour,
     choixEnAttente, choisirVoie, choisirSerment, gloireDepart, secondSouffle, appliquerPassifs,
     QUALITES, ROUTE, offrandeDisponible, ouvrirOffrande, remplirAmphore, qualiteSerie, prochainPalier, reclamerRoute, ecartJours,
+    KELOS, PALIERS_KELOS, rangKelos, bonusKelos, gagnerPlumes,
     NIVEAU_MAX_CARTE, NIVEAU_MAX_EQUIPE, SLOTS, slots, NIVEAU_CARTE_LIEN, apprendreCarteLien, renfortLien, renfortDuJoueur, CHIMERE, PARTIES, ATTRIBUTS, BUTS_CHIMERE, apportPartie, suggestionChimere, nomChimere, modeleChimere, peutForger, forgerChimere, chimereDuJoueur, bonusSacrifice, EVEIL_MAX, EVEIL_BONUS, PRIX_EXEMPLAIRE, coutEveil, drachmesEveil, peutEveiller, eveiller, SEUILS_LIEN, niveauLien, progresserLien, LIENS_MAX, TRAITS, trait, lienActif, choisirLien, libererLien, NOMS_RARETE, COULEURS_RARETE,
     initialiser, rarete, carteInfo, coutAmelioration, peutAmeliorer, ameliorer, basculerEquipement,
     equipeDuJoueur, ennemisPourJoueur, bonusButin, COMPENSATION_BUTIN, butin, xpPourNiveau, gains, ajouterXp, herosDisponibles, genererDon, appliquerDon,

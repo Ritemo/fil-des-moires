@@ -253,6 +253,7 @@
     if (A.debloquee(profil, 'titan')) { const tt = A.totalTitan(profil, d), pal = A.paliersAReclamer(profil, d, tt.total, tt.objectif);
       if (pal.length) u.push({ id: 'titan', emo: '🎁', txt: pal.length + ' palier' + (pal.length > 1 ? 's' : '') + ' du Titan à réclamer (drachmes, matériaux et sang de Titan).', btn: 'Réclamer' }); }
     if (forgePrete() && !profil.chimere) u.push({ id: 'chimere', emo: '🐉', txt: 'Tu as tout pour forger ta Chimère : Échidna peut te conseiller selon ce que tu cherches.', btn: 'L\'Antre' });
+    if (profil.creature === P.CHIMERE.id && profil.chimere && kelosDevant()) u.push({ id: 'comparer', emo: '🦅', txt: 'Kelos a grandi au point de dépasser ' + profil.chimere.nom + ' : compare-les, ou forge une nouvelle Chimère plus forte.', btn: 'Comparer' });
     if ((profil.liens || []).length >= 2 && !P.renfortLien(profil) && profil.joursJoues >= 4) u.push({ id: 'renfort', emo: '🐾', txt: 'Aucune créature en renfort : elle aiderait sans prendre la place de Kelos.', btn: 'Choisir' });
     if (ch) u.push({ id: 'choix', emo: '✨', txt: ch.type === 'serment' ? 'Un Serment t\'attend : choisis ta récompense de niveau.' : 'Un choix de Voie t\'attend.', btn: 'Choisir' });
     if (window.Butin && a.butin) {
@@ -290,6 +291,7 @@
       else if (id === 'surplus') { ouvrirTresors(); ouvrirForge(); }
       else if (id === 'chimere') ouvrirAntre({}, accueil);
       else if (id === 'renfort') ouvrirEnclos(accueil);
+      else if (id === 'comparer') ouvrirComparateur(accueil);
     });
   }
 
@@ -1291,6 +1293,16 @@
     const eq = P.equipeDuJoueur(ep, copie, Math.max(4, profil.joursJoues + 1));
     return eq.find(u => u.id === (l.uid === 'griffon' ? 'griffon' : l.espece)) || null;
   }
+  const forceTotale = u => u ? u.pvMax / 4 + u.attaque * 2 + u.defense * 3 + u.vitesse / 2 : 0;
+  function kelosDevant() {
+    if (!profil.chimere) return false;
+    return forceTotale(uniteCandidat({ uid: 'griffon', espece: 'griffon' })) > forceTotale(uniteCandidat({ uid: P.CHIMERE.id, espece: P.CHIMERE.id }));
+  }
+  function infoKelos() {
+    const r = P.rangKelos(profil), pl = (profil.kelos && profil.kelos.plumes) || 0, max = r >= P.KELOS.RANG_MAX;
+    const prochain = P.PALIERS_KELOS.find(p => p.rang > r);
+    return `🪶 Rang d'orage <b>${r}</b>${r ? ' (+' + Math.round(100 * P.bonusKelos(r)) + ' %)' : ''}${max ? ' · au sommet' : ' · prochain rang dans ' + (P.KELOS.PLUMES_RANG * (r + 1) - pl) + ' plume' + (P.KELOS.PLUMES_RANG * (r + 1) - pl > 1 ? 's' : '')}${prochain ? ' · au rang ' + prochain.rang + ' : ' + prochain.nom : ''}`;
+  }
   function ouvrirComparateur(retour) {
     const liste = candidatsCreature(), duJour = !!(modePreparation && partie && partie.ep);
     const an = duJour ? analyseCreatures(liste) : {};
@@ -1316,12 +1328,13 @@
     const total = x => STATS.reduce((s, [k]) => s + val(x, k) / max[k], 0);
     lignes.forEach(x => { x.score = (x.a ? x.a.score * 0.6 : 0) + total(x); });
     lignes.sort((x, y) => y.score - x.score);
-    const html = `<p class="small">${duJour ? 'Classées pour les ennemis d\'aujourd\'hui : ▲ efficace, ▼ résiste, puis leurs combos avec les cartes de tes héros. ' : ''}Valeurs réelles en combat (niveau, cartes, trait, lien) : ❤️ PV · ⚔️ attaque · 🛡️ défense · 💨 vitesse · 💥 puissance de sa carte d\'attaque la plus forte. La barre dorée marque la meilleure de chaque ligne.</p>` +
+    const html = `<p class="small">${duJour ? 'Classées pour les ennemis d\'aujourd\'hui : ▲ efficace, ▼ résiste, puis leurs combos avec les cartes de tes héros. ' : ''}Kelos grandit à chaque épreuve (🪶 plumes d\'orage), et le monde avec lui. Une Chimère garde la force qu\'avait Kelos à sa forge : il finit par la rattraper, il est alors temps d\'en forger une nouvelle. Valeurs réelles en combat (niveau, cartes, trait, lien) : ❤️ PV · ⚔️ attaque · 🛡️ défense · 💨 vitesse · 💥 puissance de sa carte d\'attaque la plus forte. La barre dorée marque la meilleure de chaque ligne.</p>` +
       lignes.map((x, i) => `<div class="compCrea${x.actif ? ' actif' : ''}">
         <div class="compTete">${x.visuel}<div style="flex:1"><b>${echapper(x.nom)}</b>${i === 0 ? ' <span class="compReco">👑 conseillé</span>' : ''}${x.actif ? ' <span class="small" style="color:var(--or)">✓ en équipe</span>' : ''}
           <div class="small">${x.affs.map(f => aff(f).icone + ' ' + aff(f).nom).join(' · ') || 'sans affinité'}${x.u.traitNom ? ' · trait ' + x.u.traitNom : ''}</div>
           ${x.a ? `<div class="small">${x.a.eff ? '<b class="up">▲ efficace contre ' + x.a.eff + '</b> ' : ''}${x.a.res ? '<b class="down">▼ résiste ' + x.a.res + '</b> ' : ''}${x.a.combos.map(c => M.REACTIONS[c.r].icone + ' ' + M.REACTIONS[c.r].nom + ' avec ' + c.avec).join(' · ')}</div>` : ''}
-          ${x.roles.length ? `<div class="small">${x.roles.join(' · ')}</div>` : ''}</div></div>
+          ${x.roles.length ? `<div class="small">${x.roles.join(' · ')}</div>` : ''}
+          ${x.l.uid === 'griffon' ? `<div class="small">${infoKelos()}</div>` : x.l.uid === P.CHIMERE.id ? `<div class="small">🪶 Née au rang d'orage ${profil.chimere.forgeRang || 0} de Kelos : elle ne grandit plus que par ses cartes</div>` : ''}</div></div>
         <div class="compStats">${STATS.map(([k, ic, nm]) => { const v = val(x, k), best = v === max[k];
           return `<div class="compL" title="${nm}"><span>${ic}</span><div class="compB"><i style="width:${Math.round(100 * v / max[k])}%" class="${best ? 'best' : ''}"></i></div><b>${v}</b></div>`; }).join('')}</div>
         ${x.actif ? '' : `<button class="compChoisir" data-uid="${x.l.uid}">Mettre dans l'équipe</button>`}</div>`).join('') +
@@ -1604,7 +1617,7 @@
     };
     return true;
   }
-  $('versionJeu').innerHTML = 'Version 1.47.1 · illustrations Fluent Emoji (MIT)<br>Décors : peintures du domaine public (Chichkine, Friedrich, Böcklin, von Klenze), Wikimedia Commons';
+  $('versionJeu').innerHTML = 'Version 1.48.0 · illustrations Fluent Emoji (MIT)<br>Décors : peintures du domaine public (Chichkine, Friedrich, Böcklin, von Klenze), Wikimedia Commons';
   $('reglagesOk').onclick = () => { if (partie && ecranAvantReglages) ecran(ecranAvantReglages); else accueil(); };
   $('reglageClotho').onchange = e => { profil.clotho = e.target.value; sauver(); };
 
@@ -1958,6 +1971,10 @@
     const tombes = etat.unites.filter(u => u.camp === 'allie' && u.ko).map(u => u.nom);
     if (!victoire && !partie.echo) noterRevanche(etat);
     if (victoire && !partie.echo) etat.unites.filter(u => u.gardien).forEach(u => { if (profil.revanche) delete profil.revanche[u.id]; });
+    if (!partie.echo && partie.jour > 3) {
+      const pk = P.gagnerPlumes(profil, { victoire, gardien: etat.unites.some(u => u.gardien), kelosEnEquipe: etat.unites.some(u => u.id === 'griffon' && u.camp === 'allie') });
+      if (pk.apres > pk.avant) setTimeout(() => toast('🪶 Kelos grandit : rang d\'orage ' + pk.apres + ' (+' + Math.round(100 * P.bonusKelos(pk.apres)) + ' % de PV et d\'attaque)' + (pk.palier ? '. Nouveau don : ' + pk.palier.nom + ', ' + pk.palier.desc + ' !' : '')), 6000);
+    }
     if (victoire && !partie.echo && etat.unites.some(u => u.gardien)) { profil.sangTitan = (profil.sangTitan || 0) + 1; setTimeout(() => toast('🩸 +1 sang de Titan (pour la Chimère)'), 3500); }
     $('finConseil').textContent = !victoire ? '' : etoiles === 3 ? 'Toute l\'équipe est restée debout : 3 étoiles.'
       : (tombes.length === 1 ? tombes[0] + ' est tombé(e)' : tombes.join(', ') + ' sont tombés') + ' : 3 étoiles si toute l\'équipe reste debout jusqu\'au bout. Pense à la Garde et aux soins.';
@@ -2334,7 +2351,7 @@
     const corps = ongletCol === 'equipement' ? '<div class="boutons"><button class="principal" id="equiperTout">🎒 Équiper le meilleur pour l\'équipe</button></div>' + A.porteursDe(profil).slice().sort((x, y) => dansEquipe(y) - dansEquipe(x)).map(x => `<h3>${porteurEmoji(x)} ${porteurNom(x)}${dansEquipe(x) ? ' <span class="small">⚔️ dans l\'équipe</span>' : ''}</h3>` + emplacementsHtml(x)).join('') + sacHtml()
       : ongletCol === 'chimere' ? chimereCollectionHtml()
       : ongletCol === 'creatures' ? boutonEnclos + crea.map(groupe).join('')
-      : groupe(herosL.find(h => h.id === ongletCol));
+      : (ongletCol === 'griffon' ? kelosOrageHtml() : '') + groupe(herosL.find(h => h.id === ongletCol));
     $('colListe').innerHTML = blocCreature + `<div class="ongletsCol">${tabs.map(t => `<button data-oc="${t.id}" class="${t.id === ongletCol ? 'on' : ''}">${t.txt}</button>`).join('')}</div>` + corps;
     const rouvrir = () => { $('modale').classList.remove('visible'); ouvrirCollection(preparation); };
     $('colListe').querySelectorAll('[data-oc]').forEach(b => b.onclick = () => { ongletCol = b.dataset.oc; SON.jouer('clic'); ouvrirCollection(preparation); $('colListe').scrollIntoView(); });
@@ -2355,6 +2372,12 @@
     ecran('collection');
   }
   // ---------- La Chimère dans la Collection : son portrait, sa force et ses cartes (fixes, mais améliorables) ----------
+  function kelosOrageHtml() {
+    const r = P.rangKelos(profil);
+    return `<div class="kelosOrage"><div><b>🦅 Kelos grandit avec ton voyage</b></div><div class="small">${infoKelos()}</div>
+      <div class="small">+1 plume par épreuve (même au nid), +1 s'il combat et gagne, +3 par Gardien vaincu. Chaque rang : +${Math.round(100 * P.KELOS.PAR_RANG * 10) / 10} % de PV et d'attaque.</div>
+      <div class="paliersK">${P.PALIERS_KELOS.map(p => `<span class="${r >= p.rang ? 'on' : ''}" title="${p.desc}">${r >= p.rang ? '✓' : '🔒'} ${p.rang} · ${p.nom} <i>${p.desc}</i></span>`).join('')}</div></div>`;
+  }
   function chimereCollectionHtml() {
     const ch = profil.chimere, u = P.chimereDuJoueur(profil); if (!u) return '';
     const modele = P.modeleChimere(ch), parts = ['Tête', 'Pattes', 'Queue', 'Queue'];

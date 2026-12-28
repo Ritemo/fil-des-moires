@@ -54,6 +54,7 @@ function campagne(n) {
     const r = jouerJour(profil, jour, 1000 * n + jour * 7);
     if (r.victoire && P.renfortLien(profil)) P.progresserLien(profil, P.renfortLien(profil));
     profil.joursJoues = jour;
+    if (process.env.KELOS) profil.kelos = { plumes: Math.round(jour * +process.env.KELOS) }; // KELOS=1.6 : plumes d'orage moyennes par jour
     res.push({ jour, jc: r.ep.jc || r.ep.jour, chant: r.ep.chant || 'I', titre: r.ep.titre, victoire: r.victoire, gardien: r.ep.rencontres.some(x => x.ennemis.some(id => D.ENNEMIS[id].gardien)) });
     const g = P.bonusDuJour(P.gains(r.victoire, r.etoiles), r.ep);
     P.ajouterXp(profil, g.xp); profil.drachmes += g.drachmes;

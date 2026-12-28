@@ -95,4 +95,13 @@ console.log('Jour 7 : niveau moyen ' + (niv7 / N).toFixed(1) + ', cartes posséd
 { let m = 0; for (let i = 0; i < 20; i++) m += campagne(5000 + i, 32).journal[31].maxNiv; console.log('Meilleure carte au jour 32 : niveau ' + (m / 20).toFixed(1)); }
 console.log('Évolutions faites en moyenne sur 32 jours : ' + (evolutions / N).toFixed(1));
 { const q = P.initialiser({}); q.cartes.frappe.niveau = 5; q.drachmes = 300; assert(P.evoluer(q, 'frappe') && q.drachmes === 0 && !P.evoluer(q, 'frappe')); }
+// Kelos grandit : plumes, rangs, paliers, et la Chimère garde le rang de sa forge
+{ const q = P.initialiser({}); assert(P.rangKelos(q) === 0);
+  let r; for (let i = 0; i < 5; i++) r = P.gagnerPlumes(q, { victoire: true, kelosEnEquipe: true, gardien: i === 4 });
+  assert(q.kelos.plumes === 13 && P.rangKelos(q) === 4, 'plumes ' + q.kelos.plumes);
+  r = P.gagnerPlumes(q, { victoire: false }); assert(r.plumes === 1 && P.rangKelos(q) === 4);
+  q.kelos.plumes = 15; const ep = { equipe: { errant: 'tout', phaena: 'tout', griffon: 'tout' }, gloire: false };
+  const k = P.equipeDuJoueur(ep, q, 10).find(u => u.id === 'griffon'); q.kelos.plumes = 0; const k0 = P.equipeDuJoueur(ep, q, 10).find(u => u.id === 'griffon');
+  assert(k.rangOrage === 5 && k.attaque > k0.attaque && (k.critBonus || 0) > (k0.critBonus || 0), 'rang 5');
+  q.kelos.plumes = 999; assert(P.rangKelos(q) === P.KELOS.RANG_MAX); }
 console.log('Tests progression OK');
