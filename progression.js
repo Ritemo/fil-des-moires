@@ -481,6 +481,38 @@
     if (!optionsCarteChimere(profil, slot).some(c => c.id === id)) return false;
     profil.chimere.cartes = Object.assign({}, profil.chimere.cartes, { [slot]: id }); return true;
   }
+  // Valeur d'une carte pour la Chimère : puissance au niveau possédé, coups multiples, zone, vitesse (léger), coût en Énergie, effets
+  function valeurCarteChimere(profil, c, cibleFaible) {
+    const n = profil.cartes[c.id], niv = n ? n.niveau : 1, m = (1 + 0.1 * (niv - 1)) * (1 + EVEIL_BONUS * ((n && n.eveil) || 0));
+    let v;
+    if (c.type === 'attaque') {
+      v = (c.puissance || 0) * (c.coups || 1) * m;
+      if (c.zone) v *= 1.7;
+      if (c.poids === 'leger') v *= 1.25; else if (c.poids === 'lourd') v *= 0.9;
+      v /= 1 + 0.12 * (c.cout || 0);
+      if (c.etourdit) v += 40 * c.etourdit; if (c.drain) v *= 1 + c.drain * 0.5; if (c.brulure || c.poison || c.saignement) v *= 1.1;
+      if (cibleFaible && cibleFaible.includes(c.affinite)) v *= 1.25;
+    } else v = (c.soin || c.type === 'soin' ? 42 : c.type === 'bouclier' ? 38 : 32) * m / (1 + 0.08 * (c.cout || 0));
+    return { v, niv, possedee: !!n };
+  }
+  // Le meilleur jeu de cartes pour la Chimère : toutes les combinaisons tête × pattes × queue, avec un bonus de variété
+  // (affinités différentes, une carte à 0 Énergie, une attaque de zone) ; cibleFaible = affinités efficaces contre le prochain Gardien
+  function meilleuresCartesChimere(profil, cibleFaible) {
+    const ch = profil.chimere; if (!ch) return null;
+    const pool = SLOTS_CHIMERE.map(sl => espece(ch.parties[sl.id]).competences.filter(c => !c.lien5 || profil.cartes[c.id]));
+    let best = null;
+    pool[0].forEach(a => pool[1].forEach(b => pool[2].forEach(c => {
+      const jeu = [a, b, c]; if (new Set(jeu.map(x => x.id)).size < 3) return;
+      const vals = jeu.map(x => valeurCarteChimere(profil, x, cibleFaible));
+      let sc = vals.reduce((s, x) => s + x.v, 0);
+      const affs = new Set(jeu.filter(x => x.type === 'attaque').map(x => x.affinite)); sc += 8 * affs.size;
+      if (jeu.some(x => x.type === 'attaque' && !(x.cout))) sc += 10;
+      if (jeu.some(x => x.zone)) sc += 6;
+      if (jeu.every(x => x.type === 'attaque')) sc += 0; else if (jeu.filter(x => x.type !== 'attaque').length > 1) sc -= 25;
+      if (!best || sc > best.score) best = { score: sc, cartes: { tete: a.id, pattes: b.id, queue: c.id }, jeu, vals };
+    })));
+    return best;
+  }
   function chimereDuJoueur(profil) {
     if (!profil.chimere) return null;
     const u = modeleChimere(profil.chimere); if (!u) return null;
@@ -736,7 +768,7 @@
     peutEvoluer, evoluer, carteEvoluee, lierCreature, liable, noterCodex, lienBonus, appliquerChoix, bonusDuJour,
     choixEnAttente, choisirVoie, choisirSerment, gloireDepart, secondSouffle, appliquerPassifs,
     QUALITES, ROUTE, offrandeDisponible, ouvrirOffrande, remplirAmphore, qualiteSerie, prochainPalier, reclamerRoute, ecartJours,
-    SLOTS_CHIMERE, optionsCarteChimere, choisirCarteChimere, KELOS, PALIERS_KELOS, rangKelos, bonusKelos, gagnerPlumes,
+    valeurCarteChimere, meilleuresCartesChimere, SLOTS_CHIMERE, optionsCarteChimere, choisirCarteChimere, KELOS, PALIERS_KELOS, rangKelos, bonusKelos, gagnerPlumes,
     NIVEAU_MAX_CARTE, NIVEAU_MAX_EQUIPE, SLOTS, slots, NIVEAU_CARTE_LIEN, apprendreCarteLien, renfortLien, renfortDuJoueur, CHIMERE, PARTIES, ATTRIBUTS, BUTS_CHIMERE, apportPartie, suggestionChimere, nomChimere, modeleChimere, peutForger, forgerChimere, chimereDuJoueur, bonusSacrifice, EVEIL_MAX, EVEIL_BONUS, PRIX_EXEMPLAIRE, coutEveil, drachmesEveil, peutEveiller, eveiller, SEUILS_LIEN, niveauLien, progresserLien, LIENS_MAX, TRAITS, trait, lienActif, choisirLien, libererLien, NOMS_RARETE, COULEURS_RARETE,
     initialiser, rarete, carteInfo, coutAmelioration, peutAmeliorer, ameliorer, basculerEquipement,
     equipeDuJoueur, ennemisPourJoueur, bonusButin, COMPENSATION_BUTIN, butin, xpPourNiveau, gains, ajouterXp, herosDisponibles, genererDon, appliquerDon,

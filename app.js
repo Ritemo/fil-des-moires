@@ -1617,7 +1617,7 @@
     };
     return true;
   }
-  $('versionJeu').innerHTML = 'Version 1.48.1 · illustrations Fluent Emoji (MIT)<br>Décors : peintures du domaine public (Chichkine, Friedrich, Böcklin, von Klenze), Wikimedia Commons';
+  $('versionJeu').innerHTML = 'Version 1.48.2 · illustrations Fluent Emoji (MIT)<br>Décors : peintures du domaine public (Chichkine, Friedrich, Böcklin, von Klenze), Wikimedia Commons';
   $('reglagesOk').onclick = () => { if (partie && ecranAvantReglages) ecran(ecranAvantReglages); else accueil(); };
   $('reglageClotho').onchange = e => { profil.clotho = e.target.value; sauver(); };
 
@@ -2362,6 +2362,7 @@
     if ($('voirEnclos')) $('voirEnclos').onclick = () => ouvrirEnclos(() => ouvrirCollection(preparation));
     if ($('voirComparer')) $('voirComparer').onclick = () => ouvrirComparateur();
     if ($('colComparer')) $('colComparer').onclick = () => ouvrirComparateur();
+    if ($('colConseilChim')) $('colConseilChim').onclick = () => ouvrirConseilChimere();
     $('colListe').querySelectorAll('.chimChanger').forEach(b => b.onclick = e => { e.stopPropagation(); changerCarteChimere(b.dataset.slot); });
     if ($('colChimEq')) $('colChimEq').onclick = () => { P.choisirLien(profil, P.CHIMERE.id); sauver(); SON.jouer('clic'); ouvrirCollection(preparation); };
     $('colListe').querySelectorAll('.tuile:not(.choixCrea):not(.choixRenfort)').forEach(t => t.onclick = () => {
@@ -2398,17 +2399,36 @@
       <div class="small">${aff(u.affinite).icone} ${aff(u.affinite).nom} · ❤️ ${u.pvMax} · ⚔️ ${u.attaque} · 🛡️ ${u.defense} · 💨 ${u.vitesse}</div>
       <div class="small">${P.PARTIES.map(pt => pt.nom + ' : ' + espN(ch.parties[pt.id])).join(' · ')}${u.traitNom ? ' · trait ' + u.traitNom : ''}</div>
       ${dansEq ? '<div class="small" style="color:var(--or)">✓ dans l\'équipe, à la place de Kelos</div>' : '<button class="principal" id="colChimEq">Mettre dans l\'équipe</button>'}</div></div>
+      <button class="principal" id="colConseilChim" style="width:100%;margin-top:8px">✨ Me proposer les meilleures cartes</button>
       <button id="colComparer" style="width:100%;margin-top:8px">⚖️ Comparer avec Kelos et les créatures</button>
       <h3>🐉 Ses cartes <span class="small">une par partie, choisie parmi celles de l'espèce : 🔄 pour en changer, touche-les pour les améliorer</span></h3>
       <div class="grille">${cartes}</div>`;
+  }
+  // Conseil : le meilleur jeu de cartes pour la Chimère (avec un petit bonus contre le prochain Gardien)
+  function conseilCartesChimere() { const g = prochainGardien(); return P.meilleuresCartesChimere(profil, g ? faiblesses(g.affinite) : null); }
+  function ouvrirConseilChimere() {
+    const ch = profil.chimere, best = conseilCartesChimere(); if (!best) return;
+    const actu = P.modeleChimere(ch).competences.slice(0, 3), g = prochainGardien();
+    const memes = P.SLOTS_CHIMERE.every((sl, i) => actu[i] && actu[i].id === best.cartes[sl.id]);
+    const ligne = (sl, i) => { const c = best.jeu[i], v = best.vals[i], a = actu[i];
+      return `<div class="optChim${a && a.id === c.id ? '' : ' on'}"><span class="ico">${c.art}</span><span><span class="small">${sl.nom}</span> <b>${c.nom}</b> <span class="small">Nv ${v.niv}</span><br>
+        <span class="small">${aff(c.affinite).icone} ${aff(c.affinite).nom} · 🔹 ${c.cout || 0}${c.zone ? ' · zone' : ''}${c.coups ? ' · ' + c.coups + ' coups' : ''}${c.poids === 'leger' ? ' · léger' : ''}</span>
+        ${a && a.id !== c.id ? `<br><span class="small">à la place de ${a.art} ${a.nom}</span>` : '<br><span class="small">✓ déjà en place</span>'}</span></div>`; };
+    ouvrirModale('✨ Les meilleures cartes de ' + echapper(ch.nom),
+      `<p class="small">Échidna a essayé toutes les combinaisons : puissance au niveau que tu possèdes, coups multiples, zone, vitesse, coût en Énergie, et la variété des affinités${g ? `, avec un bonus pour ce qui frappe fort ${g.emoji} ${g.nom}, ton prochain Gardien` : ''}.</p>` +
+      P.SLOTS_CHIMERE.map(ligne).join('') +
+      (memes ? '<p class="small" style="color:var(--or)">✓ Ta Chimère porte déjà le meilleur jeu.</p><button class="principal" id="cslFermer" style="width:100%">Fermer</button>'
+        : '<button class="principal" id="cslAppliquer" style="width:100%;margin-top:8px">Prendre ces cartes</button><button id="cslFermer" style="width:100%;margin-top:6px">Garder les miennes</button>'));
+    if ($('cslAppliquer')) $('cslAppliquer').onclick = () => { profil.chimere.cartes = Object.assign({}, best.cartes); sauver(); SON.jouer('niveau'); $('modale').classList.remove('visible'); ouvrirCollection(modePreparation); toast('✨ ' + ch.nom + ' porte ses nouvelles cartes'); };
+    $('cslFermer').onclick = () => $('modale').classList.remove('visible');
   }
   // Choisir la carte d'une partie de la Chimère parmi celles de l'espèce
   function changerCarteChimere(slotId) {
     const ch = profil.chimere, slot = P.SLOTS_CHIMERE.find(x => x.id === slotId), esp = D.CREATURES.find(c => c.id === ch.parties[slotId]) || {};
     const actuelle = (P.modeleChimere(ch).competences[P.SLOTS_CHIMERE.indexOf(slot)] || {}).id;
-    const opts = P.optionsCarteChimere(profil, slotId);
+    const opts = P.optionsCarteChimere(profil, slotId), conseil = (conseilCartesChimere() || { cartes: {} }).cartes[slotId];
     const ligne = c => { const n = profil.cartes[c.id], niv = n ? n.niveau : 1, pw = c.puissance ? Math.round(c.puissance * (1 + 0.1 * (niv - 1))) : 0;
-      return `<button class="optChim${c.id === actuelle ? ' on' : ''}" data-id="${c.id}"><span class="ico">${c.art}</span><span><b>${c.nom}</b> <span class="small">Nv ${niv}${n ? '' : ' (pas encore possédée)'}</span><br>
+      return `<button class="optChim${c.id === actuelle ? ' on' : ''}" data-id="${c.id}"><span class="ico">${c.art}</span><span><b>${c.nom}</b>${c.id === conseil ? ' <span class="compReco">⭐ conseillée</span>' : ''} <span class="small">Nv ${niv}${n ? '' : ' (pas encore possédée)'}</span><br>
         <span class="small">${aff(c.affinite).icone} ${aff(c.affinite).nom} · 🔹 ${c.cout}${pw ? ' · 💥 ' + pw : ''}${c.zone ? ' · zone' : ''}</span><br><span class="small">${c.desc || ''}</span></span>${c.id === actuelle ? '<b class="small">✓</b>' : ''}</button>`; };
     ouvrirModale('🔄 ' + slot.nom + ' de ' + echapper(ch.nom), `<p class="small">Cartes de l'espèce ${esp.emoji || ''} ${esp.nom || ''} que peut porter sa ${slot.nom.toLowerCase()}. Une carte que tu n'as pas encore combat au niveau 1 : elle s'améliore avec les exemplaires de l'espèce.</p>` + opts.map(ligne).join('') + '<button class="principal" id="optRetour" style="width:100%;margin-top:8px">Retour</button>');
     $('lexiqueCorps').querySelectorAll('.optChim').forEach(b => b.onclick = () => { if (P.choisirCarteChimere(profil, slotId, b.dataset.id)) { sauver(); SON.jouer('clic'); } $('modale').classList.remove('visible'); ouvrirCollection(modePreparation); });
