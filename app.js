@@ -1316,7 +1316,7 @@
     const total = x => STATS.reduce((s, [k]) => s + val(x, k) / max[k], 0);
     lignes.forEach(x => { x.score = (x.a ? x.a.score * 0.6 : 0) + total(x); });
     lignes.sort((x, y) => y.score - x.score);
-    const html = `<p class="small">${duJour ? 'Classées pour les ennemis d\'aujourd\'hui : ▲ efficace, ▼ résiste, puis leurs combos avec les cartes de tes héros. ' : ''}Valeurs réelles en combat (niveau, cartes, trait, lien). La barre dorée marque la meilleure de chaque ligne.</p>` +
+    const html = `<p class="small">${duJour ? 'Classées pour les ennemis d\'aujourd\'hui : ▲ efficace, ▼ résiste, puis leurs combos avec les cartes de tes héros. ' : ''}Valeurs réelles en combat (niveau, cartes, trait, lien) : ❤️ PV · ⚔️ attaque · 🛡️ défense · 💨 vitesse · 💥 puissance de sa carte d\'attaque la plus forte. La barre dorée marque la meilleure de chaque ligne.</p>` +
       lignes.map((x, i) => `<div class="compCrea${x.actif ? ' actif' : ''}">
         <div class="compTete">${x.visuel}<div style="flex:1"><b>${echapper(x.nom)}</b>${i === 0 ? ' <span class="compReco">👑 conseillé</span>' : ''}${x.actif ? ' <span class="small" style="color:var(--or)">✓ en équipe</span>' : ''}
           <div class="small">${x.affs.map(f => aff(f).icone + ' ' + aff(f).nom).join(' · ') || 'sans affinité'}${x.u.traitNom ? ' · trait ' + x.u.traitNom : ''}</div>
@@ -1604,7 +1604,7 @@
     };
     return true;
   }
-  $('versionJeu').innerHTML = 'Version 1.47.0 · illustrations Fluent Emoji (MIT)<br>Décors : peintures du domaine public (Chichkine, Friedrich, Böcklin, von Klenze), Wikimedia Commons';
+  $('versionJeu').innerHTML = 'Version 1.47.1 · illustrations Fluent Emoji (MIT)<br>Décors : peintures du domaine public (Chichkine, Friedrich, Böcklin, von Klenze), Wikimedia Commons';
   $('reglagesOk').onclick = () => { if (partie && ecranAvantReglages) ecran(ecranAvantReglages); else accueil(); };
   $('reglageClotho').onchange = e => { profil.clotho = e.target.value; sauver(); };
 
