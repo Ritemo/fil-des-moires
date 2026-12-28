@@ -67,6 +67,7 @@
     reparer(p);
     rattrapageInitial(p);
     P.initialiser(p);
+    if (P.ramenerA4(p)) p.maj = Date.now();
     A.initialiser(p);
     try { A.migrerButin(p); } catch (e) { /* le butin attendra */ }
     if (!p.compagnons || (p.compagnons.length === 1 && p.joursJoues >= 2)) p.compagnons = ['errant'].concat(p.joursJoues >= 2 ? ['phaena'] : [], p.joursJoues >= 3 ? ['griffon'] : []);
@@ -1617,7 +1618,7 @@
     };
     return true;
   }
-  $('versionJeu').innerHTML = 'Version 1.49.0 · illustrations Fluent Emoji (MIT)<br>Décors : peintures du domaine public (Chichkine, Friedrich, Böcklin, von Klenze), Wikimedia Commons';
+  $('versionJeu').innerHTML = 'Version 1.49.1 · illustrations Fluent Emoji (MIT)<br>Décors : peintures du domaine public (Chichkine, Friedrich, Böcklin, von Klenze), Wikimedia Commons';
   $('reglagesOk').onclick = () => { if (partie && ecranAvantReglages) ecran(ecranAvantReglages); else accueil(); };
   $('reglageClotho').onchange = e => { profil.clotho = e.target.value; sauver(); };
 
@@ -2579,7 +2580,7 @@
     } else {
       const sec = ch.type === 'voie2';
       titre = sec ? 'Voie secondaire de l\'Errant' : 'La Voie de l\'Errant';
-      intro = sec ? 'Ton fil s\'est épaissi. Choisis une seconde Voie : tu gagnes ses deux cartes (sans son passif).' : 'Ton fil vierge prend une couleur. Choisis la Voie de l\'Errant : elle lui donne un passif et deux cartes exclusives. Ce choix est définitif.';
+      intro = sec ? 'Ton fil s\'est épaissi. Choisis une seconde Voie : tu gagnes ses deux cartes (sans son passif), à placer parmi ses 4.' : 'Ton fil vierge prend une couleur. Choisis la Voie de l\'Errant : elle lui donne un passif et deux cartes exclusives. Ce choix est définitif.';
       options = Object.keys(D.VOIES).filter(v => !sec || v !== profil.voie).map(v => { const x = D.VOIES[v];
         return { id: v, icone: x.icone, nom: x.nom, desc: (sec ? '' : '<span class="passif">Passif : ' + x.passif + '</span>') + '<i>' + x.lore + '</i>', cartes: x.cartes }; });
     }
@@ -2718,7 +2719,7 @@
       }
       (base ? $('actionsUtil') : $('actions')).appendChild(b);
     });
-    // 5 ou 6 cartes : trois colonnes plus serrées, pour que tout tienne sans défiler
+    // Plus de 4 boutons (prouesses de Gloire) : trois colonnes plus serrées, pour que tout tienne sans défiler
     $('actions').classList.toggle('serre', $('actions').children.length > 4);
     if (guidage() === 'bavarde') montrerConseil();
   }

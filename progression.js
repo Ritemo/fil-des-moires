@@ -117,11 +117,23 @@
     c.eveil = (c.eveil || 0) + 1;
     return true;
   }
-  // ---------- Emplacements : 4 cartes par héros ; l'Errant passe à 6 avec sa seconde Voie, Phaéna et Kelos à 5 après le Sceau de Maïa ----------
-  function slots(profil, herosId) {
-    if (herosId === 'errant' && profil.voie2) return 6;
-    if ((herosId === 'phaena' || herosId === 'griffon') && ((profil.histoire && profil.histoire.sceaux) || []).includes('maia')) return 5;
-    return SLOTS;
+  // ---------- Emplacements : 4 cartes par personnage, jamais plus (la Garde et le Lien ne comptent pas) ----------
+  function slots() { return SLOTS; }
+  // Ramène à 4 les personnages qui en portaient plus (anciennes versions) : on garde les plus fortes,
+  // avec au moins une attaque à 0 Énergie et, pour qui en a, un soin
+  function ramenerA4(profil) {
+    const eq = profil.equipement || {}; let fait = false;
+    Object.keys(eq).forEach(h => {
+      const liste = (eq[h] || []).filter(id => profil.cartes[id]); if (liste.length <= SLOTS) return;
+      const cartes = liste.map(id => (carteInfo(id) || {}).carte).filter(Boolean);
+      const val = c => c.type === 'attaque' ? (c.puissance || 0) * (c.coups || 1) * (c.zone ? 1.7 : 1) * (1 + 0.1 * ((profil.cartes[c.id] || {}).niveau - 1)) / (1 + 0.12 * (c.cout || 0)) : 45;
+      const tri = cartes.slice().sort((a, b) => val(b) - val(a)), garde = [];
+      const soin = tri.find(c => c.type === 'soin' || c.soin), zero = tri.find(c => c.type === 'attaque' && !c.cout);
+      [soin, zero].forEach(c => { if (c && !garde.includes(c)) garde.push(c); });
+      tri.forEach(c => { if (garde.length < SLOTS && !garde.includes(c)) garde.push(c); });
+      eq[h] = liste.filter(id => garde.some(c => c.id === id)); fait = true;
+    });
+    return fait;
   }
   // ---------- Lien des créatures : une créature liée qui combat gagne des niveaux (PV et attaque +5 % par niveau) ----------
   const SEUILS_LIEN = [0, 2, 4, 7, 10, 14, 19, 25]; // victoires (en équipe ou en renfort) pour atteindre les niveaux 1 à 8
@@ -141,7 +153,7 @@
     const c = cr.competences.find(x => x.lien5); if (!c || profil.cartes[c.id]) return null;
     profil.cartes[c.id] = { niveau: 1, doublons: 0 };
     const eq = profil.equipement[espece] || (profil.equipement[espece] = []);
-    if (!eq.includes(c.id)) eq.push(c.id);
+    if (!eq.includes(c.id) && eq.length < SLOTS) eq.push(c.id);
     return c;
   }
   // Le renfort : une créature liée, hors de l'équipe, qui intervient toutes les 3 actions de tes héros
@@ -155,7 +167,7 @@
     const t = trait(l.trait); if (t) t.appliquer(u);
     return u;
   }
-  // Équiper / déséquiper une carte (4 emplacements par héros, plus selon la progression)
+  // Équiper / déséquiper une carte (4 emplacements par personnage)
   function basculerEquipement(profil, herosId, carteId) {
     const liste = profil.equipement[herosId] || (profil.equipement[herosId] = []);
     const i = liste.indexOf(carteId);
@@ -183,7 +195,7 @@
       const modele = D.HEROS.concat(D.CREATURES).find(x => x.id === h.id);
       let comps;
       if (jour > 3) {
-        const equipees = (profil.equipement[h.id] || []).filter(id => profil.cartes[id]);
+        const equipees = (profil.equipement[h.id] || []).filter(id => profil.cartes[id]).slice(0, SLOTS);
         comps = modele.competences.filter(c => equipees.includes(c.id) || c.type === 'garde' || (c.prouesse && ep.gloire));
         comps = JSON.parse(JSON.stringify(comps)).map(c => carteEvoluee(profil, c));
         if (!comps.some(c => c.type === 'garde')) comps.push(JSON.parse(JSON.stringify(D.HEROS[0].competences.find(c => c.type === 'garde'))));
@@ -769,7 +781,7 @@
     choixEnAttente, choisirVoie, choisirSerment, gloireDepart, secondSouffle, appliquerPassifs,
     QUALITES, ROUTE, offrandeDisponible, ouvrirOffrande, remplirAmphore, qualiteSerie, prochainPalier, reclamerRoute, ecartJours,
     valeurCarteChimere, meilleuresCartesChimere, SLOTS_CHIMERE, optionsCarteChimere, choisirCarteChimere, KELOS, PALIERS_KELOS, rangKelos, bonusKelos, gagnerPlumes,
-    NIVEAU_MAX_CARTE, NIVEAU_MAX_EQUIPE, SLOTS, slots, NIVEAU_CARTE_LIEN, apprendreCarteLien, renfortLien, renfortDuJoueur, CHIMERE, PARTIES, ATTRIBUTS, BUTS_CHIMERE, apportPartie, suggestionChimere, nomChimere, modeleChimere, peutForger, forgerChimere, chimereDuJoueur, bonusSacrifice, EVEIL_MAX, EVEIL_BONUS, PRIX_EXEMPLAIRE, coutEveil, drachmesEveil, peutEveiller, eveiller, SEUILS_LIEN, niveauLien, progresserLien, LIENS_MAX, TRAITS, trait, lienActif, choisirLien, libererLien, NOMS_RARETE, COULEURS_RARETE,
+    NIVEAU_MAX_CARTE, NIVEAU_MAX_EQUIPE, SLOTS, slots, ramenerA4, NIVEAU_CARTE_LIEN, apprendreCarteLien, renfortLien, renfortDuJoueur, CHIMERE, PARTIES, ATTRIBUTS, BUTS_CHIMERE, apportPartie, suggestionChimere, nomChimere, modeleChimere, peutForger, forgerChimere, chimereDuJoueur, bonusSacrifice, EVEIL_MAX, EVEIL_BONUS, PRIX_EXEMPLAIRE, coutEveil, drachmesEveil, peutEveiller, eveiller, SEUILS_LIEN, niveauLien, progresserLien, LIENS_MAX, TRAITS, trait, lienActif, choisirLien, libererLien, NOMS_RARETE, COULEURS_RARETE,
     initialiser, rarete, carteInfo, coutAmelioration, peutAmeliorer, ameliorer, basculerEquipement,
     equipeDuJoueur, ennemisPourJoueur, bonusButin, COMPENSATION_BUTIN, butin, xpPourNiveau, gains, ajouterXp, herosDisponibles, genererDon, appliquerDon,
     multiplicateurCarte, multiplicateurEquipe, invite, departager
