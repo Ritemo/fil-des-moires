@@ -414,14 +414,19 @@
   };
   const espece = id => D.CREATURES.find(c => c.id === id);
   // Les cartes données par chaque partie (sans doublon)
-  function cartesChimere(parties) {
-    const pris = new Set();
+  // Les cartes de la Chimère : une par partie (tête, pattes, queue), choisie par le joueur parmi celles de l'espèce,
+  // sinon la meilleure par défaut ; plus la Fureur hybride, qui lui est propre.
+  const SLOTS_CHIMERE = [{ id: 'tete', nom: 'Tête' }, { id: 'pattes', nom: 'Pattes' }, { id: 'queue', nom: 'Queue' }];
+  function cartesChimere(parties, choix) {
+    const pris = new Set(); choix = choix || {};
     const base = id => espece(id).competences.filter(c => !c.lien5);
+    const choisie = slot => { const id = choix[slot], c = id && !pris.has(id) && espece(parties[slot]).competences.find(x => x.id === id); if (c) pris.add(c.id); return c || null; };
     const prendre = (id, filtre, tri) => { const l = base(id).filter(c => !pris.has(c.id) && filtre(c)).sort(tri)[0]; if (l) pris.add(l.id); return l || null; };
     const parPuiss = (a, b) => (b.puissance || 0) - (a.puissance || 0);
-    const tete = prendre(parties.tete, c => c.type === 'attaque', parPuiss);
-    const pattes = prendre(parties.pattes, c => c.type !== 'attaque', parPuiss) || prendre(parties.pattes, () => true, parPuiss);
-    const queue = prendre(parties.queue, () => true, parPuiss) || prendre(parties.corps, () => true, parPuiss);
+    const ch = { tete: choisie('tete'), pattes: choisie('pattes'), queue: choisie('queue') };
+    const tete = ch.tete || prendre(parties.tete, c => c.type === 'attaque', parPuiss);
+    const pattes = ch.pattes || prendre(parties.pattes, c => c.type !== 'attaque', parPuiss) || prendre(parties.pattes, () => true, parPuiss);
+    const queue = ch.queue || prendre(parties.queue, () => true, parPuiss) || prendre(parties.corps, () => true, parPuiss);
     const aq = espece(parties.queue).affinite;
     const fureur = { id: 'fureur_chimere', art: '🐉', nom: 'Fureur hybride', type: 'attaque', cible: 'ennemi', zone: true, puissance: 36, cout: 3, poids: 'normal', affinite: aq, etourdit: 0.1, desc: 'Touche tous les ennemis, 10 % d\'étourdir. Son affinité vient de la queue.' };
     return [tete, pattes, queue].filter(Boolean).concat([fureur]);
@@ -432,7 +437,7 @@
     if (!t || !c || !p || !espece(P_.queue) || !espece(P_.attribut)) return null;
     return { id: CHIMERE.id, nom: rec.nom || nomChimere(P_).nom, titre: rec.titre || nomChimere(P_).titre, parties: P_, emoji: '🐉', affinite: t.affinite,
       pvMax: Math.round(c.pvMax * 1.25), defense: Math.round(c.defense * 1.2), vitesse: p.vitesse + 10, attaque: Math.round((t.attaque + c.attaque) / 2 * 1.15),
-      competences: JSON.parse(JSON.stringify(cartesChimere(P_))), chimere: true };
+      competences: JSON.parse(JSON.stringify(cartesChimere(P_, rec.cartes))), chimere: true };
   }
   // Le nom de la Chimère se compose de ce qu'elle est : la tête donne le début, le corps la fin, l'attribut l'épithète
   const PREFIXE_CHIM = { satyre: 'Tragi', harpie: 'Harpo', sirene: 'Thalasso', dryade: 'Dendro', salamandre: 'Pyro', chien_cendre: 'Cyno', automate: 'Chalco', stymphalide: 'Ornitho', biche: 'Élapho', nereide: 'Néréo', crabe: 'Carcino' };
@@ -466,10 +471,23 @@
     return profil.chimere;
   }
   // La Chimère prête au combat : niveaux du joueur, cartes améliorées, attribut, trait et force des sacrifiés
+  // Cartes possibles pour une partie : celles de l'espèce (les cartes de lien seulement si on les a apprises), hors celles déjà prises ailleurs
+  function optionsCarteChimere(profil, slot) {
+    const ch = profil.chimere; if (!ch) return [];
+    const actuelles = modeleChimere(ch).competences, autres = actuelles.filter((c, i) => SLOTS_CHIMERE[i] && SLOTS_CHIMERE[i].id !== slot).map(c => c.id);
+    return espece(ch.parties[slot]).competences.filter(c => (!c.lien5 || profil.cartes[c.id]) && !autres.includes(c.id));
+  }
+  function choisirCarteChimere(profil, slot, id) {
+    if (!optionsCarteChimere(profil, slot).some(c => c.id === id)) return false;
+    profil.chimere.cartes = Object.assign({}, profil.chimere.cartes, { [slot]: id }); return true;
+  }
   function chimereDuJoueur(profil) {
     if (!profil.chimere) return null;
     const u = modeleChimere(profil.chimere); if (!u) return null;
     u.competences = u.competences.map(c => { const n = profil.cartes[c.id]; c = n ? carteEvoluee(profil, c) : c; c.niveau = n ? n.niveau : 1; if (c.puissance) c.puissance = Math.round(c.puissance * multiplicateurCarte(c.niveau) * (1 + EVEIL_BONUS * ((n && n.eveil) || 0))); return c; });
+    // La Fureur hybride monte avec les autres cartes : son niveau est la moyenne des leurs
+    const fu = u.competences.find(c => c.id === 'fureur_chimere'), autres = u.competences.filter(c => c.id !== 'fureur_chimere');
+    if (fu && autres.length) { fu.niveau = Math.max(1, Math.round(autres.reduce((s, c) => s + (c.niveau || 1), 0) / autres.length)); fu.puissance = Math.round(fu.puissance * multiplicateurCarte(fu.niveau)); }
     u.competences.push(JSON.parse(JSON.stringify(D.HEROS[0].competences.find(c => c.type === 'garde'))));
     // Elle naît avec la force de Kelos au jour de sa forge (rang d'orage figé), puis ne grandit plus que par ses cartes
     const m = multiplicateurEquipe(profil.niveau) * (1 + (profil.chimere.bonus || 0)) * (1 + bonusKelos(profil.chimere.forgeRang || 0));
@@ -718,7 +736,7 @@
     peutEvoluer, evoluer, carteEvoluee, lierCreature, liable, noterCodex, lienBonus, appliquerChoix, bonusDuJour,
     choixEnAttente, choisirVoie, choisirSerment, gloireDepart, secondSouffle, appliquerPassifs,
     QUALITES, ROUTE, offrandeDisponible, ouvrirOffrande, remplirAmphore, qualiteSerie, prochainPalier, reclamerRoute, ecartJours,
-    KELOS, PALIERS_KELOS, rangKelos, bonusKelos, gagnerPlumes,
+    SLOTS_CHIMERE, optionsCarteChimere, choisirCarteChimere, KELOS, PALIERS_KELOS, rangKelos, bonusKelos, gagnerPlumes,
     NIVEAU_MAX_CARTE, NIVEAU_MAX_EQUIPE, SLOTS, slots, NIVEAU_CARTE_LIEN, apprendreCarteLien, renfortLien, renfortDuJoueur, CHIMERE, PARTIES, ATTRIBUTS, BUTS_CHIMERE, apportPartie, suggestionChimere, nomChimere, modeleChimere, peutForger, forgerChimere, chimereDuJoueur, bonusSacrifice, EVEIL_MAX, EVEIL_BONUS, PRIX_EXEMPLAIRE, coutEveil, drachmesEveil, peutEveiller, eveiller, SEUILS_LIEN, niveauLien, progresserLien, LIENS_MAX, TRAITS, trait, lienActif, choisirLien, libererLien, NOMS_RARETE, COULEURS_RARETE,
     initialiser, rarete, carteInfo, coutAmelioration, peutAmeliorer, ameliorer, basculerEquipement,
     equipeDuJoueur, ennemisPourJoueur, bonusButin, COMPENSATION_BUTIN, butin, xpPourNiveau, gains, ajouterXp, herosDisponibles, genererDon, appliquerDon,
