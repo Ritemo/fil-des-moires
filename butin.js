@@ -200,6 +200,43 @@
     return vides;
   }
 
+  // ---------- Le Bazar : vendre ce qui ne sert à rien, acheter de quoi s'équiper ----------
+  // Un objet du sac est « inutile » s'il n'est pas porté et que personne de l'équipe n'y gagnerait :
+  // chaque porteur qui pourrait le prendre porte déjà mieux ou aussi bien dans cet emplacement. Jamais un légendaire.
+  function inutiles(profil, porteurs) {
+    const b = etat(profil), portes = new Set(Object.values(b.portes).flatMap(x => Object.values(x)));
+    return b.sac.filter(o => !portes.has(o.uid) && o.rarete < 4 && !porteurs.some(x => {
+      if (!peutPorter(o, x)) return false;
+      const a = objetPorte(profil, x, o.type); return !a || puissance(o) > puissance(a);
+    }));
+  }
+  function vendreInutiles(profil, porteurs) {
+    let total = 0, n = 0; inutiles(profil, porteurs).forEach(o => { total += vendre(profil, o.uid) || 0; n++; }); return { total, n };
+  }
+  const PRIX_ACHAT = [45, 95, 190, 380]; // environ quatre fois le prix de revente
+  const prixAchat = o => PRIX_ACHAT[Math.min(3, o.rarete)];
+  // L'étal du jour : quatre objets (du peu commun à l'épique), le même toute la journée, renouvelé chaque matin
+  function etalBazar(profil, date, chant) {
+    const b = etat(profil);
+    if (!b.bazar || b.bazar.date !== date) {
+      const h = hasardDe('bazar|' + date + '|' + (profil.joursJoues || 0)), objets = [];
+      for (let i = 0; i < 4; i++) {
+        const r = Math.min(3, tirerRarete(h, 0.35 + (chant >= 2 ? 0.25 : 0), 1));
+        const o = creerObjet(r, h, b); if (o.rarete === 4) continue; o.prix = prixAchat(o); objets.push(o);
+      }
+      b.bazar = { date, objets, achetes: [] };
+    }
+    return b.bazar;
+  }
+  function acheter(profil, uid) {
+    const b = etat(profil), z = b.bazar; if (!z) return null;
+    const o = z.objets.find(x => x.uid === uid); if (!o || z.achetes.includes(uid) || (profil.drachmes || 0) < o.prix) return null;
+    profil.drachmes -= o.prix; z.achetes.push(uid);
+    const copie = JSON.parse(JSON.stringify(o)); delete copie.prix; copie.neuf = true;
+    b.sac.push(copie); ranger(profil);
+    return copie;
+  }
+
   // ---------- Effet en combat ----------
   function appliquerObjet(u, o) {
     const s = o.stats || {};
@@ -237,7 +274,7 @@
 
   const Butin = {
     RARETES, STATS, TYPES, EFFETS, LEGENDAIRES, SAC_MAX, GARANTIE_EPIQUE, GARANTIE_LEGENDAIRE,
-    etat, ouvrirCoffre, equiperMeilleur, emplacementsVides, tirerRarete, creerObjet, hasardDe, porter, retirer, porteur, objetPorte, peutPorter, vendre, vendreJusqua,
+    inutiles, vendreInutiles, etalBazar, acheter, prixAchat, etat, ouvrirCoffre, equiperMeilleur, emplacementsVides, tirerRarete, creerObjet, hasardDe, porter, retirer, porteur, objetPorte, peutPorter, vendre, vendreJusqua,
     appliquer, appliquerObjet, texteStats, texteEffet, texteTirage, puissance, legendaire
   };
   if (node) module.exports = Butin; else racine.Butin = Butin;
