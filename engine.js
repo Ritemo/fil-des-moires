@@ -311,6 +311,7 @@
     if (attaquant.vengeance && etat.unites.some(u => u.camp === attaquant.camp && u.ko)) d *= 1.15;
     if (cible.etats && cible.etats.fissure) d *= 1.5;
     if (attaquant.enrage) d *= 1.25;
+    if (attaquant.fleauGardiens && cible.gardien) d *= 1 + attaquant.fleauGardiens; // Kelos, Fléau des Gardiens
     if (etat.maree && etat.maree.haute && comp.affinite === 'onde') d *= 1.25;
     // Kétos : sous l'eau à marée haute (il encaisse 40 % de moins), échoué à marée basse (30 % de plus)
     if (cible.mecanique === 'ketos' && etat.maree) d *= etat.maree.haute ? 0.6 : 1.3;

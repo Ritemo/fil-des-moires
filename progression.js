@@ -253,8 +253,12 @@
     const apres = rangKelos(profil);
     return { plumes: n, avant, apres, palier: apres > avant ? PALIERS_KELOS.find(p => p.rang > avant && p.rang <= apres) || null : null };
   }
+  // Kelos est né du fil des Moires : il frappe les Gardiens plus fort que toute autre créature (+20 %, +1 % par rang d'orage)
+  const FLEAU_GARDIENS = 0.20;
   function appliquerKelos(u, profil) {
-    const r = rangKelos(profil); if (!r) return;
+    const r = rangKelos(profil);
+    u.fleauGardiens = FLEAU_GARDIENS + 0.01 * r;
+    if (!r) return;
     const m = 1 + bonusKelos(r);
     u.pvMax = Math.round(u.pvMax * m); u.attaque = Math.round(u.attaque * m); u.rangOrage = r;
     PALIERS_KELOS.forEach(p => { if (r >= p.rang) p.appliquer(u); });
@@ -464,7 +468,8 @@
   }
   const bonusSacrifice = niveaux => Math.min(0.3, niveaux.reduce((s, n) => s + 0.015 * Math.max(0, n - 1), 0));
   function peutForger(profil, choix) {
-    const ok = { sceau: ((profil.histoire && profil.histoire.sceaux) || []).includes(CHIMERE.sceau), sang: (profil.sangTitan || 0) >= CHIMERE.sang, drachmes: profil.drachmes >= CHIMERE.drachmes };
+    const rendu = profil.chimere ? LIBERER : { sang: 0, drachmes: 0 }; // l'ancienne Chimère, libérée à la forge, rend sa part
+    const ok = { sceau: ((profil.histoire && profil.histoire.sceaux) || []).includes(CHIMERE.sceau), sang: (profil.sangTitan || 0) + rendu.sang >= CHIMERE.sang, drachmes: profil.drachmes + rendu.drachmes >= CHIMERE.drachmes };
     const uids = PARTIES.map(x => choix && choix[x.id]).filter(Boolean);
     ok.parties = uids.length === 5 && new Set(uids).size === 5 && uids.every(u => (profil.liens || []).some(l => l.uid === u));
     ok.tout = ok.sceau && ok.sang && ok.drachmes && ok.parties;
@@ -476,9 +481,10 @@
     const parties = {}, niveaux = [], trait_ = (profil.liens.find(l => l.uid === choix.corps) || {}).trait;
     PARTIES.forEach(x => { const l = profil.liens.find(y => y.uid === choix[x.id]); parties[x.id] = l.espece; niveaux.push(niveauLien(l)); });
     PARTIES.forEach(x => libererLien(profil, choix[x.id]));
+    const ancienne = profil.chimere ? libererChimere(profil) : null; // une nouvelle forge libère l'ancienne Chimère
     profil.sangTitan -= CHIMERE.sang; profil.drachmes -= CHIMERE.drachmes;
     const auto = nomChimere(parties);
-    profil.chimere = { nom: (nom || auto.nom).slice(0, 20), titre: nom && nom !== auto.nom ? nom.slice(0, 20) : auto.titre, parties, bonus: bonusSacrifice(niveaux), trait: trait_ || null, forgeRang: rangKelos(profil), ...forgeKelos(profil), date: new Date().toISOString().slice(0, 10) };
+    profil.chimere = { nom: (nom || auto.nom).slice(0, 20), titre: nom && nom !== auto.nom ? nom.slice(0, 20) : auto.titre, parties, bonus: bonusSacrifice(niveaux), heritage: heritageChimere(profil), trait: trait_ || null, forgeRang: rangKelos(profil), ...forgeKelos(profil), date: new Date().toISOString().slice(0, 10) };
     profil.lienActif = null; profil.creature = CHIMERE.id;
     return profil.chimere;
   }
@@ -525,6 +531,24 @@
     })));
     return best;
   }
+  // ---------- Vie d'une Chimère : la nourrir un peu, puis la libérer quand Kelos l'a dépassée ----------
+  const NOURRIR = { sang: 1, drachmes: 80, max: 5 };   // chaque repas : +1 rang d'orage hérité (+2,5 % PV et attaque)
+  const LIBERER = { sang: 2, drachmes: 100 };          // ce qu'elle rend en partant
+  const HERITAGE = { parChimere: 0.05, max: 3 };        // chaque Chimère libérée laisse +5 % à la suivante (3 au plus)
+  function peutNourrir(profil) { const c = profil.chimere; return !!c && (c.nourrie || 0) < NOURRIR.max && (profil.sangTitan || 0) >= NOURRIR.sang && (profil.drachmes || 0) >= NOURRIR.drachmes; }
+  function nourrirChimere(profil) {
+    if (!peutNourrir(profil)) return false;
+    profil.sangTitan -= NOURRIR.sang; profil.drachmes -= NOURRIR.drachmes;
+    profil.chimere.nourrie = (profil.chimere.nourrie || 0) + 1; return true;
+  }
+  function libererChimere(profil) {
+    const c = profil.chimere; if (!c) return null;
+    profil.chimeresPassees = (profil.chimeresPassees || []).concat({ nom: c.nom, titre: c.titre, parties: c.parties, forgeRang: c.forgeRang || 0, jour: profil.joursJoues });
+    profil.sangTitan = (profil.sangTitan || 0) + LIBERER.sang; profil.drachmes = (profil.drachmes || 0) + LIBERER.drachmes;
+    profil.chimere = null; if (profil.creature === CHIMERE.id) profil.creature = 'griffon';
+    return { sang: LIBERER.sang, drachmes: LIBERER.drachmes };
+  }
+  const heritageChimere = profil => HERITAGE.parChimere * Math.min(HERITAGE.max, (profil.chimeresPassees || []).length);
   // Ce que la Chimère hérite de Kelos à sa forge : le niveau moyen de ses 4 cartes et leur éveil moyen
   function forgeKelos(profil) {
     const ids = (profil.equipement.griffon || []).filter(id => profil.cartes[id]);
@@ -544,7 +568,7 @@
     if (fu && autres.length) { fu.niveau = Math.max(nf, Math.round(autres.reduce((s, c) => s + (c.niveau || 1), 0) / autres.length)); fu.puissance = Math.round(fu.puissance * multiplicateurCarte(fu.niveau) * (1 + EVEIL_BONUS * ef)); }
     u.competences.push(JSON.parse(JSON.stringify(D.HEROS[0].competences.find(c => c.type === 'garde'))));
     // Elle naît avec la force de Kelos au jour de sa forge (rang d'orage figé), puis ne grandit plus que par ses cartes
-    const m = multiplicateurEquipe(profil.niveau) * (1 + (profil.chimere.bonus || 0)) * (1 + bonusKelos(profil.chimere.forgeRang || 0));
+    const m = multiplicateurEquipe(profil.niveau) * (1 + (profil.chimere.bonus || 0) + (profil.chimere.heritage || 0)) * (1 + bonusKelos((profil.chimere.forgeRang || 0) + (profil.chimere.nourrie || 0)));
     u.pvMax = Math.round(u.pvMax * m); u.attaque = Math.round(u.attaque * m);
     const at = ATTRIBUTS[profil.chimere.parties.attribut]; if (at) at.appliquer(u);
     const t = trait(profil.chimere.trait); if (t) { t.appliquer(u); u.traitNom = t.nom; u.traitDesc = t.desc; }
@@ -790,7 +814,7 @@
     peutEvoluer, evoluer, carteEvoluee, lierCreature, liable, noterCodex, lienBonus, appliquerChoix, bonusDuJour,
     choixEnAttente, choisirVoie, choisirSerment, gloireDepart, secondSouffle, appliquerPassifs,
     QUALITES, ROUTE, offrandeDisponible, ouvrirOffrande, remplirAmphore, qualiteSerie, prochainPalier, reclamerRoute, ecartJours,
-    forgeKelos, valeurCarteChimere, meilleuresCartesChimere, SLOTS_CHIMERE, optionsCarteChimere, choisirCarteChimere, KELOS, PALIERS_KELOS, rangKelos, bonusKelos, gagnerPlumes,
+    NOURRIR, LIBERER, HERITAGE, FLEAU_GARDIENS, peutNourrir, nourrirChimere, libererChimere, heritageChimere, forgeKelos, valeurCarteChimere, meilleuresCartesChimere, SLOTS_CHIMERE, optionsCarteChimere, choisirCarteChimere, KELOS, PALIERS_KELOS, rangKelos, bonusKelos, gagnerPlumes,
     NIVEAU_MAX_CARTE, NIVEAU_MAX_EQUIPE, SLOTS, slots, ramenerA4, NIVEAU_CARTE_LIEN, apprendreCarteLien, renfortLien, renfortDuJoueur, CHIMERE, PARTIES, ATTRIBUTS, BUTS_CHIMERE, apportPartie, suggestionChimere, nomChimere, modeleChimere, peutForger, forgerChimere, chimereDuJoueur, bonusSacrifice, EVEIL_MAX, EVEIL_BONUS, PRIX_EXEMPLAIRE, coutEveil, drachmesEveil, peutEveiller, eveiller, SEUILS_LIEN, niveauLien, progresserLien, LIENS_MAX, TRAITS, trait, lienActif, choisirLien, libererLien, NOMS_RARETE, COULEURS_RARETE,
     initialiser, rarete, carteInfo, coutAmelioration, peutAmeliorer, ameliorer, basculerEquipement,
     equipeDuJoueur, ennemisPourJoueur, bonusButin, COMPENSATION_BUTIN, butin, xpPourNiveau, gains, ajouterXp, herosDisponibles, genererDon, appliquerDon,

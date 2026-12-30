@@ -256,7 +256,7 @@
     if (A.debloquee(profil, 'titan')) { const tt = A.totalTitan(profil, d), pal = A.paliersAReclamer(profil, d, tt.total, tt.objectif);
       if (pal.length) u.push({ id: 'titan', emo: '🎁', txt: pal.length + ' palier' + (pal.length > 1 ? 's' : '') + ' du Titan à réclamer (drachmes, matériaux et sang de Titan).', btn: 'Réclamer' }); }
     if (forgePrete() && !profil.chimere) u.push({ id: 'chimere', emo: '🐉', txt: 'Tu as tout pour forger ta Chimère : Échidna peut te conseiller selon ce que tu cherches.', btn: 'L\'Antre' });
-    if (profil.creature === P.CHIMERE.id && profil.chimere && kelosDevant()) u.push({ id: 'comparer', emo: '🦅', txt: 'Kelos a grandi au point de dépasser ' + profil.chimere.nom + ' : compare-les, ou forge une nouvelle Chimère plus forte.', btn: 'Comparer' });
+    if (profil.creature === P.CHIMERE.id && profil.chimere && kelosDevant()) u.push({ id: 'comparer', emo: '🦅', txt: 'Kelos a grandi au point de dépasser ' + profil.chimere.nom + ' : compare-les, puis forge une nouvelle Chimère ou libère celle-ci (elle rend du sang de Titan).', btn: 'Comparer' });
     if ((profil.liens || []).length >= 2 && !P.renfortLien(profil) && profil.joursJoues >= 4) u.push({ id: 'renfort', emo: '🐾', txt: 'Aucune créature en renfort : elle aiderait sans prendre la place de Kelos.', btn: 'Choisir' });
     if (ch) u.push({ id: 'choix', emo: '✨', txt: ch.type === 'serment' ? 'Un Serment t\'attend : choisis ta récompense de niveau.' : 'Un choix de Voie t\'attend.', btn: 'Choisir' });
     if (window.Butin && a.butin) {
@@ -1329,6 +1329,7 @@
       if (u.competences.some(c => c.type === 'bouclier')) roles.push('🛡️ protège');
       if (att.some(c => c.zone)) roles.push('🌪️ frappe en zone');
       if (u.competences.some(c => c.etourdit)) roles.push('💫 étourdit');
+      if (u.fleauGardiens) roles.push('👑 +' + Math.round(100 * u.fleauGardiens) + ' % contre les Gardiens');
       const a = an[l.uid];
       return { l, u, affs, roles, a, coup: Math.max(0, ...att.map(c => c.puissance || 0)),
         nom: l.uid === 'griffon' ? 'Kelos' : l.uid === P.CHIMERE.id ? profil.chimere.nom : l.surnom || u.nom,
@@ -1340,7 +1341,8 @@
     const max = {}; STATS.forEach(([k]) => { max[k] = Math.max(1, ...lignes.map(x => val(x, k))); });
     // Recommandation : conseil du jour d'abord (efficacité et combos), puis la somme des stats relatives
     const total = x => STATS.reduce((s, [k]) => s + val(x, k) / max[k], 0);
-    lignes.forEach(x => { x.score = (x.a ? x.a.score * 0.6 : 0) + total(x); });
+    const jourGardien = duJour && partie.ep.rencontres.some(r => r.ennemis.some(id => (D.ENNEMIS[id] || {}).gardien));
+    lignes.forEach(x => { x.score = (x.a ? x.a.score * 0.6 : 0) + total(x) + (jourGardien && x.u.fleauGardiens ? 1.5 : 0); });
     lignes.sort((x, y) => y.score - x.score);
     const html = `<p class="small">${duJour ? 'Classées pour les ennemis d\'aujourd\'hui : ▲ efficace, ▼ résiste, puis leurs combos avec les cartes de tes héros. ' : ''}Kelos grandit à chaque épreuve (🪶 plumes d\'orage), et le monde avec lui. Une Chimère garde la force qu\'avait Kelos à sa forge : il finit par la rattraper, il est alors temps d\'en forger une nouvelle. Valeurs réelles en combat (niveau, cartes, trait, lien) : ❤️ PV · ⚔️ attaque · 🛡️ défense · 💨 vitesse · 💥 puissance de sa carte d\'attaque la plus forte. La barre dorée marque la meilleure de chaque ligne.</p>` +
       lignes.map((x, i) => `<div class="compCrea${x.actif ? ' actif' : ''}">
@@ -1389,6 +1391,7 @@
       ${profil.chimere ? `<p class="small">Ta Chimère actuelle : 🐉 <b>${echapper(profil.chimere.nom)}</b>. En forger une nouvelle la remplacera.</p>` : ''}
       ${buts}${slots}${liste}${apercu}
       <div class="sousTitre">Son nom <span class="small">(laisse vide pour garder celui d'Échidna)</span></div><div class="saisieMsg"><input id="nomChim" maxlength="20" placeholder="${echapper(choix._auto || 'Donné par Échidna')}" value="${echapper(choix._nom || '')}"></div>
+      ${profil.chimere ? `<p class="small conseilJour">🕊️ ${echapper(profil.chimere.nom)} sera libérée à la forge : elle rend ${P.LIBERER.sang} 🩸 et ${P.LIBERER.drachmes} 🪙, et laisse +5 % à la nouvelle.</p>` : (profil.chimeresPassees || []).length ? `<p class="small conseilJour">Héritage des Chimères libérées : +${Math.round(100 * P.heritageChimere(profil))} % de force pour la nouvelle.</p>` : ''}
       <button class="principal" id="forger" style="width:100%;margin-top:10px" ${ok.tout ? '' : 'disabled'}>🐉 Forger (${C_.sang} 🩸 et ${C_.drachmes} 🪙)</button>
       ${manque.length ? `<p class="small">Il manque : ${manque.join(', ')}.</p>` : ''}
       <button class="lien" id="antreRetour" style="margin-top:8px">← L'Enclos</button>`;
@@ -1414,6 +1417,7 @@
       if (!confirmer) { confirmer = true; $('forger').textContent = 'Confirmer : ces cinq créatures seront sacrifiées'; $('forger').classList.add('danger'); return; }
       const emojis = P.PARTIES.map(pt => D.CREATURES.find(x => x.id === lienDe(choix[pt.id]).espece).emoji);
       P.PARTIES.forEach(pt => { if (profil.activites && A.portesDe(profil.activites)[choix[pt.id]]) A.porter(profil, choix[pt.id], null); if (profil.renfort === choix[pt.id]) profil.renfort = null; });
+      if (profil.chimere && !confirm(profil.chimere.nom + ' sera libérée pour laisser place à la nouvelle Chimère. Continuer ?')) return;
       const ch = P.forgerChimere(profil, choix, (choix._nom || '').trim()); if (!ch) return;
       sauver(); $('modale').classList.remove('visible');
       const apres = () => { toast('🐉 ' + ch.titre + ' rejoint ton équipe, à la place de Kelos.'); clotho('chimere'); if (retour) retour(); else accueil(); };
@@ -1639,7 +1643,7 @@
     };
     return true;
   }
-  $('versionJeu').innerHTML = 'Version 1.56.0 · illustrations Fluent Emoji (MIT)<br>Décors : peintures du domaine public (Chichkine, Friedrich, Böcklin, von Klenze), Wikimedia Commons';
+  $('versionJeu').innerHTML = 'Version 1.57.0 · illustrations Fluent Emoji (MIT)<br>Décors : peintures du domaine public (Chichkine, Friedrich, Böcklin, von Klenze), Wikimedia Commons';
   $('reglagesOk').onclick = () => { if (partie && ecranAvantReglages) ecran(ecranAvantReglages); else accueil(); };
   $('reglageClotho').onchange = e => { profil.clotho = e.target.value; sauver(); };
 
@@ -2414,7 +2418,8 @@
     const an = analyseCreatures(liste);
     const lignes = liste.map(l => ({ l, u: uniteCandidat(l), a: an[l.uid] })).filter(x => x.u);
     const maxF = Math.max(1, ...lignes.map(x => forceTotale(x.u)));
-    lignes.forEach(x => { x.score = (x.a ? x.a.score * 0.6 : 0) + 4 * forceTotale(x.u) / maxF; });
+    const jourGardien = ennemis.some(e => e.gardien);
+    lignes.forEach(x => { x.score = (x.a ? x.a.score * 0.6 : 0) + 4 * forceTotale(x.u) / maxF + (jourGardien && x.u.fleauGardiens ? 1.5 : 0); });
     lignes.sort((a, b) => b.score - a.score);
     profil.equipement = sauve; if (profil.chimere) profil.chimere.cartes = sauveCh;
     plan.creature = lignes[0] ? lignes[0].l : liste[0];
@@ -2523,6 +2528,12 @@
     if ($('colComparer')) $('colComparer').onclick = () => ouvrirComparateur();
     if ($('equipeSugg')) $('equipeSugg').onclick = () => ouvrirEquipeSuggeree();
     if ($('colConseilChim')) $('colConseilChim').onclick = () => ouvrirConseilChimere();
+    if ($('colNourrir')) $('colNourrir').onclick = () => { if (P.nourrirChimere(profil)) { SON.jouer('evolue'); sauver(); majBandeau(); toast('🍖 ' + profil.chimere.nom + ' se renforce (' + profil.chimere.nourrie + '/' + P.NOURRIR.max + ')'); ouvrirCollection(modePreparation); } };
+    if ($('colLiberer')) $('colLiberer').onclick = () => {
+      const ch = profil.chimere; if (!ch) return;
+      if (!confirm('Libérer ' + ch.nom + ' ? Elle rend ' + P.LIBERER.sang + ' sang de Titan et ' + P.LIBERER.drachmes + ' drachmes, et laisse +5 % de force à ta prochaine Chimère. Kelos reprend sa place dans l\'équipe.')) return;
+      const r = P.libererChimere(profil); SON.jouer('page'); sauver(); majBandeau(); toast('🕊️ ' + ch.nom + ' retourne au fil des Moires : +' + r.sang + ' 🩸, +' + r.drachmes + ' 🪙'); ongletCol = 'griffon'; ouvrirCollection(modePreparation);
+    };
     $('colListe').querySelectorAll('.chimChanger').forEach(b => b.onclick = e => { e.stopPropagation(); changerCarteChimere(b.dataset.slot); });
     if ($('colChimEq')) $('colChimEq').onclick = () => { P.choisirLien(profil, P.CHIMERE.id); sauver(); SON.jouer('clic'); ouvrirCollection(preparation); };
     $('colListe').querySelectorAll('.tuile:not(.choixCrea):not(.choixRenfort)').forEach(t => t.onclick = () => {
@@ -2537,6 +2548,7 @@
   function kelosOrageHtml() {
     const r = P.rangKelos(profil);
     return `<div class="kelosOrage"><div><b>🦅 Kelos grandit avec ton voyage</b></div><div class="small">${infoKelos()}</div>
+      <div class="small">👑 <b>Fléau des Gardiens</b> : +${Math.round(100 * (P.FLEAU_GARDIENS + 0.01 * r))} % de dégâts contre les Gardiens (+1 % par rang d'orage). Les jours de Gardien, c'est lui qu'il te faut.</div>
       <div class="small">+1 plume par épreuve (même au nid), +1 s'il combat et gagne, +3 par Gardien vaincu. Chaque rang : +${Math.round(100 * P.KELOS.PAR_RANG * 10) / 10} % de PV et d'attaque.</div>
       <div class="paliersK">${P.PALIERS_KELOS.map(p => `<span class="${r >= p.rang ? 'on' : ''}" title="${p.desc}">${r >= p.rang ? '✓' : '🔒'} ${p.rang} · ${p.nom} <i>${p.desc}</i></span>`).join('')}</div></div>`;
   }
@@ -2559,9 +2571,12 @@
       <div class="small">${aff(u.affinite).icone} ${aff(u.affinite).nom} · ❤️ ${u.pvMax} · ⚔️ ${u.attaque} · 🛡️ ${u.defense} · 💨 ${u.vitesse}</div>
       <div class="small">${P.PARTIES.map(pt => pt.nom + ' : ' + espN(ch.parties[pt.id])).join(' · ')}${u.traitNom ? ' · trait ' + u.traitNom : ''}</div>
       ${dansEq ? '<div class="small" style="color:var(--or)">✓ dans l\'équipe, à la place de Kelos</div>' : '<button class="principal" id="colChimEq">Mettre dans l\'équipe</button>'}</div></div>
+      <div class="outils" style="margin-top:8px"><button class="secondaire" id="colNourrir" ${P.peutNourrir(profil) ? '' : 'disabled'}>🍖 Nourrir · ${ch.nourrie || 0}/${P.NOURRIR.max}<br><span class="small">${P.NOURRIR.sang} 🩸 + ${P.NOURRIR.drachmes} 🪙 : +2,5 % PV et attaque</span></button>
+        <button class="calme" id="colLiberer">🕊️ Libérer<br><span class="small">rend ${P.LIBERER.sang} 🩸 + ${P.LIBERER.drachmes} 🪙</span></button></div>
       <button class="principal" id="colConseilChim" style="width:100%;margin-top:8px">✨ Me proposer les meilleures cartes</button>
       <button id="colComparer" style="width:100%;margin-top:8px">⚖️ Comparer avec Kelos et les créatures</button>
       <div class="small" style="margin-top:6px">🪶 Héritage de la forge : ses cartes partent du niveau ${ch.niveauForge || 1} qu'avaient celles de Kelos${ch.eveilForge ? ' (éveil ' + ch.eveilForge + ')' : ''}, et sa force du rang d'orage ${ch.forgeRang || 0}. Quand Kelos l'aura dépassée, une nouvelle forge reprendra sa force du moment.</div>
+      ${(profil.chimeresPassees || []).length ? `<h3>Tes Chimères libérées <span class="small">chacune laisse +5 % à la suivante (3 au plus)</span></h3><div class="rangee">${profil.chimeresPassees.map(c => `<div class="tuile"><div class="art">${portraitChimere(c.parties, 60)}</div><div class="nom">${echapper(c.nom)}</div><div class="sous">jour ${c.jour}</div></div>`).join('')}</div>` : ''}
       <h3>🐉 Ses cartes <span class="small">une par partie, choisie parmi celles de l'espèce : 🔄 pour en changer, touche-les pour les améliorer</span></h3>
       <div class="grille">${cartes}</div>`;
   }
