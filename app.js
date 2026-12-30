@@ -1348,7 +1348,7 @@
           <div class="small">${x.affs.map(f => aff(f).icone + ' ' + aff(f).nom).join(' · ') || 'sans affinité'}${x.u.traitNom ? ' · trait ' + x.u.traitNom : ''}</div>
           ${x.a ? `<div class="small">${x.a.eff ? '<b class="up">▲ efficace contre ' + x.a.eff + '</b> ' : ''}${x.a.res ? '<b class="down">▼ résiste ' + x.a.res + '</b> ' : ''}${x.a.combos.map(c => M.REACTIONS[c.r].icone + ' ' + M.REACTIONS[c.r].nom + ' avec ' + c.avec).join(' · ')}</div>` : ''}
           ${x.roles.length ? `<div class="small">${x.roles.join(' · ')}</div>` : ''}
-          ${x.l.uid === 'griffon' ? `<div class="small">${infoKelos()}</div>` : x.l.uid === P.CHIMERE.id ? `<div class="small">🪶 Née au rang d'orage ${profil.chimere.forgeRang || 0} de Kelos : elle ne grandit plus que par ses cartes</div>` : ''}</div></div>
+          ${x.l.uid === 'griffon' ? `<div class="small">${infoKelos()}</div>` : x.l.uid === P.CHIMERE.id ? `<div class="small">🪶 Forgée avec la force de Kelos à ce jour-là : rang d'orage ${profil.chimere.forgeRang || 0}, cartes au niveau ${profil.chimere.niveauForge || 1}${profil.chimere.eveilForge ? ', éveil ' + profil.chimere.eveilForge : ''}. Kelos, lui, continue de grandir.</div>` : ''}</div></div>
         <div class="compStats">${STATS.map(([k, ic, nm]) => { const v = val(x, k), best = v === max[k];
           return `<div class="compL" title="${nm}"><span>${ic}</span><div class="compB"><i style="width:${Math.round(100 * v / max[k])}%" class="${best ? 'best' : ''}"></i></div><b>${v}</b></div>`; }).join('')}</div>
         ${x.actif ? '' : `<button class="compChoisir" data-uid="${x.l.uid}">Mettre dans l'équipe</button>`}</div>`).join('') +
@@ -1377,7 +1377,8 @@
       const m = P.modeleChimere(rec), b = P.bonusSacrifice(P.PARTIES.map(pt => P.niveauLien(lienDe(choix[pt.id])))), nm = P.nomChimere(rec.parties);
       choix._auto = nm.nom;
       apercu = `<div class="sousTitre">Aperçu</div><div class="ficheEp"><div class="ficheMotif portraitM">${portraitChimere(rec.parties, 92)}</div><div><b style="font-size:17px">${nm.nom}</b><div class="small"><i>${nm.titre}</i></div>${aff(m.affinite).icone} <b>${aff(m.affinite).nom}</b> · ${m.pvMax} PV · ${m.attaque} attaque · ${m.defense} défense · ${m.vitesse} vitesse${b ? ' · force des sacrifiés +' + Math.round(b * 100) + ' %' : ''}
-        <div class="small">${m.competences.map(c => (c.art || '✦') + ' ' + c.nom).join(' · ')}</div></div></div>`;
+        <div class="small">${m.competences.map(c => (c.art || '✦') + ' ' + c.nom).join(' · ')}</div>
+        <div class="small">🪶 Elle héritera de la force actuelle de Kelos : cartes au niveau ${P.forgeKelos(profil).niveauForge}, rang d'orage ${P.rangKelos(profil)}.</div></div></div>`;
     }
     const manque = [!ok.sceau && 'le premier Sceau tenu', !ok.sang && (C_.sang - (profil.sangTitan || 0)) + ' sang de Titan', !ok.drachmes && (C_.drachmes - profil.drachmes) + ' drachmes', !ok.parties && 'cinq créatures différentes'].filter(Boolean);
     const pg = prochainGardien();
@@ -1638,7 +1639,7 @@
     };
     return true;
   }
-  $('versionJeu').innerHTML = 'Version 1.55.0 · illustrations Fluent Emoji (MIT)<br>Décors : peintures du domaine public (Chichkine, Friedrich, Böcklin, von Klenze), Wikimedia Commons';
+  $('versionJeu').innerHTML = 'Version 1.56.0 · illustrations Fluent Emoji (MIT)<br>Décors : peintures du domaine public (Chichkine, Friedrich, Böcklin, von Klenze), Wikimedia Commons';
   $('reglagesOk').onclick = () => { if (partie && ecranAvantReglages) ecran(ecranAvantReglages); else accueil(); };
   $('reglageClotho').onchange = e => { profil.clotho = e.target.value; sauver(); };
 
@@ -2560,6 +2561,7 @@
       ${dansEq ? '<div class="small" style="color:var(--or)">✓ dans l\'équipe, à la place de Kelos</div>' : '<button class="principal" id="colChimEq">Mettre dans l\'équipe</button>'}</div></div>
       <button class="principal" id="colConseilChim" style="width:100%;margin-top:8px">✨ Me proposer les meilleures cartes</button>
       <button id="colComparer" style="width:100%;margin-top:8px">⚖️ Comparer avec Kelos et les créatures</button>
+      <div class="small" style="margin-top:6px">🪶 Héritage de la forge : ses cartes partent du niveau ${ch.niveauForge || 1} qu'avaient celles de Kelos${ch.eveilForge ? ' (éveil ' + ch.eveilForge + ')' : ''}, et sa force du rang d'orage ${ch.forgeRang || 0}. Quand Kelos l'aura dépassée, une nouvelle forge reprendra sa force du moment.</div>
       <h3>🐉 Ses cartes <span class="small">une par partie, choisie parmi celles de l'espèce : 🔄 pour en changer, touche-les pour les améliorer</span></h3>
       <div class="grille">${cartes}</div>`;
   }
