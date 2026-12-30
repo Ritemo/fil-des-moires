@@ -1635,7 +1635,7 @@
     };
     return true;
   }
-  $('versionJeu').innerHTML = 'Version 1.53.0 · illustrations Fluent Emoji (MIT)<br>Décors : peintures du domaine public (Chichkine, Friedrich, Böcklin, von Klenze), Wikimedia Commons';
+  $('versionJeu').innerHTML = 'Version 1.53.1 · illustrations Fluent Emoji (MIT)<br>Décors : peintures du domaine public (Chichkine, Friedrich, Böcklin, von Klenze), Wikimedia Commons';
   $('reglagesOk').onclick = () => { if (partie && ecranAvantReglages) ecran(ecranAvantReglages); else accueil(); };
   $('reglageClotho').onchange = e => { profil.clotho = e.target.value; sauver(); };
 
@@ -3181,7 +3181,7 @@
           partie.cineVus = partie.cineVus || {};
           // une grande attaque ennemie n'a sa cinématique qu'une fois par combat (toujours pour un Gardien)
           const dejaVu = rare === 'gardien' && !src.gardien && partie.cineVus['g' + comp.id]; if (rare === 'gardien') partie.cineVus['g' + comp.id] = true;
-          if (rare && !dejaVu && window.Cine && Cine.actif()) plus(1000, () => Cine.coup({ titre: comp.nom, sous: src.nom + (rare === 'gardien' ? ' lâche sa grande attaque' : ''), emoji: src.emoji, camp: src.camp, couleur: aff(comp.affinite).couleur, accent: rare }));
+          if (rare && !dejaVu && window.Cine && Cine.actif()) plus(Cine.duree(rare) / vitesse, () => Cine.coup({ titre: comp.nom, sous: src.nom + (rare === 'gardien' ? ' lâche sa grande attaque' : ''), emoji: src.emoji, camp: src.camp, couleur: aff(comp.affinite).couleur, accent: rare }));
           plus(600, () => {
             banniere(src.emoji + ' ' + src.nom, aff(comp.affinite).icone + ' ' + comp.nom, '');
             SON.jouer('action');
@@ -3227,7 +3227,7 @@
           const srcR = M.unite(etat, e.source); partie.cineVus = partie.cineVus || {};
           if (window.Cine && Cine.actif() && srcR.camp === 'allie' && !partie.cineVus[e.reaction]) {
             partie.cineVus[e.reaction] = true; const R0 = M.REACTIONS[e.reaction];
-            plus(1000, () => Cine.coup({ titre: R0.icone + ' ' + R0.nom, sous: R0.texte, emoji: srcR.emoji, camp: 'allie', couleur: aff(R0.paire[1]).couleur, accent: 'combo' }));
+            plus(Cine.duree('combo') / vitesse, () => Cine.coup({ titre: R0.icone + ' ' + R0.nom, sous: R0.texte, emoji: srcR.emoji, camp: 'allie', couleur: aff(R0.paire[1]).couleur, accent: 'combo' }));
           }
         }
         plus(1050, () => {
@@ -3251,7 +3251,7 @@
           banniere('✋ Interrompu !', N(e.cible) + ' perd sa grande attaque', M.unite(etat, e.source).camp === 'allie' ? '+25 Gloire' : ''); $('banniere').classList.add('fort');
           journal('✋ ' + N(e.cible) + ' est interrompu !'); if (M.unite(etat, e.source).camp === 'allie') { St().interruptions++; clotho('interrompu'); }
         }); break;
-        case 'phase': if (window.Cine && Cine.actif()) { const ug = M.unite(etat, e.cible); plus(1000, () => Cine.coup({ titre: ug.nom, sous: 'Deuxième phase : ' + (e.texte || 'le Gardien se déchaîne'), emoji: ug.emoji, camp: 'ennemi', couleur: '#b98ae0', accent: 'phase' })); }
+        case 'phase': if (window.Cine && Cine.actif()) { const ug = M.unite(etat, e.cible); plus(Cine.duree('phase') / vitesse, () => Cine.coup({ titre: ug.nom, sous: 'Deuxième phase : ' + (e.texte || 'le Gardien se déchaîne'), emoji: ug.emoji, camp: 'ennemi', couleur: '#b98ae0', accent: 'phase' })); }
           plus(1500, () => {
           const u = M.unite(etat, e.cible); SON.jouer('tete'); rejouer($('combat'), 'phaseEcran');
           banniere('⚠️ ' + u.nom + ' : deuxième phase', e.texte || 'Le Gardien se déchaîne.', e.renforts && e.renforts.length ? 'Des renforts arrivent !' : ''); $('banniere').classList.add('fort');

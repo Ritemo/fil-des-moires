@@ -13,7 +13,8 @@
   function regler(cle, v) { const r = lire(); r[cle] = v; ecrire(r); appliquerClasse(); }
   const actif = () => reglages().mode === 'completes';
   function appliquerClasse() { if (racine.document && document.body) document.body.classList.toggle('animReduites', !actif()); }
-  let facteur = () => reglages().vitesse === 2 ? 0.5 : 1;
+  // En vitesse x2, les cinématiques raccourcissent à peine : ce sont les moments qu'on veut voir
+  let facteur = () => reglages().vitesse === 2 ? 0.8 : 1;
 
   const img = e => {
     const src = racine.Emojis && racine.Emojis.src ? racine.Emojis.src(e) : null;
@@ -23,8 +24,9 @@
   function fermer(el) { if (!el || el.dataset.ferme) return; el.dataset.ferme = '1'; el.classList.add('sortie'); setTimeout(() => el.remove(), 200); }
 
   // Durée d'une mini-cinématique, à réserver dans la file des animations du combat
-  const DUREE = 1000;
-  function duree() { return actif() ? Math.round(DUREE * facteur()) : 0; }
+  const DUREES = { combo: 1900, phase: 1900, prouesse: 1600, gardien: 1400 };
+  const base = accent => DUREES[accent] || 1500;
+  function duree(accent) { return actif() ? Math.round(base(accent) * facteur()) : 0; }
 
   // o = { titre, sous, emoji, camp: 'allie' | 'ennemi', couleur, accent: 'combo' | 'prouesse' | 'gardien' | 'phase' }
   function coup(o) {
@@ -33,7 +35,8 @@
     const el = document.createElement('div');
     el.className = 'cine ' + (o.camp === 'ennemi' ? 'ennemi' : 'allie') + ' ' + (o.accent || '');
     el.style.setProperty('--c', o.couleur || '#e8c45a');
-    el.style.setProperty('--d', Math.round(DUREE * facteur()) + 'ms');
+    const d = duree(o.accent);
+    el.style.setProperty('--d', d + 'ms');
     el.innerHTML = `<div class="cineBarre h"></div><div class="cineBarre b"></div>
       <div class="cineBande"><div class="cineFrise h"></div><div class="cineHalo"></div>${img(o.emoji || '✦')}
         <svg class="cineFil" viewBox="0 0 400 40" preserveAspectRatio="none"><path d="M0 28 C60 8 110 36 170 20 S290 6 400 18" /></svg>
@@ -41,7 +44,7 @@
         <div class="cineFrise b"></div></div>`;
     el.addEventListener('pointerdown', () => fermer(el), { once: true });
     document.body.appendChild(el); enCours = el;
-    setTimeout(() => fermer(el), Math.round(DUREE * facteur()) - 120);
+    setTimeout(() => fermer(el), d - 150);
   }
 
   // Fin de l'épreuve : le fil se tisse et se noue (victoire) ou se rompt (défaite), puis suite()
