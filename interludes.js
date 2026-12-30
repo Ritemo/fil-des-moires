@@ -102,7 +102,7 @@
     if (!plans || !plans.length) return fin && fin();
     if (navigator.webdriver && !racine.INTERLUDE_TEST) return fin && fin();
     const C = racine.Chant1, persos = (C && C.PERSOS) || {};
-    let i = 0, fini = false, t0 = 0, tm = null;
+    let i = 0, fini = false, t0 = 0, tm = null, page = 0;
     const el = document.createElement('div');
     el.className = 'interlude'; el.setAttribute('role', 'dialog');
     document.body.appendChild(el);
@@ -115,7 +115,9 @@
     const montrer = k => {
       i = Math.max(0, Math.min(k, plans.length - 1));
       const p = plans[i], dernier = i === plans.length - 1, P = persos[p.qui] || {};
-      const duree = Math.max(p.d || 4.5, Math.min(9, (p.texte || '').length * 0.055));
+      const parle = !!(p.texte && V && V.actif && V.actif());
+      // Avec la voix, la barre suit le rythme de la lecture (environ 75 ms par caractère)
+      const duree = Math.max(p.d || 4.5, parle ? (p.texte || '').length * 0.075 : Math.min(9, (p.texte || '').length * 0.055));
       el.innerHTML = `<div class="il-barres">${plans.map((x, n) => `<i class="${n < i ? 'vu' : n === i ? 'en-cours' : ''}" style="--dur:${duree}s"><b></b></i>`).join('')}</div>
         <div class="il-haut"><span>${p.titre || ''}</span><button class="lien" type="button">Passer</button></div>
         <div class="il-scene"><svg viewBox="0 0 360 300" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet"><defs><radialGradient id="ilHalo"><stop offset="0" stop-color="#f6d27a" stop-opacity=".75"/><stop offset="1" stop-color="#f6d27a" stop-opacity="0"/></radialGradient></defs>${p.scene}</svg></div>
@@ -123,8 +125,11 @@
         <div class="il-indice">${dernier ? 'Touche pour continuer' : 'Touche pour passer à la suite'}</div>`;
       el.querySelector('.il-haut button').onclick = e => { e.stopPropagation(); quitter(); };
       if (p.son && racine.Son) try { racine.Son.jouer(p.son); } catch (e) { /* son facultatif */ }
-      if (p.texte && V && V.actif && V.actif()) V.dire(p.qui || 'narrateur', p.texte);
-      el.querySelector('.il-barres .en-cours b').addEventListener('animationend', () => { if (!fini) { if (dernier) quitter(); else montrer(i + 1); } }, { once: true });
+      // On ne tourne la page que quand la barre est pleine ET que la voix a fini de parler : jamais de parole coupée
+      const ma = ++page; let barreFinie = false, voixFinie = !parle;
+      const avancer = () => { if (fini || ma !== page || !barreFinie || !voixFinie) return; if (dernier) quitter(); else montrer(i + 1); };
+      if (parle) V.dire(p.qui || 'narrateur', p.texte).then(() => { if (ma !== page) return; setTimeout(() => { voixFinie = true; avancer(); }, 450); });
+      el.querySelector('.il-barres .en-cours b').addEventListener('animationend', () => { barreFinie = true; avancer(); }, { once: true });
     };
     el.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; t0 = Date.now(); clearTimeout(tm); tm = setTimeout(() => el.classList.add('pause'), 220); });
     el.addEventListener('pointerup', e => {
