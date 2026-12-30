@@ -280,7 +280,7 @@
   }
   function utileHtml() {
     const u = utilesMaintenant(); if (!u.length) return '';
-    return '<div class="utile"><div class="t">Utile maintenant</div>' + u.map(x => `<div class="ligneU"><span class="e">${x.emo}</span><span class="tx">${x.txt}</span><button data-utile="${x.id}">${x.btn}</button></div>`).join('') + '</div>';
+    return '<div class="utile"><div class="t">' + Ico('oeil', 15) + 'Utile maintenant</div>' + u.map(x => `<div class="ligneU"><span class="e">${x.emo}</span><span class="tx">${x.txt}</span><button data-utile="${x.id}">${x.btn}</button></div>`).join('') + '</div>';
   }
   function brancherUtile() {
     document.querySelectorAll('[data-utile]').forEach(b => b.onclick = () => {
@@ -325,7 +325,7 @@
     const capTxt = !cap ? '' : cap.dans === 0 ? `${cap.g.emoji} Aujourd'hui : ${cap.final ? 'la finale du Chant' : 'le Gardien du chapitre'}, ${cap.g.nom}`
       : `${cap.g.emoji} ${cap.final ? 'Finale du Chant' : 'Gardien du chapitre'} dans ${cap.dans} jour${cap.dans > 1 ? 's' : ''} : ${cap.g.nom}`;
     const n = indicesConnus().length;
-    return `<div class="quete"><div class="t">🧵 Ta quête <span>· Chant ${chantEp(ep)}, chapitre ${ep.chapitre.num}</span></div>
+    return `<div class="quete"><div class="t">${Ico('fil', 15)}Ta quête <span>· Chant ${chantEp(ep)}, chapitre ${ep.chapitre.num}</span></div>
       <div class="obj">${ch.objectif}</div>${capTxt && !(fait && cap && cap.dans === 0) ? `<div class="cap">${capTxt}</div>` : ''}
       <div class="liens"><button class="lien" id="voirSais">📖 Ce que tu sais (${n})</button><button class="lien" id="voirChap">↺ Le chapitre</button></div></div>`;
   }
@@ -475,7 +475,7 @@
     $('dateJour').textContent = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
     $('presage').textContent = ep.presage;
     const enj = window.Recit && Recit.enjeu(jcEp(ep));
-    $('enjeuJour').innerHTML = enj ? '<b>🎯 Enjeu :</b> ' + enj : '';
+    $('enjeuJour').innerHTML = enj ? '<b>' + Ico('cible', 15) + ' Enjeu :</b> ' + enj : '';
     $('enjeuJour').style.display = enj ? 'block' : 'none';
     $('nouveau').textContent = '✨ ' + (ep.nouveau || '');
     $('nouveau').style.display = fait || !ep.nouveau ? 'none' : 'block';
@@ -1621,7 +1621,7 @@
     };
     return true;
   }
-  $('versionJeu').innerHTML = 'Version 1.50.0 · illustrations Fluent Emoji (MIT)<br>Décors : peintures du domaine public (Chichkine, Friedrich, Böcklin, von Klenze), Wikimedia Commons';
+  $('versionJeu').innerHTML = 'Version 1.50.1 · illustrations Fluent Emoji (MIT)<br>Décors : peintures du domaine public (Chichkine, Friedrich, Böcklin, von Klenze), Wikimedia Commons';
   $('reglagesOk').onclick = () => { if (partie && ecranAvantReglages) ecran(ecranAvantReglages); else accueil(); };
   $('reglageClotho').onchange = e => { profil.clotho = e.target.value; sauver(); };
 
@@ -2387,7 +2387,7 @@
     if (!best || best.a.score <= 0) return '';
     const a = best.a, R = a.combos[0] && M.REACTIONS[a.combos[0].r];
     const ennemis = [...new Set(partie.ep.rencontres.flatMap(r => r.ennemis))].map(id => D.ENNEMIS[id]).filter(Boolean);
-    return `<div class="conseilJour">💡 <b>Conseil du jour</b> : contre ${ennemis.slice(0, 3).map(e => e.emoji).join(' ')}, <b>${a.nom}</b>${a.eff ? ' est efficace' : ''}${a.eff && R ? ' et' : ''}${R ? ` forme ${R.icone} ${R.nom} avec ${a.combos[0].avec}` : ''}.</div>`;
+    return `<div class="conseilJour">Conseil du jour : contre ${ennemis.slice(0, 3).map(e => e.emoji).join(' ')}, <b>${a.nom}</b>${a.eff ? ' est efficace' : ''}${a.eff && R ? ' et' : ''}${R ? ` forme ${R.icone} ${R.nom} avec ${a.combos[0].avec}` : ''}.</div>`;
   }
   function ouvrirCollection(preparation) {
     modePreparation = !!preparation;
