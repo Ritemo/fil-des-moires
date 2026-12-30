@@ -272,10 +272,11 @@
   // Raccourcis de l'accueil : l'Enclos et l'Antre d'Échidna à portée de pouce
   const forgePrete = () => ((profil.histoire && profil.histoire.sceaux) || []).includes(P.CHIMERE.sceau) && (profil.liens || []).length >= 5 && (profil.sangTitan || 0) >= P.CHIMERE.sang && profil.drachmes >= P.CHIMERE.drachmes;
   function raccourcisHtml() {
-    const n = (profil.liens || []).length; if (!n || profil.joursJoues < 4) return '';
-    const R = P.renfortLien(profil);
-    return `<div class="raccourcis"><button id="rcEnclos">🐾 L'Enclos <span class="small">${n} créature${n > 1 ? 's' : ''}${R ? ' · renfort : ' + echapper(R.surnom) : ' · pas de renfort'}</span></button>` +
-      (((profil.histoire && profil.histoire.sceaux) || []).includes(P.CHIMERE.sceau) ? `<button id="rcAntre" class="${forgePrete() && !profil.chimere ? 'pret' : ''}">🐉 Chimère <span class="small">${profil.chimere ? echapper(profil.chimere.nom) : forgePrete() ? 'prête à forger !' : '🩸 ' + (profil.sangTitan || 0) + '/' + P.CHIMERE.sang}</span></button>` : '') + '</div>';
+    if (profil.joursJoues < 4) return '';
+    const n = (profil.liens || []).length, R = P.renfortLien(profil);
+    return `<div class="raccourcis">` + (n ? `<button id="rcEnclos">${Ico('enclos', 22)} L'Enclos <span class="small">${n} créature${n > 1 ? 's' : ''}${R ? ' · renfort ' + echapper(R.surnom) : ' · sans renfort'}</span></button>` : '') +
+      (((profil.histoire && profil.histoire.sceaux) || []).includes(P.CHIMERE.sceau) ? `<button id="rcAntre" class="${forgePrete() && !profil.chimere ? 'pret' : ''}">${Ico('chimere', 22)} Chimère <span class="small">${profil.chimere ? echapper(profil.chimere.nom) : forgePrete() ? 'prête à forger !' : '🩸 ' + (profil.sangTitan || 0) + '/' + P.CHIMERE.sang}</span></button>` : '') +
+      `<button id="rcEntr">${Ico('cible', 22)} Entraînement <span class="small">leçons de combat</span></button></div>`;
   }
   function utileHtml() {
     const u = utilesMaintenant(); if (!u.length) return '';
@@ -454,7 +455,7 @@
     }
     let prochain = null;
     for (let j = fait ? jour + 1 : jour; j <= jour + 20 && !prochain; j++) { const g = gardienDuJour(j); if (g) prochain = { g, j }; }
-    const dans = prochain ? prochain.j - (fait ? jour : jour - 1) : 0;
+    const dans = prochain ? prochain.j - jour : 0;
     const txt = prochain ? (prochain.j === jour && !fait ? `👑 Aujourd'hui : ${prochain.g.emoji} ${prochain.g.nom}` : `👑 Prochain Gardien : ${prochain.g.emoji} ${prochain.g.nom}, dans ${dans} jour${dans > 1 ? 's' : ''}`) : '';
     return `<div class="voyage"><div class="vl">${cases.join('<i></i>')}</div>${txt ? `<div class="small vt">${txt}</div>` : ''}</div>`;
   }
@@ -485,7 +486,8 @@
     $('btnJouer').textContent = rattraper ? 'Rattraper un jour : jour ' + jour : 'Commencer l\'épreuve';
     // Du retard : on peut jouer en express (l'histoire du jour, puis la dernière rencontre seulement)
     $('btnExpress').style.display = !fait && enRetard() && ep.rencontres.length > 1 ? 'block' : 'none';
-    $('btnEcho').style.display = profil.joursJoues >= 4 ? 'block' : 'none';
+    $('btnExpress').innerHTML = Ico('eclair') + ' Express<span class="small">l\'histoire du jour et sa dernière rencontre · 2 ★ au plus</span>';
+    $('btnEcho').style.display = 'none'; // l'Entraînement est désormais dans les raccourcis
     const dernier = profil.rangs[profil.rangs.length - 1];
     const resteJour = MAX_PAR_JOUR - jouesAujourdhui();
     $('etatJour').textContent = rattraper && (profil.rattrapage || 0) > 0 ? '🧵 Tu as manqué ' + (profil.rattrapage > 1 ? 'des jours' : 'un jour') + ' : tu peux rattraper ' + profil.rattrapage + ' épreuve' + (profil.rattrapage > 1 ? 's' : '') + ' en plus aujourd\'hui ou plus tard.'
@@ -503,14 +505,15 @@
     $('raccourcis').innerHTML = raccourcisHtml();
     if ($('rcEnclos')) $('rcEnclos').onclick = () => { SON.jouer('page'); ouvrirEnclos(accueil); };
     if ($('rcAntre')) $('rcAntre').onclick = () => { SON.jouer('page'); ouvrirAntre({}, accueil); };
+    if ($('rcEntr')) $('rcEntr').onclick = () => { SON.jouer('page'); ouvrirEntrainement(); };
     $('queteAccueil').innerHTML = queteHtml(ep);
     if ($('voirSais')) $('voirSais').onclick = () => { SON.jouer('page'); ouvrirSais(); };
     if ($('voirChap')) $('voirChap').onclick = () => { SON.jouer('page'); pageChapitre(ep); };
     $('demainAccueil').innerHTML = fait && !rattraper ? demainHtml(jour) : '';
-    $('apercuJour').innerHTML = fait ? '' : '<div class="titre">Ce qui t\'attend</div>' + ep.rencontres.map((r, k) => {
+    $('apercuJour').innerHTML = fait ? '' : '<div class="titre">Ce qui t\'attend</div><div class="ligs">' + ep.rencontres.map((r, k) => {
       const g = r.ennemis.some(id => D.ENNEMIS[id].gardien);
-      return `<div class="lig"><span>${g ? '👑 Gardien' : 'Rencontre ' + (k + 1)}</span><span>${r.ennemis.map(id => vu(id) ? D.ENNEMIS[id].emoji : '❔').join('')}</span></div>`;
-    }).join('');
+      return `<div class="lig${g ? ' g' : ''}"><small>${g ? '👑 Gardien' : 'Rencontre ' + (k + 1)}</small><span>${r.ennemis.map(id => vu(id) ? D.ENNEMIS[id].emoji : '❔').join('')}</span></div>`;
+    }).join('') + '</div>';
   }
 
   // ---------- Vignette illustrée de l'épreuve (SVG, selon le chapitre) ----------
@@ -1618,7 +1621,7 @@
     };
     return true;
   }
-  $('versionJeu').innerHTML = 'Version 1.49.1 · illustrations Fluent Emoji (MIT)<br>Décors : peintures du domaine public (Chichkine, Friedrich, Böcklin, von Klenze), Wikimedia Commons';
+  $('versionJeu').innerHTML = 'Version 1.50.0 · illustrations Fluent Emoji (MIT)<br>Décors : peintures du domaine public (Chichkine, Friedrich, Böcklin, von Klenze), Wikimedia Commons';
   $('reglagesOk').onclick = () => { if (partie && ecranAvantReglages) ecran(ecranAvantReglages); else accueil(); };
   $('reglageClotho').onchange = e => { profil.clotho = e.target.value; sauver(); };
 
@@ -2394,9 +2397,9 @@
     $('btnColOk').textContent = 'Partir';
     $('btnColOk').style.display = preparation ? 'block' : 'none';
     if (preparation) {
-      const noms = [...new Set(partie.ep.rencontres.flatMap(r => r.ennemis))].map(id => { const e = D.ENNEMIS[id]; return e.emoji + ' ' + e.nom + ' (' + aff(e.affinite).icone + ', faible contre ' + listeAff(faiblesses(e.affinite)) + ')'; });
-      $('colMenace').textContent = 'Ce qui t\'attend : ' + noms.join(' · ') + '. Touche une carte pour voir ce qu\'elle fait, puis l\'équiper ou la retirer.';
-    } else $('colMenace').textContent = 'Touche une carte pour voir son détail, l\'améliorer ou l\'équiper. ✓ = équipée.';
+      const ens = [...new Set(partie.ep.rencontres.flatMap(r => r.ennemis))].map(id => D.ENNEMIS[id]).filter(Boolean);
+      $('colMenace').innerHTML = '<div class="pastilles">' + ens.map(e => `<span class="pastille" title="${e.nom}, faible contre ${listeAff(faiblesses(e.affinite))}">${e.emoji} ${e.nom} ${aff(e.affinite).icone}<span class="f">faible : ${faiblesses(e.affinite).map(f => aff(f).icone).join('')}</span></span>`).join('') + '</div><span class="aide">Touche une carte pour voir ce qu\'elle fait, puis l\'équiper ou la retirer.</span>';
+    } else $('colMenace').innerHTML = '<span class="aide">Touche une carte pour voir son détail, l\'améliorer ou l\'équiper. ✓ = équipée.</span>';
     const heros = P.herosDisponibles(profil);
     const CH = P.CHIMERE.id;
     const creaturesDispo = [{ uid: 'griffon', espece: 'griffon' }].concat(profil.chimere ? [{ uid: CH, espece: CH, surnom: profil.chimere.nom }] : [], (profil.liens || []).filter(l => heros.includes(l.espece)));
@@ -2405,12 +2408,13 @@
     const an = preparation ? analyseCreatures(creaturesDispo) : {};
     const badge = l => { const a = an[l.uid]; return a ? `<div class="conseilB">${a.eff ? '<b class="up">▲' + a.eff + '</b>' : ''}${a.res ? '<b class="down">▼' + a.res + '</b>' : ''}${a.combos.map(x => M.REACTIONS[x.r].icone).join('')}</div>` : ''; };
     const lienR = P.renfortLien(profil);
-    const blocRenfort = preparation && (profil.liens || []).length ? `<h3>🐾 Renfort <span class="small">intervient seul toutes les 3 actions</span></h3><div class="grille">` +
+    const blocRenfort = preparation && (profil.liens || []).length ? `<h3>Renfort <span class="small">agit seul toutes les 4 actions de tes héros</span></h3><div class="rangee">` +
       (profil.liens || []).filter(l => l.uid !== profil.lienActif).map(l => { const c = D.CREATURES.find(x => x.id === l.espece), dn = M.DONS[l.espece], on = lienR && lienR.uid === l.uid;
         return `<div class="tuile choixRenfort ${on ? 'equipee' : ''}" data-renfort="${l.uid}" style="--r:${aff(c.affinite).couleur}"><div class="art" style="--a:${aff(c.affinite).couleur}"><span>${c.emoji}</span><div class="affb">${aff(c.affinite).icone}</div></div><div class="nom">${l.surnom}</div><div class="sous">${dn ? dn.nom : ''} · niv. ${P.niveauLien(l)}</div>${badge(l)}${on ? '<div class="coche">✓</div>' : ''}</div>`; }).join('') +
       `<div class="tuile choixRenfort ${lienR ? '' : 'equipee'}" data-renfort=""><div class="art"><span>∅</span></div><div class="nom">Aucun</div></div></div>` : '';
-    const boutonSugg = preparation ? '<button class="principal" id="equipeSugg" style="width:100%;margin:4px 0 8px">🪄 Équipe suggérée pour cette épreuve</button>' : '';
-    const blocCreature = (preparation && creaturesDispo.length > 1) ? conseilHtml(an, creaturesDispo) + `<h3>🐾 Créature de l'équipe <button class="lien" id="voirComparer">⚖️ Comparer</button> <button class="lien" id="voirEnclos">L'Enclos</button></h3><div class="grille">${creaturesDispo.map(l => { const c = modeleCrea(l.espece), t = l.uid === CH ? null : P.trait(l.trait);
+    const boutonSugg = preparation ? `<div class="outils"><button class="secondaire" id="equipeSugg">${Ico('baguette')} Équipe suggérée</button>` +
+      (creaturesDispo.length > 1 ? `<button class="calme" id="voirComparer">${Ico('balance')} Comparer</button>` : '') + ((profil.liens || []).length ? `<button class="calme" id="voirEnclos">${Ico('enclos')} Enclos</button>` : '') + '</div>' : '';
+    const blocCreature = (preparation && creaturesDispo.length > 1) ? conseilHtml(an, creaturesDispo) + `<h3>Créature de l'équipe</h3><div class="rangee">${creaturesDispo.map(l => { const c = modeleCrea(l.espece), t = l.uid === CH ? null : P.trait(l.trait);
       return `<div class="tuile choixCrea ${estActif(l) ? 'equipee' : ''}" data-lien="${l.uid}" style="--r:${aff(c.affinite).couleur}"><div class="art" style="--a:${aff(c.affinite).couleur}"><span>${c.portrait || c.emoji}</span><div class="affb">${aff(c.affinite).icone}</div></div><div class="nom">${l.surnom || c.nom}</div><div class="sous">${c.titre ? c.titre.replace(c.nom, '').trim() : t ? t.nom + ' · ' + t.desc : aff(c.affinite).nom}</div>${badge(l)}${estActif(l) ? '<div class="coche">✓</div>' : ''}</div>`; }).join('')}</div>` + blocRenfort : '';
     const boutonEnclos = !preparation && (profil.liens || []).length ? `<button class="enclosBtn" id="voirEnclos">🐾 L'Enclos de Chiron · ${profil.liens.length}/${P.LIENS_MAX} créatures</button>` : '';
     const herosL = D.HEROS.filter(h => heros.includes(h.id)), crea = D.CREATURES.filter(c => profil.creatures.includes(c.id));

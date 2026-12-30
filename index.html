@@ -818,6 +818,40 @@
   .lienInvit { word-break: break-all; font-size: 12px; background: #120d0a; border: 1px solid var(--bord); border-radius: 8px; padding: 6px; user-select: all; }
   .carteReglage { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: var(--carte); border: 1px solid var(--bord); border-radius: 12px; padding: 10px 12px; }
   .carteReglage b { color: var(--or); font-weight: normal; font-variant: small-caps; font-size: 16px; }
+
+  /* ---------- Style épuré (1.50) : une seule action dorée par écran, des boutons secondaires au filet d'or,
+     des titres de section réguliers, l'information en pastilles et des icônes au trait ---------- */
+  :root { --ease-out: cubic-bezier(.23, 1, .32, 1); --filet: rgba(232,196,90,.5); }
+  .ico { vertical-align: -3px; flex-shrink: 0; }
+  button.secondaire { background: rgba(232,196,90,.06); border: 1px solid var(--filet); color: var(--or); }
+  button.calme { background: transparent; border: 1px solid var(--bord); color: var(--doux); }
+  .outils { display: flex; gap: 8px; margin: 2px 0 10px; }
+  .outils button { flex: 1 1 0; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 6px; font-size: 13px; min-height: 44px; }
+  .outils button.secondaire { flex: 1.6 1 0; }
+  .pastilles { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 4px; }
+  .pastille { display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px 4px 6px; border-radius: 999px; background: var(--carte); border: 1px solid var(--bord); font-size: 13px; }
+  .pastille .f { font-size: 11px; color: var(--doux); padding-left: 5px; border-left: 1px solid var(--bord); }
+  .menace .aide { display: block; font-size: 12px; color: var(--doux); margin-top: 4px; }
+  .collection h3, .sectionT { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; font-size: 15px; letter-spacing: .02em; margin: 12px 0 6px; padding-bottom: 4px; border-bottom: 1px solid rgba(232,196,90,.18); color: var(--or); font-variant: small-caps; font-weight: normal; }
+  .collection h3 .small, .sectionT .small { font-variant: normal; letter-spacing: 0; font-size: 12px; color: var(--doux); }
+  .rangee { display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x proximity; padding: 4px 2px 6px; scrollbar-width: none; }
+  .rangee::-webkit-scrollbar { display: none; }
+  .rangee .tuile { flex: 0 0 96px; scroll-snap-align: start; }
+  .rangee .tuile .art { height: 58px; } .rangee .tuile .art span { font-size: 32px; } .rangee .tuile .art .portraitChim { width: 62px; height: auto; }
+  .rangee .tuile .nom { min-height: 0; font-size: 12px; } .rangee .tuile .sous { font-size: 10px; }
+  #btnExpress { font-size: 14px; padding: 9px 10px; }
+  #btnExpress .small { display: block; font-size: 11px; opacity: .8; margin-top: 2px; }
+  .raccourcis button { min-height: 64px; } .raccourcis button .ico { color: var(--or); }
+  .raccourcis button { transition: transform 160ms var(--ease-out); }
+  .utile .ligneU button { font-size: 13px; padding: 8px 12px; background: transparent; border: 1px solid var(--filet); color: var(--or); }
+  /* Récit du jour plus aéré : l'enjeu garde son filet, le reste devient des lignes légères */
+  #parchAccueil .nouveau, #parchAccueil .precedemment { background: none; padding: 0 0 0 10px; border-left: 2px solid rgba(120,80,30,.25); border-radius: 0; font-size: 13px; color: #5a4430; margin: 8px 0 0; }
+  #parchAccueil .nouveau:empty, #parchAccueil .precedemment:empty { display: none; }
+  .apercuJour .ligs { display: grid; grid-template-columns: repeat(auto-fit, minmax(80px, 1fr)); gap: 6px; margin-top: 4px; }
+  .apercuJour .ligs .lig { flex-direction: column; justify-content: center; gap: 2px; padding: 6px 4px; border-radius: 8px; background: rgba(120,80,30,.08); }
+  .apercuJour .ligs .lig.g { background: rgba(165,72,58,.14); }
+  .apercuJour .ligs .lig small { font-size: 11px; color: #7a5a3a; } .apercuJour .ligs .lig span:last-child { font-size: 20px; letter-spacing: 0; }
+  @media (prefers-reduced-motion: reduce) { .rangee { scroll-behavior: auto; } }
 </style>
 </head>
 <body>
@@ -845,12 +879,12 @@
     <div id="demainAccueil"></div>
     <div class="info" id="etatJour"></div>
     <button class="principal" id="btnJouer">Commencer l'épreuve</button>
-    <button id="btnExpress" style="display:none;margin-top:6px">⚡ Express : l'histoire du jour et sa dernière rencontre seulement (2 ★ au plus)</button>
+    <button id="btnExpress" class="secondaire" style="display:none;margin-top:6px"></button>
     <div id="voyageAccueil"></div>
     <div id="utileAccueil"></div>
     <div id="raccourcis"></div>
     <div id="queteAccueil"></div>
-    <button id="btnEcho">🎯 Entraînement</button>
+    <button id="btnEcho" style="display:none">Entraînement</button>
   </section>
 
   <!-- Onglet Trésors : Offrande, choix en attente, Route de la Tapisserie -->
@@ -1027,6 +1061,7 @@
 <script src="cinematique.js"></script>
 <script src="interludes.js"></script>
 <script src="portrait.js"></script>
+<script src="icones.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
