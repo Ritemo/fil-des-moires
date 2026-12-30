@@ -29,8 +29,9 @@
   function duree(accent) { return actif() ? Math.round(base(accent) * facteur()) : 0; }
 
   // o = { titre, sous, emoji, camp: 'allie' | 'ennemi', couleur, accent: 'combo' | 'prouesse' | 'gardien' | 'phase' }
+  // o.attendre : la bande reste jusqu'à ce qu'on touche l'écran, puis o.surFin() (le combat reprend)
   function coup(o) {
-    if (!actif() || !racine.document) return;
+    if (!actif() || !racine.document) { if (o.surFin) o.surFin(); return; }
     if (enCours) fermer(enCours);
     const el = document.createElement('div');
     el.className = 'cine ' + (o.camp === 'ennemi' ? 'ennemi' : 'allie') + ' ' + (o.accent || '');
@@ -41,10 +42,12 @@
       <div class="cineBande"><div class="cineFrise h"></div><div class="cineHalo"></div>${img(o.emoji || '✦')}
         <svg class="cineFil" viewBox="0 0 400 40" preserveAspectRatio="none"><path d="M0 28 C60 8 110 36 170 20 S290 6 400 18" /></svg>
         <div class="cineTxt"><div class="cineTitre">${o.titre || ''}</div>${o.sous ? `<div class="cineSous">${o.sous}</div>` : ''}</div>
-        <div class="cineFrise b"></div></div>`;
-    el.addEventListener('pointerdown', () => fermer(el), { once: true });
+        <div class="cineFrise b"></div></div>${o.attendre ? '<div class="cineTouche">Touche l\'écran pour continuer</div>' : ''}`;
+    const t0 = Date.now();
+    const finir = () => { if (el.dataset.ferme) return; fermer(el); if (o.surFin) setTimeout(o.surFin, 120); };
+    el.addEventListener('pointerdown', () => { if (o.attendre && Date.now() - t0 < 450) return; finir(); }); // un toucher trop rapide ne compte pas
     document.body.appendChild(el); enCours = el;
-    setTimeout(() => fermer(el), d - 150);
+    if (o.attendre) el.classList.add('attend'); else setTimeout(finir, d - 150);
   }
 
   // Fin de l'épreuve : le fil se tisse et se noue (victoire) ou se rompt (défaite), puis suite()

@@ -929,6 +929,11 @@
   .cineTitre { font-size: 26px; line-height: 1.05; color: #fff3d6; font-variant: small-caps; letter-spacing: .03em; text-shadow: 0 2px 0 #160c06, 0 0 14px rgba(0,0,0,.5); animation: titreEntre calc(var(--d) * .6) var(--ease-out) 80ms both; }
   .cineSous { margin-top: 6px; font-size: 13px; color: #f2d9b0; opacity: .95; animation: titreEntre calc(var(--d) * .6) var(--ease-out) 200ms both; }
   @keyframes titreEntre { from { opacity: 0; transform: translateY(8px); letter-spacing: .2em; } }
+  .cine.attend { animation: cineVoileFixe 300ms linear both; } @keyframes cineVoileFixe { from { background: rgba(8,5,3,0); } to { background: rgba(8,5,3,.55); } }
+  .cine.attend .cineFig { animation-duration: 900ms; } .cine.attend .cineHalo { animation: haloPulse 900ms var(--ease-out) both, haloRespire 2.4s ease-in-out 900ms infinite; }
+  @keyframes haloRespire { 50% { opacity: .75; transform: scale(1.2); } }
+  .cineTouche { position: absolute; bottom: calc(13vh + 18px); left: 0; right: 0; text-align: center; color: #f2d9b0; font-size: 13px; letter-spacing: .04em; opacity: 0; animation: finTxt 500ms var(--ease-out) 900ms forwards, toucheRespire 2s ease-in-out 1.4s infinite; }
+  @keyframes toucheRespire { 50% { opacity: .55; } }
   .cineFin { position: fixed; inset: 0; z-index: 60; background: radial-gradient(ellipse at 50% 45%, rgba(34,22,12,.985), rgba(6,4,2,.995)); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; animation: fondu 200ms var(--ease-out) both; }
   @keyframes fondu { from { opacity: 0; } }
   .cineFin svg { width: 100%; max-width: 460px; }

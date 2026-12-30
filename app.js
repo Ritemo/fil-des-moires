@@ -165,7 +165,14 @@
   const bloque = () => $('clotho').classList.contains('visible') || $('modale').classList.contains('visible');
   function reprendre() { if (enAttente && !bloque()) { const f = enAttente; enAttente = null; f(); } }
   // Exécute f après ms, ou dès que Clotho ou le lexique se ferment
-  function ensuite(f, ms) { setTimeout(() => { if (bloque()) enAttente = f; else f(); }, T_(ms || 0)); }
+  // Minuterie du combat qu'on peut suspendre (une cinématique attend qu'on touche l'écran)
+  const Minut = { liste: [], pause: false,
+    dans(f, ms) { const o = { f, reste: Math.max(0, ms) }; Minut.liste.push(o); if (!Minut.pause) Minut.armer(o); return o; },
+    armer(o) { o.fin = Date.now() + o.reste; o.id = setTimeout(() => { Minut.liste = Minut.liste.filter(x => x !== o); o.f(); }, o.reste); },
+    suspendre() { if (Minut.pause) return; Minut.pause = true; const n = Date.now(); Minut.liste.forEach(o => { clearTimeout(o.id); o.reste = Math.max(0, o.fin - n); }); },
+    reprendre() { if (!Minut.pause) return; Minut.pause = false; Minut.liste.forEach(o => Minut.armer(o)); }
+  };
+  function ensuite(f, ms) { Minut.dans(() => { if (bloque()) enAttente = f; else f(); }, T_(ms || 0)); }
 
   // ---------- Petites aides ----------
   const aff = id => M.AFFINITES[id];
@@ -1643,7 +1650,7 @@
     };
     return true;
   }
-  $('versionJeu').innerHTML = 'Version 1.57.1 · illustrations Fluent Emoji (MIT)<br>Décors : peintures du domaine public (Chichkine, Friedrich, Böcklin, von Klenze), Wikimedia Commons';
+  $('versionJeu').innerHTML = 'Version 1.58.0 · illustrations Fluent Emoji (MIT)<br>Décors : peintures du domaine public (Chichkine, Friedrich, Böcklin, von Klenze), Wikimedia Commons';
   $('reglagesOk').onclick = () => { if (partie && ecranAvantReglages) ecran(ecranAvantReglages); else accueil(); };
   $('reglageClotho').onchange = e => { profil.clotho = e.target.value; sauver(); };
 
@@ -1797,6 +1804,7 @@
   }
   function presenterEnnemis() {
     if (partie) partie.cineVus = {};
+    document.querySelectorAll('.cine').forEach(x => x.remove()); Minut.reprendre(); // jamais de combat suspendu par une cinématique d'avant
     const r = partie.ep.rencontres[partie.rencontre];
     // Un Gardien se lève : courte transition animée avant de le présenter
     const g = !partie.mode && !partie.echo && window.Interlude && r.ennemis.map(id => D.ENNEMIS[id]).find(x => x && x.gardien);
@@ -1891,7 +1899,7 @@
         ensuite(() => {
           const ev = M.tourEnnemi(etat, d.acteur);
           const t = animer(ev);
-          setTimeout(() => { afficher(); ensuite(boucle, 300); }, t);
+          Minut.dans(() => { afficher(); ensuite(boucle, 300); }, t);
         }, 650);
       } else {
         if (partie.mode === 'titan') {
@@ -2881,7 +2889,7 @@
     nettoyerCibles();
     const ev = M.agir(partie.etat, acteur.uid, comp.id, cibleUid);
     const t = animer(ev);
-    setTimeout(() => {
+    Minut.dans(() => {
       // Leçon : dès que l'objectif est atteint, on s'arrête là
       const l = partie.mode === 'lecon' && LECONS.find(x => x.id === partie.lecon);
       if (l && l.id !== 'provocation' && !partie.etat.fini && l.ok()) { partie.etat.fini = 'victoire'; banniere('Objectif atteint !', l.but, '🎯'); return ensuite(() => { cacherBanniere(); terminerActivite(); }, 1400); }
@@ -3237,7 +3245,9 @@
     const etat = partie.etat;
     const N = uid => M.unite(etat, uid).nom;
     let t = 0;
-    const plus = (ms, f) => { setTimeout(f, t); t += T_(ms); };
+    const plus = (ms, f) => { Minut.dans(f, t); t += T_(ms); };
+    // Une cinématique qui attend le toucher : elle suspend tout le reste du combat jusqu'à ce qu'on touche l'écran
+    const cine = o => plus(350, () => { Minut.suspendre(); Cine.coup(Object.assign(o, { attendre: true, surFin: () => Minut.reprendre() })); });
     evenements.forEach(e => {
       switch (e.type) {
         case 'action': {
@@ -3248,9 +3258,10 @@
           partie.cineVus = partie.cineVus || {};
           // une grande attaque ennemie n'a sa cinématique qu'une fois par combat (toujours pour un Gardien)
           const dejaVu = rare === 'gardien' && !src.gardien && partie.cineVus['g' + comp.id]; if (rare === 'gardien') partie.cineVus['g' + comp.id] = true;
-          if (rare && !dejaVu && window.Cine && Cine.actif()) plus(Cine.duree(rare) / vitesse, () => Cine.coup({ titre: comp.nom, sous: src.nom + (rare === 'gardien' ? ' lâche sa grande attaque' : ''), emoji: src.emoji, camp: src.camp, couleur: aff(comp.affinite).couleur, accent: rare }));
-          plus(600, () => {
-            banniere(src.emoji + ' ' + src.nom, aff(comp.affinite).icone + ' ' + comp.nom, '');
+          const avecCine = rare && !dejaVu && window.Cine && Cine.actif();
+          if (avecCine) cine({ titre: comp.nom, sous: src.nom + (rare === 'gardien' ? ' lâche sa grande attaque' : ''), emoji: src.emoji, camp: src.camp, couleur: aff(comp.affinite).couleur, accent: rare });
+          plus(avecCine ? 300 : 600, () => {
+            if (!avecCine) banniere(src.emoji + ' ' + src.nom, aff(comp.affinite).icone + ' ' + comp.nom, ''); // la cinématique l'a déjà dit
             SON.jouer('action');
             rejouer(carteEl(e.source), src.camp === 'allie' ? 'elan-haut' : 'elan-bas');
             const ce = carteEl(e.source); if (ce) { ce.style.setProperty('--aura', aff(comp.affinite).couleur); rejouer(ce, 'aura'); }
@@ -3294,14 +3305,14 @@
           const srcR = M.unite(etat, e.source); partie.cineVus = partie.cineVus || {};
           if (window.Cine && Cine.actif() && srcR.camp === 'allie' && !partie.cineVus[e.reaction]) {
             partie.cineVus[e.reaction] = true; const R0 = M.REACTIONS[e.reaction];
-            plus(Cine.duree('combo') / vitesse, () => Cine.coup({ titre: R0.icone + ' ' + R0.nom, sous: R0.texte, emoji: srcR.emoji, camp: 'allie', couleur: aff(R0.paire[1]).couleur, accent: 'combo' }));
+            cine({ titre: R0.icone + ' ' + R0.nom, sous: R0.texte, emoji: srcR.emoji, camp: 'allie', couleur: aff(R0.paire[1]).couleur, accent: 'combo' }); e.dejaMontre = true;
           }
         }
-        plus(1050, () => {
+        plus(e.dejaMontre ? 600 : 1050, () => {
           const R = M.REACTIONS[e.reaction], c = carteEl(e.cible), src = M.unite(etat, e.source);
           reactionFx(c, e.reaction, e);
           SON.coup(R.paire[1], true, true);
-          banniere('Réaction ' + aff(R.paire[0]).icone + ' + ' + aff(R.paire[1]).icone, R.icone + ' ' + R.nom + ' !', R.texte); $('banniere').classList.add('fort', 'reaction');
+          if (!e.dejaMontre) { banniere('Réaction ' + aff(R.paire[0]).icone + ' + ' + aff(R.paire[1]).icone, R.icone + ' ' + R.nom + ' !', R.texte); $('banniere').classList.add('fort', 'reaction'); } // pas deux fois le même texte
           journal(R.icone + ' ' + R.nom + ' sur ' + N(e.cible) + ' !');
           if (src.camp === 'allie') { St().reactions[e.reaction] = (St().reactions[e.reaction] || 0) + 1; clotho('reaction'); }
           if (c) c.classList.remove('marquee');
@@ -3318,10 +3329,10 @@
           banniere('✋ Interrompu !', N(e.cible) + ' perd sa grande attaque', M.unite(etat, e.source).camp === 'allie' ? '+25 Gloire' : ''); $('banniere').classList.add('fort');
           journal('✋ ' + N(e.cible) + ' est interrompu !'); if (M.unite(etat, e.source).camp === 'allie') { St().interruptions++; clotho('interrompu'); }
         }); break;
-        case 'phase': if (window.Cine && Cine.actif()) { const ug = M.unite(etat, e.cible); plus(Cine.duree('phase') / vitesse, () => Cine.coup({ titre: ug.nom, sous: 'Deuxième phase : ' + (e.texte || 'le Gardien se déchaîne'), emoji: ug.emoji, camp: 'ennemi', couleur: '#b98ae0', accent: 'phase' })); }
+        case 'phase': if (window.Cine && Cine.actif()) { const ug = M.unite(etat, e.cible); cine({ titre: ug.nom, sous: 'Deuxième phase : ' + (e.texte || 'le Gardien se déchaîne'), emoji: ug.emoji, camp: 'ennemi', couleur: '#b98ae0', accent: 'phase' }); e.dejaMontre = true; }
           plus(1500, () => {
           const u = M.unite(etat, e.cible); SON.jouer('tete'); rejouer($('combat'), 'phaseEcran');
-          banniere('⚠️ ' + u.nom + ' : deuxième phase', e.texte || 'Le Gardien se déchaîne.', e.renforts && e.renforts.length ? 'Des renforts arrivent !' : ''); $('banniere').classList.add('fort');
+          if (!e.dejaMontre) { banniere('⚠️ ' + u.nom + ' : deuxième phase', e.texte || 'Le Gardien se déchaîne.', e.renforts && e.renforts.length ? 'Des renforts arrivent !' : ''); $('banniere').classList.add('fort'); }
           journal('⚠️ ' + u.nom + ' entre dans sa deuxième phase.'); clotho('phase');
           const pg = D.PAROLES_GARDIENS && D.PAROLES_GARDIENS[u.id]; if (pg && !partie.mode) setTimeout(() => bulleGardien(u.uid, pg[1]), T_(1600));
           afficher(M.acteurSuivant(etat)); // montre les renforts
@@ -3382,7 +3393,7 @@
       }
     });
     plus(evenements.length ? 450 : 0, () => {});
-    setTimeout(cacherBanniere, t);
+    Minut.dans(cacherBanniere, t);
     return t;
   }
 
