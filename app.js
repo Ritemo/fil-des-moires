@@ -247,7 +247,8 @@
     else toast('🎒 Ton équipe porte déjà ce que tu as de mieux.');
     majBandeau(); return f.length;
   }
-  function utilesMaintenant() {
+  function utilesMaintenant(opts) {
+    opts = opts || {};
     if (typeof A === 'undefined' || !profil.activites || profil.joursJoues < 1) return [];
     const d = aujourdhui(), a = profil.activites, u = [];
     const ch = P.choixEnAttente(profil);
@@ -266,7 +267,7 @@
     else if (eveil.length) u.push({ id: 'cartes', emo: '🌟', txt: eveil.length + ' carte' + (eveil.length > 1 ? 's' : '') + ' au maximum peu' + (eveil.length > 1 ? 'vent' : 't') + ' s\'éveiller (+6 % de puissance par étoile).', btn: 'Voir' });
     if (A.debloquee(profil, 'titan') && !A.titanFait(profil, d) && !(A.etatTitan(profil, d).degats > 0)) u.push({ id: 'titan', emo: '🗿', txt: 'Le Titan de la semaine n\'a pas encore reçu tes coups (des coffres à 50 % et 100 %).', btn: 'Y aller' });
     const m = a.materiaux || {}, tot = Object.values(m).reduce((x, y) => x + y, 0);
-    if (tot >= 300 || profil.drachmes >= 600) u.push({ id: 'surplus', emo: '📦', txt: 'Tes réserves débordent (' + profil.drachmes + ' 🪙, ' + tot + ' matériaux). Éveille tes cartes, ou envoie un colis.', btn: 'Atelier' });
+    if (!opts.accueil && (tot >= 300 || profil.drachmes >= 600)) u.push({ id: 'surplus', emo: '📦', txt: 'Tes réserves débordent (' + profil.drachmes + ' 🪙, ' + tot + ' matériaux). Éveille tes cartes, ou envoie un colis.', btn: 'Atelier' });
     return u.slice(0, 3);
   }
   // Raccourcis de l'accueil : l'Enclos et l'Antre d'Échidna à portée de pouce
@@ -279,7 +280,7 @@
       `<button id="rcEntr">${Ico('cible', 22)} Entraînement <span class="small">leçons de combat</span></button></div>`;
   }
   function utileHtml() {
-    const u = utilesMaintenant(); if (!u.length) return '';
+    const u = utilesMaintenant({ accueil: true }); if (!u.length) return '';
     return '<div class="utile"><div class="t">' + Ico('oeil', 15) + 'Utile maintenant</div>' + u.map(x => `<div class="ligneU"><span class="e">${x.emo}</span><span class="tx">${x.txt}</span><button data-utile="${x.id}">${x.btn}</button></div>`).join('') + '</div>';
   }
   function brancherUtile() {
@@ -318,7 +319,7 @@
     }
     return null;
   }
-  function queteHtml(ep) {
+  function queteHtml(ep, voyage) {
     if (!Q() || !ep.chapitre) return '';
     const ch = Q().CHAPITRES[ep.chapitre.num]; if (!ch) return '';
     const cap = prochainCap(ep), fait = profil.derniereDate === aujourdhui();
@@ -326,7 +327,7 @@
       : `${cap.g.emoji} ${cap.final ? 'Finale du Chant' : 'Gardien du chapitre'} dans ${cap.dans} jour${cap.dans > 1 ? 's' : ''} : ${cap.g.nom}`;
     const n = indicesConnus().length;
     return `<div class="quete"><div class="t">${Ico('fil', 15)}Ta quête <span>· Chant ${chantEp(ep)}, chapitre ${ep.chapitre.num}</span></div>
-      <div class="obj">${ch.objectif}</div>${capTxt && !(fait && cap && cap.dans === 0) ? `<div class="cap">${capTxt}</div>` : ''}
+      <div class="obj">${ch.objectif}</div>${voyage || ''}${capTxt && !(fait && cap && cap.dans === 0) ? `<div class="cap">${capTxt}</div>` : ''}
       <div class="liens"><button class="lien" id="voirSais">📖 Ce que tu sais (${n})</button><button class="lien" id="voirChap">↺ Le chapitre</button></div></div>`;
   }
   // Les indices des jours déjà tissés, du plus récent au plus ancien
@@ -445,7 +446,7 @@
     for (let j = j0; j <= j0 + 25; j++) { const g = gardienDuJour(j); if (g) return g; }
     return null;
   }
-  function voyageHtml(jour, fait) {
+  function voyageHtml(jour, fait, sansTexte) {
     if (profil.joursJoues < 2) return '';
     const cases = [];
     for (let j = Math.max(1, jour - 3); j <= jour + 5; j++) {
@@ -457,7 +458,7 @@
     for (let j = fait ? jour + 1 : jour; j <= jour + 20 && !prochain; j++) { const g = gardienDuJour(j); if (g) prochain = { g, j }; }
     const dans = prochain ? prochain.j - jour : 0;
     const txt = prochain ? (prochain.j === jour && !fait ? `👑 Aujourd'hui : ${prochain.g.emoji} ${prochain.g.nom}` : `👑 Prochain Gardien : ${prochain.g.emoji} ${prochain.g.nom}, dans ${dans} jour${dans > 1 ? 's' : ''}`) : '';
-    return `<div class="voyage"><div class="vl">${cases.join('<i></i>')}</div>${txt ? `<div class="small vt">${txt}</div>` : ''}</div>`;
+    return `<div class="voyage"><div class="vl">${cases.join('<i></i>')}</div>${txt && !sansTexte ? `<div class="small vt">${txt}</div>` : ''}</div>`;
   }
   function accueil() {
     ecran('accueil');
@@ -496,17 +497,17 @@
     $('reglageClotho').value = profil.clotho;
     // Précédemment
     const hier = profil.rangs[profil.rangs.length - (fait ? 2 : 1)];
-    $('precedemment').innerHTML = hier ? `<b>Précédemment</b> (jour ${hier.jour}) : ${hier.recit || hier.resume}` : '';
+    $('precedemment').innerHTML = hier ? `<details><summary>Le récit jusqu'ici</summary><b>Jour ${hier.jour}</b> : ${hier.recit || hier.resume}</details>` : '';
     $('precedemment').style.display = hier ? 'block' : 'none';
     // Aperçu : les rencontres du jour (les ennemis jamais vus restent des silhouettes)
     const vu = id => profil.codex[id] && profil.codex[id].vu;
     $('utileAccueil').innerHTML = utileHtml(); brancherUtile();
-    $('voyageAccueil').innerHTML = voyageHtml(jour, fait);
+    $('voyageAccueil').innerHTML = ''; // la frise du voyage vit désormais dans l'encart « Ta quête »
     $('raccourcis').innerHTML = raccourcisHtml();
     if ($('rcEnclos')) $('rcEnclos').onclick = () => { SON.jouer('page'); ouvrirEnclos(accueil); };
     if ($('rcAntre')) $('rcAntre').onclick = () => { SON.jouer('page'); ouvrirAntre({}, accueil); };
     if ($('rcEntr')) $('rcEntr').onclick = () => { SON.jouer('page'); ouvrirEntrainement(); };
-    $('queteAccueil').innerHTML = queteHtml(ep);
+    $('queteAccueil').innerHTML = queteHtml(ep, voyageHtml(jour, fait, true)) || voyageHtml(jour, fait);
     if ($('voirSais')) $('voirSais').onclick = () => { SON.jouer('page'); ouvrirSais(); };
     if ($('voirChap')) $('voirChap').onclick = () => { SON.jouer('page'); pageChapitre(ep); };
     $('demainAccueil').innerHTML = fait && !rattraper ? demainHtml(jour) : '';
@@ -650,7 +651,12 @@
     return feteHtml() + '<div class="agora">' + ['oracle', 'arene', 'expedition', 'titan', 'forge', 'marchand'].map(id => {
       const e = etatTuile(id), n = A.NOMS[id];
       return `<button class="activite${e.ferme ? ' fermee' : ''}${e.pret ? ' prete' : ''}" data-act="${id}"><span class="ico">${e.ferme ? '🔒' : n.emoji}</span><b>${n.court}</b><span class="etat">${e.txt}</span></button>`;
-    }).join('') + '</div>';
+    }).join('') + '</div>' + surplusAgoraHtml();
+  }
+  // Les réserves qui débordent : un conseil de l'Agora (il n'encombre plus l'accueil)
+  function surplusAgoraHtml() {
+    const m = (profil.activites && profil.activites.materiaux) || {}, tot = Object.values(m).reduce((x, y) => x + y, 0);
+    return tot >= 300 || profil.drachmes >= 600 ? `<div class="surplusA"><span>📦 Tes réserves débordent (${profil.drachmes} 🪙, ${tot} matériaux) : éveille tes cartes, ou envoie un colis.</span><button data-act="forge">Atelier</button></div>` : '';
   }
   function brancherAgora(racine) {
     racine.querySelectorAll('.activite').forEach(b => b.onclick = () => {
@@ -1502,18 +1508,24 @@
     $('choixAttente').style.display = ch ? 'flex' : 'none';
     if (ch) $('choixAttente').innerHTML = `<div class="amph">✨</div><div class="txt"><b>Un choix t'attend</b><span>${ch.type === 'voie' ? 'Choisis la Voie de l\'Errant' : ch.type === 'voie2' ? 'Choisis une Voie secondaire' : 'Prête un Serment (niveau ' + ch.niveau + ')'}</span></div><div class="ouvrir">Choisir</div>`;
     $('filsTresors').textContent = profil.filsReserve ? '🧵 Fils de réserve : ' + profil.filsReserve : '';
-    // Route de la Tapisserie : tous les paliers du Chant
+    // L'offrande déjà prise descend sous les activités ; disponible, elle reste en haut avec ce qui attend
+    const off = $('offrande'), sec = $('tresors');
+    if (off.classList.contains('dispo')) { const b = $('agora').querySelector('.bandeauAgora'); b ? b.after(off) : sec.insertBefore(off, $('agora')); } else sec.appendChild(off);
+  }
+  // Route de la Tapisserie : tous les paliers du Chant (affichée dans l'onglet Tapisserie)
+  function afficherRoute() {
     const LIB = { carte: ['🆕', 'Une carte inédite'], fil: ['🧵', 'Un Fil de réserve'], amphore: ['🏆', 'Une amphore dorée'] };
     const n = profil.rangs.filter(r => !r.echo).length, pal = P.prochainPalier(profil);
-    $('routeTresors').innerHTML = '<h3>Route de la Tapisserie</h3>' + (profil.joursJoues < 1 ? '<div class="info">Ta première épreuve tissera le premier rang.</div>' : '') +
+    $('routeTresors').innerHTML = `<details class="autres"><summary>Route de la Tapisserie${pal ? ' · prochain cadeau au rang ' + pal.rang + ' (encore ' + (pal.rang - n) + ')' : ''}</summary>` + (profil.joursJoues < 1 ? '<div class="info">Ta première épreuve tissera le premier rang.</div>' : '') +
       Object.keys(P.ROUTE).map(Number).sort((x, y) => x - y).map(r => { const t = LIB[P.ROUTE[r].type || P.ROUTE[r]] || ['🎁', 'Une récompense'];
         const etat = profil.route && profil.route[r] ? 'fait' : pal && pal.rang === r ? 'prochain' : '';
-        return `<div class="palier ${etat}"><span class="ic">${etat === 'fait' ? '✅' : t[0]}</span><span>${t[1]}</span><span class="rang">rang ${r}${etat === 'prochain' ? ' · encore ' + (r - n) : ''}</span></div>`; }).join('');
+        return `<div class="palier ${etat}"><span class="ic">${etat === 'fait' ? '✅' : t[0]}</span><span>${t[1]}</span><span class="rang">rang ${r}${etat === 'prochain' ? ' · encore ' + (r - n) : ''}</span></div>`; }).join('') + '</details>';
   }
 
   // ---------- Onglet Tapisserie (et Chronique) ----------
   function ouvrirTapisserie() {
     ecran('tapisserie');
+    afficherRoute();
     const r = T.dessiner($('tapisAccueil'), profil.rangs);
     $('tapisCompte').textContent = 'Chant ' + r.chant + ' · ' + r.tisses + ' / 30 rangs';
     // Le motif à tisser : aperçu de la tapisserie achevée, et ce qu'elle représente
@@ -1621,7 +1633,7 @@
     };
     return true;
   }
-  $('versionJeu').innerHTML = 'Version 1.50.1 · illustrations Fluent Emoji (MIT)<br>Décors : peintures du domaine public (Chichkine, Friedrich, Böcklin, von Klenze), Wikimedia Commons';
+  $('versionJeu').innerHTML = 'Version 1.51.0 · illustrations Fluent Emoji (MIT)<br>Décors : peintures du domaine public (Chichkine, Friedrich, Böcklin, von Klenze), Wikimedia Commons';
   $('reglagesOk').onclick = () => { if (partie && ecranAvantReglages) ecran(ecranAvantReglages); else accueil(); };
   $('reglageClotho').onchange = e => { profil.clotho = e.target.value; sauver(); };
 
@@ -2389,6 +2401,7 @@
     const ennemis = [...new Set(partie.ep.rencontres.flatMap(r => r.ennemis))].map(id => D.ENNEMIS[id]).filter(Boolean);
     return `<div class="conseilJour">Conseil du jour : contre ${ennemis.slice(0, 3).map(e => e.emoji).join(' ')}, <b>${a.nom}</b>${a.eff ? ' est efficace' : ''}${a.eff && R ? ' et' : ''}${R ? ` forme ${R.icone} ${R.nom} avec ${a.combos[0].avec}` : ''}.</div>`;
   }
+  const autresOuverts = {};
   function ouvrirCollection(preparation) {
     modePreparation = !!preparation;
     if (Object.values(profil.cartes).some(c => c.niveau >= P.NIVEAU_MAX_CARTE)) clotho('evolution');
@@ -2414,7 +2427,7 @@
       `<div class="tuile choixRenfort ${lienR ? '' : 'equipee'}" data-renfort=""><div class="art"><span>∅</span></div><div class="nom">Aucun</div></div></div>` : '';
     const boutonSugg = preparation ? `<div class="outils"><button class="secondaire" id="equipeSugg">${Ico('baguette')} Équipe suggérée</button>` +
       (creaturesDispo.length > 1 ? `<button class="calme" id="voirComparer">${Ico('balance')} Comparer</button>` : '') + ((profil.liens || []).length ? `<button class="calme" id="voirEnclos">${Ico('enclos')} Enclos</button>` : '') + '</div>' : '';
-    const blocCreature = (preparation && creaturesDispo.length > 1) ? conseilHtml(an, creaturesDispo) + `<h3>Créature de l'équipe</h3><div class="rangee">${creaturesDispo.map(l => { const c = modeleCrea(l.espece), t = l.uid === CH ? null : P.trait(l.trait);
+    const blocCreature = (preparation && creaturesDispo.length > 1) ? `<h3>Créature de l'équipe</h3>` + conseilHtml(an, creaturesDispo) + `<div class="rangee">${creaturesDispo.map(l => { const c = modeleCrea(l.espece), t = l.uid === CH ? null : P.trait(l.trait);
       return `<div class="tuile choixCrea ${estActif(l) ? 'equipee' : ''}" data-lien="${l.uid}" style="--r:${aff(c.affinite).couleur}"><div class="art" style="--a:${aff(c.affinite).couleur}"><span>${c.portrait || c.emoji}</span><div class="affb">${aff(c.affinite).icone}</div></div><div class="nom">${l.surnom || c.nom}</div><div class="sous">${c.titre ? c.titre.replace(c.nom, '').trim() : t ? t.nom + ' · ' + t.desc : aff(c.affinite).nom}</div>${badge(l)}${estActif(l) ? '<div class="coche">✓</div>' : ''}</div>`; }).join('')}</div>` + blocRenfort : '';
     const boutonEnclos = !preparation && (profil.liens || []).length ? `<button class="enclosBtn" id="voirEnclos">🐾 L'Enclos de Chiron · ${profil.liens.length}/${P.LIENS_MAX} créatures</button>` : '';
     const herosL = D.HEROS.filter(h => heros.includes(h.id)), crea = D.CREATURES.filter(c => profil.creatures.includes(c.id));
@@ -2429,7 +2442,11 @@
       const pret = connues.filter(id => P.peutAmeliorer(profil, id)).length;
       return `<h3>${h.emoji} ${h.nom} <span class="small">${eq.length}/${P.slots(profil, h.id)} équipées${pret ? ' · ⬆ ' + pret + ' à améliorer' : ''}</span></h3>` +
         (avecButin && h.id !== 'creatures' && D.HEROS.some(x => x.id === h.id) && (h.id === 'errant' || (profil.compagnons || []).includes(h.id)) ? emplacementsHtml(h.id) : '') +
-        '<div class="grille">' + connues.map(id => tuileCarte(id, { montrerEquipe: true })).join('') + '</div>' +
+        (() => { // Ton jeu (les 4 équipées) d'abord, les autres cartes repliées dessous
+          const jeu = connues.filter(id => eq.includes(id)), autres = connues.filter(id => !eq.includes(id)), pa = autres.filter(id => P.peutAmeliorer(profil, id)).length;
+          return '<div class="sousT">Ton jeu</div><div class="grille">' + jeu.map(id => tuileCarte(id, { montrerEquipe: true })).join('') + (jeu.length ? '' : '<div class="small">Aucune carte équipée : choisis-en dans les autres cartes.</div>') + '</div>' +
+            (autres.length ? `<details class="autres" data-h="${h.id}" ${autresOuverts[h.id] ? 'open' : ''}><summary>Autres cartes (${autres.length})${pa ? ' · ⬆ ' + pa + ' à améliorer' : ''}</summary><div class="grille">${autres.map(id => tuileCarte(id, { montrerEquipe: true })).join('')}</div></details>` : '');
+        })() +
         (cachees.length ? `<details class="cachees"><summary>🔒 ${cachees.length} carte${cachees.length > 1 ? 's' : ''} encore à découvrir</summary><div class="grille">${cachees.map(id => tuileCarte(id)).join('')}</div></details>` : '');
     };
     const corps = ongletCol === 'equipement' ? '<div class="boutons"><button class="principal" id="equiperTout">🎒 Équiper le meilleur pour l\'équipe</button></div>' + A.porteursDe(profil).slice().sort((x, y) => dansEquipe(y) - dansEquipe(x)).map(x => `<h3>${porteurEmoji(x)} ${porteurNom(x)}${dansEquipe(x) ? ' <span class="small">⚔️ dans l\'équipe</span>' : ''}</h3>` + emplacementsHtml(x)).join('') + sacHtml()
@@ -2438,6 +2455,7 @@
       : (ongletCol === 'griffon' ? kelosOrageHtml() : '') + groupe(herosL.find(h => h.id === ongletCol));
     $('colListe').innerHTML = boutonSugg + blocCreature + `<div class="ongletsCol">${tabs.map(t => `<button data-oc="${t.id}" class="${t.id === ongletCol ? 'on' : ''}">${t.txt}</button>`).join('')}</div>` + corps;
     const rouvrir = () => { $('modale').classList.remove('visible'); ouvrirCollection(preparation); };
+    $('colListe').querySelectorAll('details.autres').forEach(d => d.ontoggle = () => { autresOuverts[d.dataset.h] = d.open; });
     $('colListe').querySelectorAll('[data-oc]').forEach(b => b.onclick = () => { ongletCol = b.dataset.oc; SON.jouer('clic'); ouvrirCollection(preparation); $('colListe').scrollIntoView(); });
     if (avecButin) { brancherEmplacements($('colListe'), rouvrir); brancherSac($('colListe'), rouvrir); }
     if ($('equiperTout')) $('equiperTout').onclick = () => { equiperMeilleur(); ouvrirCollection(preparation); };
@@ -2625,11 +2643,16 @@
     $('codexCorps').innerHTML = `<div class="boutonsCodex"><button id="btnHautsFaits">🏅 Hauts faits ${nHf}/${A.HAUTS_FAITS.length}</button><button id="btnFragments">📜 Fragments ${nFrag}/${A.FRAGMENTS.length}</button></div>
       <div class="bourse"><span>📖 Codex · ${vus}/${ids.length} vus · 🧵 ${lies}/${liables} liées</span></div>
       <div class="menace">Les créatures marquées 🧵 peuvent être liées. Les Gardiens 👑 ne se lient pas (pour l'instant...), ni les mortels 🥷.</div>
-      <div class="grille">${ids.map(id => { const e = D.ENNEMIS[id], c = profil.codex[id];
-        if (!c || !c.vu) return `<div class="tuile inconnue" style="--r:#4a382b"><div class="art" style="--a:#2a1f18"><span style="filter:brightness(0) opacity(.6)">${e.emoji}</span></div><div class="nom">???</div><div class="sous">Pas encore croisé</div></div>`;
+      ${(() => {
+        const vu = id => profil.codex[id] && profil.codex[id].vu;
+        const tuileVue = id => { const e = D.ENNEMIS[id], c = profil.codex[id];
         const statut = c.lie ? '🧵 Liée' : e.gardien ? '👑 Gardien' : e.mortel ? '🥷 Mortel' : P.liable(id) ? '🧵 Liable' : '';
-        return `<div class="tuile" data-ennemi="${id}" style="--r:${aff(e.affinite).couleur}"><div class="art" style="--a:${aff(e.affinite).couleur}"><span>${e.emoji}</span><div class="affb">${aff(e.affinite).icone}</div><div class="nv">⚔️ ${c.vaincus}</div></div><div class="nom">${e.nom}</div><div class="sous">${statut}</div>${c.lie ? '<div class="coche">🧵</div>' : ''}</div>`; }).join('')}</div>
-`;
+        return `<div class="tuile" data-ennemi="${id}" style="--r:${aff(e.affinite).couleur}"><div class="art" style="--a:${aff(e.affinite).couleur}"><span>${e.emoji}</span><div class="affb">${aff(e.affinite).icone}</div><div class="nv">⚔️ ${c.vaincus}</div></div><div class="nom">${e.nom}</div><div class="sous">${statut}</div>${c.lie ? '<div class="coche">🧵</div>' : ''}</div>`; };
+        const groupes = [['Créatures', id => !D.ENNEMIS[id].gardien && !D.ENNEMIS[id].mortel], ['Gardiens', id => D.ENNEMIS[id].gardien], ['Mortels', id => D.ENNEMIS[id].mortel && !D.ENNEMIS[id].gardien]];
+        const inconnus = ids.filter(id => !vu(id));
+        return groupes.map(([nom, f]) => { const l = ids.filter(id => vu(id) && f(id)); return l.length ? `<h3 class="sectionT">${nom} <span class="small">${l.length}</span></h3><div class="grille">${l.map(tuileVue).join('')}</div>` : ''; }).join('') +
+          (inconnus.length ? `<details class="autres"><summary>${inconnus.length} créature${inconnus.length > 1 ? 's' : ''} encore à croiser</summary><div class="grille">${inconnus.map(id => `<div class="tuile inconnue" style="--r:#4a382b"><div class="art" style="--a:#2a1f18"><span style="filter:brightness(0) opacity(.6)">${D.ENNEMIS[id].emoji}</span></div><div class="nom">???</div><div class="sous">Pas encore croisé</div></div>`).join('')}</div></details>` : '');
+      })()}`;
     $('btnHautsFaits').onclick = () => { SON.jouer('page'); ouvrirHautsFaits(); };
     $('btnFragments').onclick = () => { SON.jouer('page'); ouvrirFragments(); };
     $('codexCorps').querySelectorAll('[data-ennemi]').forEach(t => t.onclick = () => {

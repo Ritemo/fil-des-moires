@@ -878,6 +878,23 @@
   .parchemin .presage { font-size: 16px; line-height: 1.4; }
   .parchemin .enjeu .ico { color: #8a5a1e; margin-right: 2px; }
   .raccourcis button { background: linear-gradient(180deg, #2e231a, #241a13); }
+  .sousT { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--doux); margin: 4px 0 6px; }
+  details.autres { margin: 10px 0 4px; } details.autres > summary { list-style: none; cursor: pointer; padding: 10px 12px; border: 1px solid var(--bord); border-radius: 10px; color: var(--doux); font-size: 14px; min-height: 44px; display: flex; align-items: center; }
+  details.cachees > summary { list-style: none; cursor: pointer; padding: 10px 12px; border: 1px dashed var(--bord); border-radius: 10px; color: var(--doux); font-size: 14px; margin-top: 8px; }
+  details.cachees > summary::-webkit-details-marker { display: none; }
+  details.autres > summary::-webkit-details-marker { display: none; } details.autres > summary::before { content: '▸'; margin-right: 8px; color: var(--or); transition: transform 160ms var(--ease-out); } details.autres[open] > summary::before { transform: rotate(90deg); }
+  details.autres > .grille { margin-top: 10px; }
+  .conseilJour { margin: 0 0 8px; padding: 4px 10px; }
+  #parchAccueil .precedemment details > summary { cursor: pointer; color: #7a5a3a; font-size: 13px; list-style: none; min-height: 32px; display: flex; align-items: center; }
+  #parchAccueil .precedemment details > summary::-webkit-details-marker { display: none; } #parchAccueil .precedemment details > summary::before { content: '▸ '; color: #8a5a1e; margin-right: 4px; }
+  #parchAccueil .precedemment details[open] > summary::before { content: '▾ '; }
+  .quete .voyage { margin: 8px 0 2px; padding: 4px 0; border: none; }
+  /* Agora : ce qui est prêt en haut, les activités ensuite, l'offrande du jour en bas une fois prise */
+  .fete { display: block; border-radius: 12px; padding: 6px 12px; margin: 0 0 8px; font-size: 12px; background: rgba(138,90,160,.18); }
+  .fete b { font-weight: normal; color: #e6c8f2; }
+  .surplusA { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--doux); padding: 8px 10px; border: 1px dashed var(--bord); border-radius: 10px; margin: 8px 0 0; }
+  .surplusA span { flex: 1; } .surplusA button { font-size: 13px; padding: 8px 12px; background: transparent; border: 1px solid var(--filet); color: var(--or); }
+  #tapisserie .carteRoute { margin-top: 12px; background: none; border: none; padding: 0; box-shadow: none; }
   @media (prefers-reduced-motion: reduce) { .rangee { scroll-behavior: auto; } }
 </style>
 </head>
@@ -917,10 +934,9 @@
   <!-- Onglet Trésors : Offrande, choix en attente, Route de la Tapisserie -->
   <section class="ecran onglet" id="tresors">
     <div class="bourse"><span>🏛️ L'Agora</span><span id="filsTresors"></span></div>
-    <div id="agora"></div>
     <div class="offrande dispo" id="choixAttente" style="display:none"></div>
     <div class="offrande" id="offrande"></div>
-    <div class="carteRoute" id="routeTresors"></div>
+    <div id="agora"></div>
   </section>
 
   <!-- Onglet Tapisserie : la tapisserie en grand et la Chronique du Chant -->
@@ -931,6 +947,7 @@
       <canvas id="tapisAccueil" width="440" height="560"></canvas>
       <div class="legende" id="tapisLegende"></div>
     </div>
+    <div class="carteRoute" id="routeTresors"></div>
   </section>
 
   <!-- Réglages -->
