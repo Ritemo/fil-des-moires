@@ -136,7 +136,7 @@
   let partie = null;
   let enAttente = null;
   let occupe = false;
-  let vitesse = 1; // 1 = normal, 0.5 = rapide
+  let vitesse = window.Cine && Cine.reglages().vitesse === 2 ? 0.5 : 1; // 1 = normal, 0.5 = rapide (mémorisé sur l'appareil)
   const T_ = ms => Math.round(ms * vitesse);
 
   // ---------- Guidage de Clotho ----------
@@ -1567,6 +1567,7 @@
   };
   $('reglagePseudo').onchange = e => { profil.pseudo = e.target.value.trim().slice(0, 20); sauver(); };
   $('reglageSfx').onchange = e => SON.regler('sfx', e.target.checked);
+  if (window.Cine) { $('reglageAnim').value = Cine.reglages().mode; $('reglageAnim').onchange = e => { Cine.regler('mode', e.target.value); SON.jouer('clic'); }; Cine.appliquerClasse(); }
   $('reglageAmb').onchange = e => SON.regler('amb', e.target.checked);
   $('reglageVoix').onchange = e => { VOIX.regler(e.target.checked); if (e.target.checked) VOIX.dire('clotho', 'Je te lirai les paroles de l\'histoire.'); };
 
@@ -1633,7 +1634,7 @@
     };
     return true;
   }
-  $('versionJeu').innerHTML = 'Version 1.51.0 · illustrations Fluent Emoji (MIT)<br>Décors : peintures du domaine public (Chichkine, Friedrich, Böcklin, von Klenze), Wikimedia Commons';
+  $('versionJeu').innerHTML = 'Version 1.52.0 · illustrations Fluent Emoji (MIT)<br>Décors : peintures du domaine public (Chichkine, Friedrich, Böcklin, von Klenze), Wikimedia Commons';
   $('reglagesOk').onclick = () => { if (partie && ecranAvantReglages) ecran(ecranAvantReglages); else accueil(); };
   $('reglageClotho').onchange = e => { profil.clotho = e.target.value; sauver(); };
 
@@ -1786,6 +1787,7 @@
     </div></div>`;
   }
   function presenterEnnemis() {
+    if (partie) partie.cineVus = {};
     const r = partie.ep.rencontres[partie.rencontre];
     // Un Gardien se lève : courte transition animée avant de le présenter
     const g = !partie.mode && !partie.echo && window.Interlude && r.ennemis.map(id => D.ENNEMIS[id]).find(x => x && x.gardien);
@@ -1917,6 +1919,7 @@
       banniere('Victoire !', 'L\'équipe reprend son souffle', '+30 % PV');
       return ensuite(() => { cacherBanniere(); presenterEnnemis(); }, 1500);
     }
+    if (window.Cine && Cine.actif()) return Cine.fin(etat.fini === 'victoire', terminerEpreuve);
     terminerEpreuve();
   }
 
@@ -3151,6 +3154,14 @@
   }
 
   // Joue les événements un par un. Renvoie la durée totale (ms, vitesse incluse).
+  // Impact marquant : un dixième de seconde d'arrêt sur image et un éclat de couleur autour de la cible
+  function arretSurImage(cibleEl, couleur) {
+    const cb = $('combat'); cb.classList.add('gel'); setTimeout(() => cb.classList.remove('gel'), 90);
+    const r = cibleEl ? cibleEl.getBoundingClientRect() : null, e = document.createElement('div');
+    e.className = 'eclatEcran'; e.style.setProperty('--c', couleur);
+    if (r) { e.style.setProperty('--x', (r.left + r.width / 2) + 'px'); e.style.setProperty('--y', (r.top + r.height / 2) + 'px'); }
+    document.body.appendChild(e); setTimeout(() => e.remove(), 300);
+  }
   function animer(evenements) {
     const etat = partie.etat;
     const N = uid => M.unite(etat, uid).nom;
@@ -3161,6 +3172,12 @@
         case 'action': {
           const src = M.unite(etat, e.source);
           const comp = src.competences.find(c => c.id === e.competence);
+          // Les moments rares ont leur mini-cinématique : prouesse, Fureur de la Chimère, grande attaque ennemie
+          const rare = src.camp === 'allie' ? (comp.prouesse || comp.id === 'fureur_chimere' ? 'prouesse' : '') : comp.chaque ? 'gardien' : '';
+          partie.cineVus = partie.cineVus || {};
+          // une grande attaque ennemie n'a sa cinématique qu'une fois par combat (toujours pour un Gardien)
+          const dejaVu = rare === 'gardien' && !src.gardien && partie.cineVus['g' + comp.id]; if (rare === 'gardien') partie.cineVus['g' + comp.id] = true;
+          if (rare && !dejaVu && window.Cine && Cine.actif()) plus(1000, () => Cine.coup({ titre: comp.nom, sous: src.nom + (rare === 'gardien' ? ' lâche sa grande attaque' : ''), emoji: src.emoji, camp: src.camp, couleur: aff(comp.affinite).couleur, accent: rare }));
           plus(600, () => {
             banniere(src.emoji + ' ' + src.nom, aff(comp.affinite).icone + ' ' + comp.nom, '');
             SON.jouer('action');
@@ -3180,6 +3197,7 @@
             const src = M.unite(etat, e.source);
             rejouer(c, 'touche');
             impact(c, e.affinite, fort, e.critique);
+            if (window.Cine && Cine.actif() && (e.critique || e.degats >= 60 || (fort && e.degats >= 40))) arretSurImage(c, aff(e.affinite).couleur);
             SON.coup(e.affinite, fort, e.critique);
             particules(c, aff(e.affinite).icone, fort ? 9 : 5);
             if (e.degats >= 40 || fort) rejouer($('app'), 'tremble');
@@ -3201,7 +3219,14 @@
           break;
         }
         case 'marque': plus(160, () => { const m = M.MARQUES[e.affinite]; const c = carteEl(e.cible); flotter(c, m.icone + ' ' + m.nom, 'info marque'); if (c) { c.classList.add('marquee'); c.style.setProperty('--mc', aff(e.affinite).couleur); } if (M.unite(etat, e.cible).camp === 'ennemi') clotho('marque'); }); break;
-        case 'reaction': plus(1050, () => {
+        case 'reaction': {
+          const srcR = M.unite(etat, e.source); partie.cineVus = partie.cineVus || {};
+          if (window.Cine && Cine.actif() && srcR.camp === 'allie' && !partie.cineVus[e.reaction]) {
+            partie.cineVus[e.reaction] = true; const R0 = M.REACTIONS[e.reaction];
+            plus(1000, () => Cine.coup({ titre: R0.icone + ' ' + R0.nom, sous: R0.texte, emoji: srcR.emoji, camp: 'allie', couleur: aff(R0.paire[1]).couleur, accent: 'combo' }));
+          }
+        }
+        plus(1050, () => {
           const R = M.REACTIONS[e.reaction], c = carteEl(e.cible), src = M.unite(etat, e.source);
           reactionFx(c, e.reaction, e);
           SON.coup(R.paire[1], true, true);
@@ -3222,7 +3247,8 @@
           banniere('✋ Interrompu !', N(e.cible) + ' perd sa grande attaque', M.unite(etat, e.source).camp === 'allie' ? '+25 Gloire' : ''); $('banniere').classList.add('fort');
           journal('✋ ' + N(e.cible) + ' est interrompu !'); if (M.unite(etat, e.source).camp === 'allie') { St().interruptions++; clotho('interrompu'); }
         }); break;
-        case 'phase': plus(1500, () => {
+        case 'phase': if (window.Cine && Cine.actif()) { const ug = M.unite(etat, e.cible); plus(1000, () => Cine.coup({ titre: ug.nom, sous: 'Deuxième phase : ' + (e.texte || 'le Gardien se déchaîne'), emoji: ug.emoji, camp: 'ennemi', couleur: '#b98ae0', accent: 'phase' })); }
+          plus(1500, () => {
           const u = M.unite(etat, e.cible); SON.jouer('tete'); rejouer($('combat'), 'phaseEcran');
           banniere('⚠️ ' + u.nom + ' : deuxième phase', e.texte || 'Le Gardien se déchaîne.', e.renforts && e.renforts.length ? 'Des renforts arrivent !' : ''); $('banniere').classList.add('fort');
           journal('⚠️ ' + u.nom + ' entre dans sa deuxième phase.'); clotho('phase');
@@ -3512,7 +3538,8 @@
   $('btnLexique').onclick = () => ouvrirLexique();
   $('btnSync').onclick = ouvrirSync;
   $('btnSecours').onclick = ouvrirSecours;
-  $('btnVitesse').onclick = () => { vitesse = vitesse === 1 ? 0.5 : 1; $('btnVitesse').textContent = 'Vitesse x' + (vitesse === 1 ? 1 : 2); };
+  $('btnVitesse').textContent = 'Vitesse x' + (vitesse === 1 ? 1 : 2);
+  $('btnVitesse').onclick = () => { vitesse = vitesse === 1 ? 0.5 : 1; if (window.Cine) Cine.regler('vitesse', vitesse === 1 ? 1 : 2); $('btnVitesse').textContent = 'Vitesse x' + (vitesse === 1 ? 1 : 2); };
   $('btnReset').onclick = () => { profil = migrer(profilVide()); profil.raz = Date.now(); sauver(); toursJoueur = 0; accueil(); };
 
   if ('serviceWorker' in navigator && location.protocol === 'https:' && !location.hostname.includes('claude')) {

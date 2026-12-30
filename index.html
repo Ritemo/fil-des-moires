@@ -895,6 +895,60 @@
   .surplusA { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--doux); padding: 8px 10px; border: 1px dashed var(--bord); border-radius: 10px; margin: 8px 0 0; }
   .surplusA span { flex: 1; } .surplusA button { font-size: 13px; padding: 8px 12px; background: transparent; border: 1px solid var(--filet); color: var(--or); }
   #tapisserie .carteRoute { margin-top: 12px; background: none; border: none; padding: 0; box-shadow: none; }
+
+  /* ---------- Mini-cinématiques de combat : figures noires, frise grecque et fil d'or ---------- */
+  .cine { position: fixed; inset: 0; z-index: 60; pointer-events: auto; display: flex; align-items: center; justify-content: center; animation: cineVoile var(--d, 1000ms) linear both; }
+  .cine.sortie, .cineFin.sortie { opacity: 0; transition: opacity 180ms var(--ease-out); }
+  @keyframes cineVoile { 0% { background: rgba(8,5,3,0); } 12%, 88% { background: rgba(8,5,3,.45); } 100% { background: rgba(8,5,3,0); } }
+  .cineBarre { position: absolute; left: 0; right: 0; height: 13vh; background: #070504; transition: none; }
+  .cineBarre.h { top: 0; animation: barreH 260ms var(--ease-out) both; } .cineBarre.b { bottom: 0; animation: barreB 260ms var(--ease-out) both; }
+  @keyframes barreH { from { transform: translateY(-100%); } } @keyframes barreB { from { transform: translateY(100%); } }
+  .cineBande { position: relative; width: 100%; height: 210px; overflow: hidden; display: flex; align-items: center;
+    background: linear-gradient(90deg, #5e2410, #b4552a 30%, #c7643a 50%, #b4552a 70%, #5e2410); animation: bandeEntre 300ms var(--ease-out) both; }
+  .cine.ennemi .cineBande { background: linear-gradient(90deg, #1d0d12, #5a1e24 30%, #7a2a2c 50%, #5a1e24 70%, #1d0d12); }
+  .cine.phase .cineBande { background: linear-gradient(90deg, #120a1a, #3d1f52 35%, #55306e 50%, #3d1f52 65%, #120a1a); }
+  @keyframes bandeEntre { from { transform: scaleY(.2); opacity: 0; } }
+  .cineFrise { position: absolute; left: 0; right: 0; height: 10px; opacity: .9;
+    background: repeating-linear-gradient(90deg, #160c06 0 4px, transparent 4px 8px, #160c06 8px 12px, transparent 12px 20px); }
+  .cineFrise.h { top: 8px; } .cineFrise.b { bottom: 8px; }
+  .cineHalo { position: absolute; left: 6%; width: 190px; height: 190px; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--c) 55%, transparent), transparent 70%); animation: haloPulse var(--d) var(--ease-out) both; }
+  @keyframes haloPulse { 0% { transform: scale(.6); opacity: 0; } 30% { transform: scale(1.05); opacity: 1; } 100% { transform: scale(1.15); opacity: .4; } }
+  .cineFig { position: absolute; left: 9%; width: 150px; height: 150px; font-size: 128px; line-height: 150px; text-align: center; object-fit: contain;
+    filter: brightness(0) drop-shadow(1.5px 0 0 #e8c45a) drop-shadow(-1.5px 0 0 #e8c45a) drop-shadow(0 1.5px 0 #e8c45a) drop-shadow(0 -1.5px 0 #e8c45a);
+    animation: figEntre var(--d) var(--ease-out) both; }
+  .cine.ennemi .cineFig { left: auto; right: 9%; animation-name: figEntreE; } .cine.ennemi .cineHalo { left: auto; right: 6%; }
+  @keyframes figEntre { 0% { transform: translateX(-60px) scale(1.15); opacity: 0; } 25% { transform: translateX(0) scale(1); opacity: 1; } 100% { transform: translateX(14px) scale(1.04); } }
+  @keyframes figEntreE { 0% { transform: translateX(60px) scale(1.15) scaleX(-1); opacity: 0; } 25% { transform: translateX(0) scale(1) scaleX(-1); opacity: 1; } 100% { transform: translateX(-14px) scale(1.04) scaleX(-1); } }
+  .cineFil { position: absolute; left: 0; right: 0; top: 62%; width: 100%; height: 40px; }
+  .cineFil path { fill: none; stroke: #f2d27e; stroke-width: 2.2; stroke-dasharray: 520; stroke-dashoffset: 520; animation: filTrace calc(var(--d) * .55) var(--ease-out) 120ms forwards; filter: drop-shadow(0 0 4px rgba(242,210,126,.8)); }
+  @keyframes filTrace { to { stroke-dashoffset: 0; } }
+  .cineTxt { position: absolute; right: 6%; left: 46%; text-align: right; }
+  .cine.ennemi .cineTxt { left: 6%; right: 46%; text-align: left; }
+  .cineTitre { font-size: 26px; line-height: 1.05; color: #fff3d6; font-variant: small-caps; letter-spacing: .03em; text-shadow: 0 2px 0 #160c06, 0 0 14px rgba(0,0,0,.5); animation: titreEntre calc(var(--d) * .6) var(--ease-out) 80ms both; }
+  .cineSous { margin-top: 6px; font-size: 13px; color: #f2d9b0; opacity: .95; animation: titreEntre calc(var(--d) * .6) var(--ease-out) 200ms both; }
+  @keyframes titreEntre { from { opacity: 0; transform: translateY(8px); letter-spacing: .2em; } }
+  .cineFin { position: fixed; inset: 0; z-index: 60; background: radial-gradient(ellipse at 50% 45%, rgba(34,22,12,.985), rgba(6,4,2,.995)); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; animation: fondu 200ms var(--ease-out) both; }
+  @keyframes fondu { from { opacity: 0; } }
+  .cineFin svg { width: 100%; max-width: 460px; }
+  .cineFin path { fill: none; stroke: #f2d27e; stroke-width: 3; stroke-linecap: round; stroke-dasharray: 260; stroke-dashoffset: 260; filter: drop-shadow(0 0 5px rgba(242,210,126,.7)); }
+  .cineFin .f1 { animation: filTrace 600ms var(--ease-out) 100ms forwards; } .cineFin .f2 { animation: filTrace 600ms var(--ease-out) 350ms forwards; }
+  .cineFin .noeud { fill: #f2d27e; transform-origin: 200px 100px; transform: scale(0); animation: noeud 500ms var(--ease-out) 900ms forwards; filter: drop-shadow(0 0 10px #f2d27e); }
+  @keyframes noeud { 0% { transform: scale(0); } 60% { transform: scale(1.6); } 100% { transform: scale(1); } }
+  .cineFin.perdu .f1 { animation: filTrace 600ms var(--ease-out) 100ms forwards, tombeG 700ms cubic-bezier(.5,0,.9,.5) 950ms forwards; transform-origin: 0 110px; }
+  .cineFin.perdu .f2 { animation: filTrace 600ms var(--ease-out) 350ms forwards, tombeD 700ms cubic-bezier(.5,0,.9,.5) 950ms forwards; transform-origin: 400px 90px; }
+  .cineFin.perdu path { stroke: #c9a46a; }
+  @keyframes tombeG { to { transform: rotate(14deg) translateY(30px); opacity: .25; } } @keyframes tombeD { to { transform: rotate(-14deg) translateY(30px); opacity: .25; } }
+  .cineFin .eclat path { stroke: #ffe7a8; stroke-width: 2; stroke-dasharray: 20; stroke-dashoffset: 20; animation: filTrace 200ms linear 900ms forwards; }
+  .cineFinTxt { font-variant: small-caps; color: #f2d27e; font-size: 22px; letter-spacing: .06em; opacity: 0; animation: finTxt 500ms var(--ease-out) 800ms forwards; font-size: 26px; }
+  @keyframes finTxt { from { opacity: 0; transform: translateY(8px); letter-spacing: .2em; } to { opacity: 1; transform: none; } }
+  .cineFin.perdu .cineFinTxt { color: #c9a46a; }
+  /* Impact : un dixième de seconde d'arrêt sur image et un éclat de la couleur de l'affinité */
+  #combat.gel .unite, #combat.gel .flottant { animation-play-state: paused !important; }
+  .eclatEcran { position: fixed; inset: 0; z-index: 40; pointer-events: none; background: radial-gradient(circle at var(--x, 50%) var(--y, 50%), color-mix(in srgb, var(--c) 45%, transparent), transparent 55%); animation: eclatEcran 260ms var(--ease-out) forwards; }
+  @keyframes eclatEcran { from { opacity: 1; } to { opacity: 0; } }
+  /* Animations réduites : pas de tremblement, ni de particules, ni d'éclats */
+  body.animReduites .tremble, body.animReduites #combat.ralenti { animation: none !important; }
+  body.animReduites .particule, body.animReduites .projectile, body.animReduites .trainee, body.animReduites .ondeChoc, body.animReduites .entaille { display: none !important; }
   @media (prefers-reduced-motion: reduce) { .rangee { scroll-behavior: auto; } }
 </style>
 </head>
@@ -965,6 +1019,7 @@
     <div class="carteReglage"><b>Ton nom</b><input id="reglagePseudo" maxlength="20" placeholder="pour le classement" style="max-width:55%"></div>
     <div class="carteReglage"><b>Rappel du matin</b><span class="info">Ta quête du jour en notification</span><button class="lien" id="btnRappel">Configurer</button></div>
     <div class="carteReglage"><b>Bruitages</b><label class="interrupteur"><input type="checkbox" id="reglageSfx"><span></span></label></div>
+    <div class="carteReglage"><b>Animations</b><span class="info">Mini-cinématiques, éclats et fil de fin</span><select id="reglageAnim"><option value="completes">Complètes</option><option value="reduites">Réduites</option></select></div>
     <div class="carteReglage"><b>Ambiance</b><label class="interrupteur"><input type="checkbox" id="reglageAmb"><span></span></label></div>
     <div class="carteReglage"><b>Voix de l'histoire</b><label class="interrupteur"><input type="checkbox" id="reglageVoix"><span></span></label></div>
     <div class="carteReglage"><b>Sauvegarde</b><span class="info" id="etatSync"></span><button class="lien" id="btnSync">Configurer</button></div>
@@ -1106,6 +1161,7 @@
 <script src="interludes.js"></script>
 <script src="portrait.js"></script>
 <script src="icones.js"></script>
+<script src="cine.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
