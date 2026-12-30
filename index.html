@@ -452,7 +452,7 @@
   .saisieMsg textarea { flex: 1; resize: none; background: #1a1410; color: inherit; border: 1px solid var(--bord); border-radius: 10px; padding: 8px; font: inherit; font-size: 15px; }
   .saisieMsg button { width: auto; padding: 0 14px; }
   .enclosBtn { width: 100%; margin: 4px 0 10px; }
-  .enclos { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 8px 0; }
+  .enclos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 8px 0; }
   .caseEnclos { position: relative; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 6px 2px; min-height: 86px; border-radius: 10px; border: 1px solid var(--bord); background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--a, #3a2a1c) 35%, transparent), var(--carte)); font-size: 11px; line-height: 1.2; text-align: center; }
   .caseEnclos .ico { font-size: 28px; }
   .caseEnclos .ico img.emo { width: 1em; height: 1em; }
@@ -895,6 +895,8 @@
   .surplusA { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--doux); padding: 8px 10px; border: 1px dashed var(--bord); border-radius: 10px; margin: 8px 0 0; }
   .surplusA span { flex: 1; } .surplusA button { font-size: 13px; padding: 8px 12px; background: transparent; border: 1px solid var(--filet); color: var(--or); }
   #tapisserie .carteRoute { margin-top: 12px; background: none; border: none; padding: 0; box-shadow: none; }
+  /* La tapisserie ne se tasse plus : l'onglet défile, et la Route vient dessous sans rien chevaucher */
+  #tapisserie > * { flex-shrink: 0; } #tapisserie .tapisPlein { flex: 0 0 auto; }
 
   /* ---------- Mini-cinématiques de combat : figures noires, frise grecque et fil d'or ---------- */
   .cine { position: fixed; inset: 0; z-index: 60; pointer-events: auto; display: flex; align-items: center; justify-content: center; animation: cineVoile var(--d, 1000ms) linear both; }
@@ -980,6 +982,14 @@
   @keyframes modaleEntre { from { opacity: 0; transform: scale(.96) translateY(6px); } }
   .barre i { transition: width 450ms var(--ease-out); }
   @media (prefers-reduced-motion: reduce) { #modale.visible > .contenu, .tuile.arrive { animation: none; } }
+  /* Audit : cibles tactiles de 36 px au moins pour tous les boutons, quelques textes encore trop petits */
+  button:not(.rond):not(.puceAuj) { min-height: 36px; }
+  button.lien { display: inline-flex; align-items: center; padding: 6px 8px; }
+  .ongletsCol button, .onglets button { min-height: 38px; }
+  .activite .etat, .sousT, .effetTrait, .apercuJour .ligs .lig small, .apercuJour small { font-size: 12px !important; }
+  .caseEnclos.vide { min-height: 44px; opacity: .5; }
+  .caseEnclos { font-size: 12px; }
+  .etapeCombat, .actions button small, .actionsUtil button small { font-size: 12px; }
   @media (prefers-reduced-motion: reduce) { .rangee { scroll-behavior: auto; } }
 </style>
 </head>
@@ -1019,6 +1029,7 @@
   <!-- Onglet Trésors : Offrande, choix en attente, Route de la Tapisserie -->
   <section class="ecran onglet" id="tresors">
     <div class="bourse"><span>🏛️ L'Agora</span><span id="filsTresors"></span></div>
+    <div class="bandeauAgora"></div>
     <div class="offrande dispo" id="choixAttente" style="display:none"></div>
     <div class="offrande" id="offrande"></div>
     <div id="agora"></div>

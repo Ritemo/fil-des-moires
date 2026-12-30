@@ -1502,7 +1502,7 @@
   // ---------- Onglet Trésors ----------
   function ouvrirTresors() {
     ecran('tresors');
-    $('agora').innerHTML = '<div class="bandeauAgora"></div><div id="defiSemaine"></div>' + agoraHtml(); brancherAgora($('agora'));
+    $('agora').innerHTML = '<div id="defiSemaine"></div>' + agoraHtml(); brancherAgora($('agora'));
     afficherDefi();
     afficherOffrande();
     const ch = P.choixEnAttente(profil);
@@ -1511,7 +1511,7 @@
     $('filsTresors').textContent = profil.filsReserve ? '🧵 Fils de réserve : ' + profil.filsReserve : '';
     // L'offrande déjà prise descend sous les activités ; disponible, elle reste en haut avec ce qui attend
     const off = $('offrande'), sec = $('tresors');
-    if (off.classList.contains('dispo')) { const b = $('agora').querySelector('.bandeauAgora'); b ? b.after(off) : sec.insertBefore(off, $('agora')); } else sec.appendChild(off);
+    if (off.classList.contains('dispo')) sec.insertBefore(off, $('agora')); else sec.appendChild(off);
   }
   // Route de la Tapisserie : tous les paliers du Chant (affichée dans l'onglet Tapisserie)
   function afficherRoute() {
@@ -1635,7 +1635,7 @@
     };
     return true;
   }
-  $('versionJeu').innerHTML = 'Version 1.53.1 · illustrations Fluent Emoji (MIT)<br>Décors : peintures du domaine public (Chichkine, Friedrich, Böcklin, von Klenze), Wikimedia Commons';
+  $('versionJeu').innerHTML = 'Version 1.54.0 · illustrations Fluent Emoji (MIT)<br>Décors : peintures du domaine public (Chichkine, Friedrich, Böcklin, von Klenze), Wikimedia Commons';
   $('reglagesOk').onclick = () => { if (partie && ecranAvantReglages) ecran(ecranAvantReglages); else accueil(); };
   $('reglageClotho').onchange = e => { profil.clotho = e.target.value; sauver(); };
 
