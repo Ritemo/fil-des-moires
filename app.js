@@ -182,6 +182,7 @@
   }
   const ONGLETS = ['tresors', 'collection', 'accueil', 'tapisserie', 'codex'];
   function ecran(id) {
+    document.body.dataset.ecran = id;
     document.querySelectorAll('.ecran').forEach(e => e.classList.toggle('actif', e.id === id));
     const onglet = ONGLETS.includes(id) && !(id === 'collection' && modePreparation);
     document.body.classList.toggle('fixe', onglet); document.documentElement.classList.toggle('fixe', onglet);
@@ -1634,7 +1635,7 @@
     };
     return true;
   }
-  $('versionJeu').innerHTML = 'Version 1.52.0 · illustrations Fluent Emoji (MIT)<br>Décors : peintures du domaine public (Chichkine, Friedrich, Böcklin, von Klenze), Wikimedia Commons';
+  $('versionJeu').innerHTML = 'Version 1.53.0 · illustrations Fluent Emoji (MIT)<br>Décors : peintures du domaine public (Chichkine, Friedrich, Böcklin, von Klenze), Wikimedia Commons';
   $('reglagesOk').onclick = () => { if (partie && ecranAvantReglages) ecran(ecranAvantReglages); else accueil(); };
   $('reglageClotho').onchange = e => { profil.clotho = e.target.value; sauver(); };
 
@@ -2073,6 +2074,7 @@
     }), 350);
   }
   // Tuile de carte : illustration sur fond d'affinité, rareté en bordure, coût, niveau, héros, barre de doublons
+  let derniereEquipee = null; // la carte qui vient d'être équipée arrive avec un petit rebond
   function tuileCarte(id, opts) {
     opts = opts || {};
     const info = P.carteInfo(id); const c = P.carteEvoluee(profil, info.carte), h = info.heros;
@@ -2084,7 +2086,8 @@
     }
     const niveau = possede ? possede.niveau : 1;
     const equipee = (profil.equipement[h.id] || []).includes(id);
-    return `<div class="tuile ${opts.grande ? 'grande' : ''} ${c.evoluee ? 'evoluee' : ''} ${equipee && opts.montrerEquipe ? 'equipee' : ''}" style="--r:${P.COULEURS_RARETE[r]}" data-id="${id}">
+    const arrive = derniereEquipee === id && equipee ? ' arrive' : '';
+    return `<div class="tuile ${opts.grande ? 'grande' : ''} ${c.evoluee ? 'evoluee' : ''} ${equipee && opts.montrerEquipe ? 'equipee' : ''}${arrive}" style="--r:${P.COULEURS_RARETE[r]}" data-id="${id}">
       ${c.cout ? `<div class="cout">🔹${c.cout}</div>` : ''}
       <div class="art" style="--a:${a.couleur}"><span>${c.art || a.icone}</span><div class="affb" title="${a.nom}">${a.icone}</div><div class="nv">${c.evoluee ? "✦ " : ""}Nv ${niveau}${possede && possede.eveil ? " " + "🌟".repeat(possede.eveil) : ""}</div></div>
       <div class="nom">${c.nom}</div>
@@ -2590,7 +2593,7 @@
     if ($('ficheAm')) $('ficheAm').onclick = () => { if (P.ameliorer(profil, id)) { sauver(); ouvrirFiche(id, opts); ouvrirCollection(modePreparation); $('modale').classList.add('visible'); rejouer(document.querySelector('#lexiqueCorps .tuile'), 'monte'); SON.jouer('niveau'); } };
     if ($('ficheEvo')) $('ficheEvo').onclick = () => { if (P.evoluer(profil, id)) { sauver(); ouvrirCollection(modePreparation); ouvrirFiche(id, opts); rejouer(document.querySelector('#lexiqueCorps .tuile'), 'evolue'); SON.jouer('evolue'); particules(document.querySelector('#lexiqueCorps .tuile'), '✦', 14); } };
     if ($('ficheEveil')) $('ficheEveil').onclick = () => { if (P.eveiller(profil, id)) { sauver(); ouvrirCollection(modePreparation); ouvrirFiche(id, opts); rejouer(document.querySelector('#lexiqueCorps .tuile'), 'evolue'); SON.jouer('evolue'); particules(document.querySelector('#lexiqueCorps .tuile'), '🌟', 14); } };
-    if ($('ficheEq')) $('ficheEq').onclick = () => { if (!P.basculerEquipement(profil, h.id, id)) { $('ficheMsg').textContent = P.slots(profil, h.id) + ' cartes déjà équipées pour ce héros : retire-en une d\'abord.'; return; } sauver(); ouvrirCollection(modePreparation); ouvrirFiche(id, opts); };
+    if ($('ficheEq')) $('ficheEq').onclick = () => { derniereEquipee = id; setTimeout(() => { derniereEquipee = null; }, 600); if (!P.basculerEquipement(profil, h.id, id)) { $('ficheMsg').textContent = P.slots(profil, h.id) + ' cartes déjà équipées pour ce héros : retire-en une d\'abord.'; return; } sauver(); ouvrirCollection(modePreparation); ouvrirFiche(id, opts); };
   }
 
   // ---------- Choix : Voie, Voie secondaire, Serment ----------
@@ -3005,7 +3008,8 @@
     }
   }
   function rejouer(elem, classe) { if (!elem) return; elem.classList.remove(classe); void elem.offsetWidth; elem.classList.add(classe); }
-  function journal(t) { const j = $('journal'); j.insertAdjacentHTML('afterbegin', '<div>' + t + '</div>'); while (j.children.length > 3) j.lastChild.remove(); }
+  function journal(t) { const j = $('journal'); j.insertAdjacentHTML('afterbegin', '<div>' + t + '</div>'); while (j.children.length > 6) j.lastChild.remove(); }
+  $('journal').onclick = () => $('journal').classList.toggle('ouvert');
   function banniere(qui, quoi, eff) { const b = $('banniere'); b.className = ''; b.innerHTML = `<div class="qui">${qui}</div><div class="quoi">${quoi}</div><div class="eff">${eff || ''}</div>`; b.classList.add('visible'); }
   function ajouterEffet(t, fort) { const b = $('banniere'); const e = b.querySelector('.eff'); if (e && !e.textContent.includes(t)) e.textContent += (e.textContent ? ' · ' : '') + t; if (fort) b.classList.add('fort'); }
   function cacherBanniere() { $('banniere').classList.remove('visible', 'fort'); }

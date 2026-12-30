@@ -949,13 +949,44 @@
   /* Animations réduites : pas de tremblement, ni de particules, ni d'éclats */
   body.animReduites .tremble, body.animReduites #combat.ralenti { animation: none !important; }
   body.animReduites .particule, body.animReduites .projectile, body.animReduites .trainee, body.animReduites .ondeChoc, body.animReduites .entaille { display: none !important; }
+
+  /* ---------- Lisibilité (1.53) : textes de 12 px au moins, cibles de 44 px, tuiles allégées, combat plus calme ---------- */
+  .tuile .sous, .rangee .tuile .sous, .unite .role, .unite .fr, .etats .plus, .intention .inom, .unite.renfortU .nom, .raccourcis button .small, .slotB .small, #btnExpress .small { font-size: 12px; }
+  .tuile .nv, .tuile .neuf, .neufB, .caseEnclos .badge, .unite .ph2, .unite.renfortU .small, .voyage .vc small, .etats sub, .actions.serre button small, .barreD span { font-size: 11px; }
+  .unite .barre { height: 15px; } .unite .barre .pvtxt { font-size: 11px; line-height: 15px; }
+  /* Tuiles : un rond de coût plus discret, des barres fines ; la couleur vive est réservée à « prête à améliorer » */
+  .tuile .cout { width: 24px; height: 24px; top: -6px; left: -6px; font-size: 11px; border-width: 1px; }
+  .barreD { height: 15px; border-color: rgba(0,0,0,.6); background: rgba(0,0,0,.35); }
+  .barreD span { line-height: 15px; font-weight: normal; }
+  .barreD i { background: rgba(95,209,122,.5); } .barreD i.ajout { background: rgba(182,255,200,.6); }
+  .barreD.max { background: transparent; border-color: rgba(176,123,224,.35); } .barreD.max i { background: rgba(176,123,224,.16); } .barreD.max span { color: #cdb3ee; text-shadow: none; }
+  .tuile.arrive { animation: arrive 320ms var(--ease-out); }
+  @keyframes arrive { 0% { transform: scale(.92); opacity: .4; } 60% { transform: scale(1.03); opacity: 1; } 100% { transform: none; } }
+  /* Cibles tactiles : 44 px pour les boutons ronds */
+  .rond { width: 42px; height: 42px; font-size: 18px; }
+  @media (max-width: 400px) { header .rond { width: 40px; height: 40px; font-size: 17px; } }
+  /* En-tête court hors de l'accueil : le logo, le niveau et les drachmes */
+  body:not([data-ecran="accueil"]) header h1 .titreTxt { display: none; }
+  /* Combat : file du temps plus fine, vitesse en pastille, journal réduit à sa dernière ligne (toucher pour tout voir) */
+  #combat .file { background: transparent; border: none; padding: 2px 0; gap: 3px; }
+  #combat .file .lbl { display: none; }
+  #combat .jeton { width: 32px; height: 32px; font-size: 18px; } #combat .jeton.premier { width: 40px; height: 40px; font-size: 23px; }
+  #btnVitesse { text-decoration: none; border: 1px solid var(--bord); border-radius: 999px; padding: 8px 12px; color: var(--or); font-size: 13px; min-height: 40px; }
+  .journal { cursor: pointer; min-height: 22px; position: relative; padding-right: 22px; }
+  .journal:not(.ouvert) div:not(:first-child) { display: none; }
+  .journal::after { content: '▾'; position: absolute; right: 4px; top: 0; color: var(--doux); } .journal.ouvert::after { content: '▴'; }
+  /* Fenêtres : un fondu et un léger agrandissement à l'ouverture ; barres de PV qui descendent en douceur */
+  #modale.visible > .contenu { animation: modaleEntre 200ms var(--ease-out); }
+  @keyframes modaleEntre { from { opacity: 0; transform: scale(.96) translateY(6px); } }
+  .barre i { transition: width 450ms var(--ease-out); }
+  @media (prefers-reduced-motion: reduce) { #modale.visible > .contenu, .tuile.arrive { animation: none; } }
   @media (prefers-reduced-motion: reduce) { .rangee { scroll-behavior: auto; } }
 </style>
 </head>
 <body>
 <div id="app">
   <header>
-    <h1>🧵 Le Fil des Moires</h1>
+    <h1>🧵 <span class="titreTxt">Le Fil des Moires</span></h1>
     <span style="display:flex;align-items:center;gap:8px"><span class="mode" id="mode"></span><span class="chips" id="chipsAccueil"><span class="nv">Nv <b id="niveauEquipe">1</b><span class="xpbarre"><i id="xpAccueil"></i></span></span><span>🪙 <b id="drachmesAccueil">0</b></span></span><button class="rond" id="btnCorbeau" title="Le Corbeau d'Hermès" hidden>🐦‍⬛<span class="pastilleRond" id="pastilleCorbeau" style="display:none"></span></button><button class="rond" id="btnLexique" title="Lexique">📖</button><button class="rond" id="btnReglages" title="Réglages">⚙️</button></span>
   </header>
   <div class="frise"></div>
