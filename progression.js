@@ -232,6 +232,18 @@
     return ex[0];
   }
   // Passifs de Voie (Errant) et de Serments (toute l'équipe)
+  // ---------- Garde-fou des sauvegardes : une partie abîmée n'est jamais enregistrée ni envoyée ----------
+  function validerProfil(p) {
+    const pb = [], nombre = (v, nom, min) => { if (typeof v !== 'number' || !isFinite(v) || (min != null && v < min)) pb.push(nom); };
+    if (!p || typeof p !== 'object') return ['profil absent'];
+    nombre(p.joursJoues, 'jours joués', 0); nombre(p.niveau == null ? 1 : p.niveau, 'niveau', 1); nombre(p.drachmes == null ? 0 : p.drachmes, 'drachmes', 0); nombre(p.xp == null ? 0 : p.xp, 'expérience', 0);
+    if (!Array.isArray(p.rangs)) pb.push('rangs'); else if (p.rangs.length > (p.joursJoues || 0) + 5) pb.push('trop de rangs');
+    if (p.cartes && typeof p.cartes !== 'object') pb.push('cartes');
+    if (p.equipement && typeof p.equipement !== 'object') pb.push('équipement');
+    if (p.sangTitan != null) nombre(p.sangTitan, 'sang de Titan', 0);
+    return pb;
+  }
+
   // ---------- Kelos grandit avec le voyage : les Plumes d'orage ----------
   // +1 plume par épreuve jouée (même s'il reste au nid), +1 s'il a combattu et gagné, +3 par Gardien vaincu.
   // Tous les 3 plumes, un rang d'orage : +2,5 % de PV et d'attaque, et des paliers tous les 5 rangs.
@@ -815,7 +827,7 @@
     choixEnAttente, choisirVoie, choisirSerment, gloireDepart, secondSouffle, appliquerPassifs,
     QUALITES, ROUTE, offrandeDisponible, ouvrirOffrande, remplirAmphore, qualiteSerie, prochainPalier, reclamerRoute, ecartJours,
     NOURRIR, LIBERER, HERITAGE, FLEAU_GARDIENS, peutNourrir, nourrirChimere, libererChimere, heritageChimere, forgeKelos, valeurCarteChimere, meilleuresCartesChimere, SLOTS_CHIMERE, optionsCarteChimere, choisirCarteChimere, KELOS, PALIERS_KELOS, rangKelos, bonusKelos, gagnerPlumes,
-    NIVEAU_MAX_CARTE, NIVEAU_MAX_EQUIPE, SLOTS, slots, ramenerA4, NIVEAU_CARTE_LIEN, apprendreCarteLien, renfortLien, renfortDuJoueur, CHIMERE, PARTIES, ATTRIBUTS, BUTS_CHIMERE, apportPartie, suggestionChimere, nomChimere, modeleChimere, peutForger, forgerChimere, chimereDuJoueur, bonusSacrifice, EVEIL_MAX, EVEIL_BONUS, PRIX_EXEMPLAIRE, coutEveil, drachmesEveil, peutEveiller, eveiller, SEUILS_LIEN, niveauLien, progresserLien, LIENS_MAX, TRAITS, trait, lienActif, choisirLien, libererLien, NOMS_RARETE, COULEURS_RARETE,
+    validerProfil, NIVEAU_MAX_CARTE, NIVEAU_MAX_EQUIPE, SLOTS, slots, ramenerA4, NIVEAU_CARTE_LIEN, apprendreCarteLien, renfortLien, renfortDuJoueur, CHIMERE, PARTIES, ATTRIBUTS, BUTS_CHIMERE, apportPartie, suggestionChimere, nomChimere, modeleChimere, peutForger, forgerChimere, chimereDuJoueur, bonusSacrifice, EVEIL_MAX, EVEIL_BONUS, PRIX_EXEMPLAIRE, coutEveil, drachmesEveil, peutEveiller, eveiller, SEUILS_LIEN, niveauLien, progresserLien, LIENS_MAX, TRAITS, trait, lienActif, choisirLien, libererLien, NOMS_RARETE, COULEURS_RARETE,
     initialiser, rarete, carteInfo, coutAmelioration, peutAmeliorer, ameliorer, basculerEquipement,
     equipeDuJoueur, ennemisPourJoueur, bonusButin, COMPENSATION_BUTIN, butin, xpPourNiveau, gains, ajouterXp, herosDisponibles, genererDon, appliquerDon,
     multiplicateurCarte, multiplicateurEquipe, invite, departager

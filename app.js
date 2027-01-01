@@ -83,10 +83,28 @@
       profil.prochaine = { jour, titre: ep.titre.replace(/^Le Prologue : /, ''), presage: ep.presage || '', nouveau: ep.nouveau || '' };
     } catch (e) { /* le rappel se contentera du numéro du jour */ }
   }
+  // Copies sur ce téléphone : avant la première sauvegarde de chaque jour, la partie de la veille est mise de côté (5 jours gardés)
+  function copieLocale() {
+    const copies = stock.lire('copies', []), auj = aujourdhui();
+    if (copies.length && copies[0].date === auj) return;
+    const avant = stock.lire('profil', null); if (!avant || !avant.joursJoues || P.validerProfil(avant).length) return;
+    copies.unshift({ date: auj, jours: avant.joursJoues, niveau: avant.niveau || 1, rangs: (avant.rangs || []).length, profil: avant });
+    stock.ecrire('copies', copies.slice(0, 5));
+  }
+  let alerteSauvegarde = false, restaurationVoulue = false;
   const sauver = () => {
     noterProchaine();
     try { verifierMonde(); } catch (e) { /* les hauts faits attendront */ }
-    profil.maj = Date.now(); stock.ecrire('profil', profil); S.envoyer(profil);
+    // Garde-fou : une partie abîmée (valeur impossible) n'écrase jamais la bonne, ni ici ni sur Drive
+    const pb = P.validerProfil(profil);
+    if (pb.length) { if (!alerteSauvegarde) { alerteSauvegarde = true; toast('⚠️ Sauvegarde suspendue : anomalie (' + pb.join(', ') + '). Ta dernière bonne partie est conservée.'); } console.warn('Sauvegarde bloquée', pb); return; }
+    try { copieLocale(); } catch (e) { /* facultatif */ }
+    const precedente = stock.lire('profil', null);
+    profil.maj = Date.now(); stock.ecrire('profil', profil);
+    // Une partie qui recule de plusieurs jours (remise à zéro accidentelle) n'est pas envoyée sur Drive, sauf restauration voulue
+    const recule = precedente && (profil.joursJoues || 0) < (precedente.joursJoues || 0) - 1;
+    if (!recule || restaurationVoulue) S.envoyer(profil); else console.warn('Envoi bloqué : la partie recule de', precedente.joursJoues, 'à', profil.joursJoues);
+    restaurationVoulue = false;
   };
   let derniereDominante;
   function verifierMonde() {
@@ -1650,7 +1668,7 @@
     };
     return true;
   }
-  $('versionJeu').innerHTML = 'Version 1.58.1 · illustrations Fluent Emoji (MIT)<br>Décors : peintures du domaine public (Chichkine, Friedrich, Böcklin, von Klenze), Wikimedia Commons';
+  $('versionJeu').innerHTML = 'Version 1.59.0 · illustrations Fluent Emoji (MIT)<br>Décors : peintures du domaine public (Chichkine, Friedrich, Böcklin, von Klenze), Wikimedia Commons';
   $('reglagesOk').onclick = () => { if (partie && ecranAvantReglages) ecran(ecranAvantReglages); else accueil(); };
   $('reglageClotho').onchange = e => { profil.clotho = e.target.value; sauver(); };
 
@@ -3427,11 +3445,11 @@
   // ---------- Panneau de sauvegarde commune ----------
   // ---------- Copies de secours (script 18 ou plus) ----------
   async function ouvrirSecours() {
-    if (!S.conf()) return ouvrirModale('🛟 Copies de secours', '<p>Les copies de secours sont faites par le script de sauvegarde commune. Configure d\'abord la sauvegarde.</p>');
-    ouvrirModale('🛟 Copies de secours', '<p class="small">Recherche des copies...</p>');
+    if (!S.conf()) { ouvrirModale('🛟 Copies de secours', copiesLocalesHtml() + '<p class="small">Pour des copies aussi sur Drive, configure la sauvegarde commune.</p>'); return brancherCopiesLocales(); }
+    ouvrirModale('🛟 Copies de secours', copiesLocalesHtml() + '<p class="small">Recherche des copies sur Drive...</p>'); brancherCopiesLocales();
     const l = await S.secours();
-    if (!l) return ouvrirModale('🛟 Copies de secours', '<p>Le script ne fait pas encore de copies : il faut la version ' + SCRIPT_ATTENDU + '.</p>');
-    ouvrirModale('🛟 Copies de secours', '<p class="small">Chaque jour, avant ta première sauvegarde, le script garde une copie de ta partie telle qu\'elle était la veille. Restaurer remplace ta partie actuelle (qui est elle-même mise de côté).</p>' +
+    if (!l) { ouvrirModale('🛟 Copies de secours', copiesLocalesHtml() + '<p>Le script ne fait pas encore de copies sur Drive : il faut la version ' + SCRIPT_ATTENDU + '.</p>'); return brancherCopiesLocales(); }
+    ouvrirModale('🛟 Copies de secours', copiesLocalesHtml() + '<h3 class="sectionT">Sur Drive</h3><p class="small">Chaque jour, avant ta première sauvegarde, le script garde une copie de ta partie telle qu\'elle était la veille. Restaurer remplace ta partie actuelle (qui est elle-même mise de côté).</p>' +
       (l.length ? l.map(c => `<div class="palier"><span class="ic">🛟</span><span><b>${quandLe(c.date)}</b><br><span class="small">jour ${c.jours} · niveau ${c.niveau} · ${c.rangs} rangs</span></span><button data-restaurer="${c.date}">Restaurer</button></div>`).join('') : '<p>Pas encore de copie : la première sera faite demain.</p>'));
     $('lexiqueCorps').querySelectorAll('[data-restaurer]').forEach(b => b.onclick = async () => {
       if (b.dataset.ok !== '1') { b.dataset.ok = '1'; b.textContent = 'Confirmer ?'; return; }
@@ -3439,7 +3457,21 @@
       const p = await S.restaurer(b.dataset.restaurer);
       if (!p) { b.textContent = 'Échec'; return; }
       profil = migrer(Object.assign(profilVide(), p)); try { localStorage.setItem('fdm_profil', JSON.stringify(profil)); } catch (e) { /* rien */ }
+      restaurationVoulue = true; sauver();
       $('modale').classList.remove('visible'); toast('🛟 Partie restaurée au ' + quandLe(b.dataset.restaurer) + '.'); accueil();
+    });
+    brancherCopiesLocales();
+  }
+  function copiesLocalesHtml() {
+    const c = stock.lire('copies', []);
+    return '<h3 class="sectionT">Sur ce téléphone</h3>' + (c.length ? c.map((x, k) => `<div class="palier"><span class="ic">📱</span><span><b>${quandLe(x.date)}</b><br><span class="small">jour ${x.jours} · niveau ${x.niveau} · ${x.rangs} rangs</span></span><button data-locale="${k}">Restaurer</button></div>`).join('') : '<p class="small">Aucune copie pour l\'instant : elles se font chaque jour, à la première sauvegarde.</p>');
+  }
+  function brancherCopiesLocales() {
+    $('lexiqueCorps').querySelectorAll('[data-locale]').forEach(b => b.onclick = () => {
+      if (b.dataset.ok !== '1') { b.dataset.ok = '1'; b.textContent = 'Confirmer ?'; return; }
+      const x = stock.lire('copies', [])[+b.dataset.locale]; if (!x) return;
+      profil = migrer(Object.assign(profilVide(), x.profil)); restaurationVoulue = true; stock.ecrire('profil', profil); sauver();
+      $('modale').classList.remove('visible'); toast('📱 Partie restaurée au ' + quandLe(x.date) + '.'); accueil();
     });
   }
   // ---------- Le script est-il à jour ? (seulement pour le joueur principal, qui seul peut le mettre à jour) ----------

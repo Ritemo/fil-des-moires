@@ -1,5 +1,6 @@
 name: Tests
-# Lance les tests du moteur et la simulation d'équilibrage à chaque push.
+# À chaque push : tests du moteur, tests sur de vraies sauvegardes, garde-fou d'équilibrage,
+# puis parcours complet de l'appli dans un vrai navigateur (écrans, Bazar, une épreuve jouée jusqu'au bout).
 # Alerte ntfy facultative : créer le secret NTFY_ALERTE (nom du sujet) pour être prévenu en cas d'échec.
 on:
   push:
@@ -13,11 +14,22 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Tests et simulation
+      - name: Tests du moteur et simulation
         run: node tests/simulation.js && node tests/progression.js && node tests/activites.js && node tests/coherence.js && node tests/recit.js
+      - name: Tests sur de vraies sauvegardes
+        run: node tests/sauvegardes.js
+      - name: Garde-fou d'équilibrage
+        run: node tests/equilibre.js
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Navigateur de test
+        run: pip install playwright && python -m playwright install --with-deps chromium
+      - name: Parcours complet de l'appli
+        run: python tests/e2e/parcours.py
       - name: Alerte en cas d'échec
         if: failure()
         env:
           SUJET: ${{ secrets.NTFY_ALERTE }}
         run: |
-          if [ -n "$SUJET" ]; then curl -s -d "Le Fil des Moires : les tests ont échoué" "https://ntfy.sh/$SUJET"; fi
+          if [ -n "$SUJET" ]; then curl -s -d "Le Fil des Moires : les tests ont échoué (voir GitHub Actions)" "https://ntfy.sh/$SUJET"; fi
