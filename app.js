@@ -1174,7 +1174,22 @@
   }
 
   // ----- Annonce des nouveautés (une fois, à partir du 19 novembre 2026) -----
+  // « Quoi de neuf » : une carte courte, une seule fois, à la première ouverture après une mise à jour importante
+  const QUOI_DE_NEUF = { cle: '1.59', titre: 'Quoi de neuf', points: [
+    ['🏺', 'Le Bazar', 'dans l\'Agora (ou l\'onglet Équipement) : vends d\'un geste le butin qui ne sert à personne, et achète à l\'étal du jour.'],
+    ['🐉', 'Chimère et Kelos', 'choisis les cartes de ta Chimère, nourris-la, libère-la quand Kelos la dépasse. Kelos grandit à chaque épreuve (🪶 rangs d\'orage) et frappe fort les Gardiens.'],
+    ['🪄', 'Préparation plus simple', 'Équipe suggérée en un geste, comparateur de créatures, 4 cartes par personnage, et des copies de secours de ta partie sur le téléphone (Réglages).']
+  ] };
+  function annoncerQuoiDeNeuf() {
+    if (!profil.joursJoues || profil.vus.quoiNeuf === QUOI_DE_NEUF.cle) return false;
+    profil.vus.quoiNeuf = QUOI_DE_NEUF.cle; sauver();
+    ouvrirModale('✨ ' + QUOI_DE_NEUF.titre, QUOI_DE_NEUF.points.map(([e, t, d]) => `<div class="talisman"><div class="ico">${e}</div><div class="txt"><b>${t}</b><div class="small">${d}</div></div></div>`).join('') +
+      '<button class="principal" id="qdnOk" style="width:100%;margin-top:8px">Compris</button>');
+    $('qdnOk').onclick = () => $('modale').classList.remove('visible');
+    return true;
+  }
   function annoncerNouveautes() {
+    if (annoncerQuoiDeNeuf()) return;
     // seulement pour les parties commencées avant l'arrivée de l'Agora (les nouveaux joueurs la découvrent au fil des jours)
     const premier = (profil.rangs || [])[0];
     if (profil.vus.agora1 || aujourdhui() < '2026-11-19' || !premier || !(premier.date < '2026-11-19')) { profil.vus.agora1 = true; return; }
@@ -1668,7 +1683,7 @@
     };
     return true;
   }
-  $('versionJeu').innerHTML = 'Version 1.59.0 · illustrations Fluent Emoji (MIT)<br>Décors : peintures du domaine public (Chichkine, Friedrich, Böcklin, von Klenze), Wikimedia Commons';
+  $('versionJeu').innerHTML = 'Version 1.60.0 · illustrations Fluent Emoji (MIT)<br>Décors : peintures du domaine public (Chichkine, Friedrich, Böcklin, von Klenze), Wikimedia Commons';
   $('reglagesOk').onclick = () => { if (partie && ecranAvantReglages) ecran(ecranAvantReglages); else accueil(); };
   $('reglageClotho').onchange = e => { profil.clotho = e.target.value; sauver(); };
 
@@ -3664,4 +3679,7 @@
   if (recalee) { recalee = false; sauver(); }
   if (!rejoindre()) { synchroniser(); setTimeout(annoncerNouveautes, 1200); }
   majPastilleCorbeau(); setTimeout(relever, 2500); setTimeout(verifierScript, 4000);
+  // Accessibilité : les boutons-icônes annoncent leur rôle à la lecture d'écran (leur info-bulle sert de libellé)
+  const libeller = racine => racine.querySelectorAll('button[title]:not([aria-label])').forEach(b => b.setAttribute('aria-label', b.title));
+  libeller(document); new MutationObserver(() => libeller(document)).observe(document.body, { childList: true, subtree: true });
 })();

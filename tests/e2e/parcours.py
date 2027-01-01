@@ -6,6 +6,7 @@ combat qui ne se termine pas, ou Bazar qui ne vend ou n'achète pas."""
 import json, os, subprocess, sys, time
 from playwright.sync_api import sync_playwright
 
+LARGEUR = int(os.environ.get('LARGEUR', '390'))  # LARGEUR=300 simule un texte agrandi à 130 % sur un téléphone de 390 px
 RACINE = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 PORT = 8799
 SAUVE = json.load(open(os.path.join(RACINE, 'tests', 'sauvegardes', 'joueur-a-jour41.json')))
@@ -43,7 +44,7 @@ def main():
     try:
         with sync_playwright() as pw:
             nav = pw.chromium.launch()
-            pg = nav.new_page(viewport={'width': 390, 'height': 844})
+            pg = nav.new_page(viewport={'width': LARGEUR, 'height': int(LARGEUR * 844 / 390)})
             erreurs = []
             pg.on('pageerror', lambda e: erreurs.append(str(e)))
             pg.add_init_script("if(!sessionStorage.x){sessionStorage.x=1;localStorage.setItem('fdm_profil', %s);localStorage.setItem('fdm_anim', JSON.stringify({vitesse:2}));}" % json.dumps(json.dumps(SAUVE)))
