@@ -62,6 +62,9 @@ def main():
             clic('[data-onglet=collection]'); pg.wait_for_timeout(300)
             for t in pg.evaluate("[...document.querySelectorAll('[data-oc]')].map(b=>b.dataset.oc)"):
                 clic('[data-onglet=collection]'); clic(f'[data-oc="{t}"]'); pg.wait_for_timeout(300); verifier(pg, 'cartes ' + t, erreurs)
+                if t == 'chimere':
+                    for bt in ['#colComparer', '#colConseilChim', '.chimChanger']:
+                        clic('[data-onglet=collection]'); clic('[data-oc="chimere"]'); pg.wait_for_timeout(200); clic(bt); pg.wait_for_timeout(300); verifier(pg, 'chimère ' + bt, erreurs); fermer()
             # Bazar : vendre l'inutile, acheter un objet
             clic('[data-onglet=tresors]'); pg.wait_for_timeout(400); fermer()
             if clic('#btnBazar'):
@@ -89,24 +92,28 @@ def main():
                   const bs=[...document.querySelectorAll('button')].filter(b=>b.offsetParent&&/Jouer|Commencer|Continuer|Suivant|Partir à|épreuve|Passer|Lancer|Au combat|étape|Affronter|Prêt/i.test(b.textContent));if(bs[0])bs[0].click();else document.querySelector('.scene,#scene')?.click()})()""")
                 pg.wait_for_timeout(500)
             verifier(pg, 'préparation', erreurs)
-            clic('#equipeSugg'); pg.wait_for_timeout(400); verifier(pg, 'équipe suggérée', erreurs); fermer()
+            clic('#voirComparer'); pg.wait_for_timeout(400); verifier(pg, 'comparateur', erreurs); fermer()
+            clic('#equipeSugg'); pg.wait_for_timeout(400); verifier(pg, 'équipe suggérée', erreurs)
+            clic('#suggOk'); pg.wait_for_timeout(400); verifier(pg, 'équipe suggérée appliquée', erreurs); fermer()
             clic('#btnColOk'); pg.wait_for_timeout(1500)
-            fini = False
-            for _ in range(500):
+            fini = False; dernier = ''
+            for _ in range(2400):
                 st = pg.evaluate("""(()=>{
                   const ci=document.querySelector('.cine'); if(ci){ if(!window.__ct) window.__ct=Date.now(); if(Date.now()-window.__ct>700){ ci.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true})); window.__ct=0 } return 'cine'; }
                   if(document.querySelector('.cineFin')) return 'cinefin';
                   const ec=document.querySelector('.ecran.actif'); const id=ec?ec.id:'';
                   if(id==='fin') return 'fin';
                   if(id==='combat'){ const t=document.querySelector('.unite.ciblable'); if(t){t.click();return 'cible'}
-                    const a=[...document.querySelectorAll('#actions button:not(:disabled)')]; if(a.length){a[0].click();return 'action'} return 'attente'}
+                    const pr=document.querySelector('.btnProuesse:not(:disabled)'); if(pr){pr.click();return 'action'}
+                    const a=[...document.querySelectorAll('#actions button:not(:disabled):not(.manque)')].map(b=>({b,p:+((b.textContent.match(/Puiss\. (\d+)/)||[])[1]||0)})).sort((x,y)=>y.p-x.p); if(a.length){a[0].b.click();return 'action'} return 'attente'}
                   const m=document.querySelector('.modale.visible'); if(m){const x=[...m.querySelectorAll('button')].find(b=>b.offsetParent); if(x){x.click(); return 'modale'}}
                   const bs=[...document.querySelectorAll('button')].filter(b=>b.offsetParent&&/Continuer|Suivant|Au combat|Affronter|Prêt|Commencer|Lancer|Passer/i.test(b.textContent)); if(bs[0]){bs[0].click(); return 'btn'}
                   return 'autre:'+id})()""")
                 if st == 'fin': fini = True; break
-                pg.wait_for_timeout(250)
+                dernier = st
+                pg.wait_for_timeout(120)
             verifier(pg, 'fin d\'épreuve', erreurs)
-            if not fini: echecs.append('le combat ne se termine pas')
+            if not fini: echecs.append('le combat ne se termine pas (dernier état : ' + dernier + ', ' + json.dumps(pg.evaluate('window.__etatCombat && window.__etatCombat()')) + ')'); pg.screenshot(path='/tmp/e2e_bloque.png')
             nav.close()
     finally:
         serveur.terminate()

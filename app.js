@@ -190,6 +190,7 @@
     suspendre() { if (Minut.pause) return; Minut.pause = true; const n = Date.now(); Minut.liste.forEach(o => { clearTimeout(o.id); o.reste = Math.max(0, o.fin - n); }); },
     reprendre() { if (!Minut.pause) return; Minut.pause = false; Minut.liste.forEach(o => Minut.armer(o)); }
   };
+  window.__etatCombat = () => ({ pause: Minut.pause, attente: Minut.liste.length, occupe, bloque: bloque(), enAttente: !!enAttente }); // pour les tests
   function ensuite(f, ms) { Minut.dans(() => { if (bloque()) enAttente = f; else f(); }, T_(ms || 0)); }
 
   // ---------- Petites aides ----------
@@ -322,7 +323,7 @@
       else if (id === 'chimere') ouvrirAntre({}, accueil);
       else if (id === 'renfort') ouvrirEnclos(accueil);
       else if (id === 'comparer') ouvrirComparateur(accueil);
-      else if (id === 'bazar') { ongletBazar = 'vendre'; ouvrirBazar(accueil); }
+      else if (id === 'bazar') ouvrirBazar(accueil, 'vendre');
     });
   }
 
@@ -1335,70 +1336,11 @@
     if ($('enclosChim')) $('enclosChim').onclick = () => { P.choisirLien(profil, P.CHIMERE.id); sauver(); SON.jouer('action'); ouvrirEnclos(retour); };
     if ($('enclosRetour')) $('enclosRetour').onclick = () => { $('modale').classList.remove('visible'); retour(); };
   }
-  // ---------- Comparateur : Kelos, la Chimère et les créatures liées, avec leurs vraies valeurs de combat ----------
-  function candidatsCreature() {
-    const heros = P.herosDisponibles(profil), CH = P.CHIMERE.id;
-    return [{ uid: 'griffon', espece: 'griffon' }].concat(profil.chimere ? [{ uid: CH, espece: CH, surnom: profil.chimere.nom }] : [], (profil.liens || []).filter(l => heros.includes(l.espece)));
-  }
-  function uniteCandidat(l) {
-    const copie = JSON.parse(JSON.stringify(profil));
-    if (!P.choisirLien(copie, l.uid)) return null;
-    const ep = partie && partie.ep ? partie.ep : { equipe: { errant: 'tout', phaena: 'tout', griffon: 'tout' }, gloire: false };
-    const eq = P.equipeDuJoueur(ep, copie, Math.max(4, profil.joursJoues + 1));
-    return eq.find(u => u.id === (l.uid === 'griffon' ? 'griffon' : l.espece)) || null;
-  }
-  const forceTotale = u => u ? u.pvMax / 4 + u.attaque * 2 + u.defense * 3 + u.vitesse / 2 : 0;
-  function kelosDevant() {
-    if (!profil.chimere) return false;
-    return forceTotale(uniteCandidat({ uid: 'griffon', espece: 'griffon' })) > forceTotale(uniteCandidat({ uid: P.CHIMERE.id, espece: P.CHIMERE.id }));
-  }
-  function infoKelos() {
-    const r = P.rangKelos(profil), pl = (profil.kelos && profil.kelos.plumes) || 0, max = r >= P.KELOS.RANG_MAX;
-    const prochain = P.PALIERS_KELOS.find(p => p.rang > r);
-    return `🪶 Rang d'orage <b>${r}</b>${r ? ' (+' + Math.round(100 * P.bonusKelos(r)) + ' %)' : ''}${max ? ' · au sommet' : ' · prochain rang dans ' + (P.KELOS.PLUMES_RANG * (r + 1) - pl) + ' plume' + (P.KELOS.PLUMES_RANG * (r + 1) - pl > 1 ? 's' : '')}${prochain ? ' · au rang ' + prochain.rang + ' : ' + prochain.nom : ''}`;
-  }
-  function ouvrirComparateur(retour) {
-    const liste = candidatsCreature(), duJour = !!(modePreparation && partie && partie.ep);
-    const an = duJour ? analyseCreatures(liste) : {};
-    const lignes = liste.map(l => {
-      const u = uniteCandidat(l); if (!u) return null;
-      const att = u.competences.filter(c => c.type === 'attaque');
-      const affs = [...new Set(att.filter(c => c.affinite).map(c => c.affinite))];
-      const roles = [];
-      if (u.competences.some(c => c.type === 'soin' || c.soin)) roles.push('🌿 soigne');
-      if (u.competences.some(c => c.type === 'bouclier')) roles.push('🛡️ protège');
-      if (att.some(c => c.zone)) roles.push('🌪️ frappe en zone');
-      if (u.competences.some(c => c.etourdit)) roles.push('💫 étourdit');
-      if (u.fleauGardiens) roles.push('👑 +' + Math.round(100 * u.fleauGardiens) + ' % contre les Gardiens');
-      const a = an[l.uid];
-      return { l, u, affs, roles, a, coup: Math.max(0, ...att.map(c => c.puissance || 0)),
-        nom: l.uid === 'griffon' ? 'Kelos' : l.uid === P.CHIMERE.id ? profil.chimere.nom : l.surnom || u.nom,
-        visuel: l.uid === P.CHIMERE.id ? portraitChimere(profil.chimere.parties, 56) : `<span style="font-size:38px">${(modeleCrea(l.espece) || {}).emoji || u.emoji}</span>`,
-        actif: l.uid === 'griffon' ? profil.creature === 'griffon' : l.uid === P.CHIMERE.id ? profil.creature === P.CHIMERE.id : profil.lienActif === l.uid };
-    }).filter(Boolean);
-    const STATS = [['pvMax', '❤️', 'PV'], ['attaque', '⚔️', 'Attaque'], ['defense', '🛡️', 'Défense'], ['vitesse', '💨', 'Vitesse'], ['coup', '💥', 'Meilleur coup']];
-    const val = (x, k) => k === 'coup' ? x.coup : x.u[k] || 0;
-    const max = {}; STATS.forEach(([k]) => { max[k] = Math.max(1, ...lignes.map(x => val(x, k))); });
-    // Recommandation : conseil du jour d'abord (efficacité et combos), puis la somme des stats relatives
-    const total = x => STATS.reduce((s, [k]) => s + val(x, k) / max[k], 0);
-    const jourGardien = duJour && partie.ep.rencontres.some(r => r.ennemis.some(id => (D.ENNEMIS[id] || {}).gardien));
-    lignes.forEach(x => { x.score = (x.a ? x.a.score * 0.6 : 0) + total(x) + (jourGardien && x.u.fleauGardiens ? 1.5 : 0); });
-    lignes.sort((x, y) => y.score - x.score);
-    const html = `<p class="small">${duJour ? 'Classées pour les ennemis d\'aujourd\'hui : ▲ efficace, ▼ résiste, puis leurs combos avec les cartes de tes héros. ' : ''}Kelos grandit à chaque épreuve (🪶 plumes d\'orage), et le monde avec lui. Une Chimère garde la force qu\'avait Kelos à sa forge : il finit par la rattraper, il est alors temps d\'en forger une nouvelle. Valeurs réelles en combat (niveau, cartes, trait, lien) : ❤️ PV · ⚔️ attaque · 🛡️ défense · 💨 vitesse · 💥 puissance de sa carte d\'attaque la plus forte. La barre dorée marque la meilleure de chaque ligne.</p>` +
-      lignes.map((x, i) => `<div class="compCrea${x.actif ? ' actif' : ''}">
-        <div class="compTete">${x.visuel}<div style="flex:1"><b>${echapper(x.nom)}</b>${i === 0 ? ' <span class="compReco">👑 conseillé</span>' : ''}${x.actif ? ' <span class="small" style="color:var(--or)">✓ en équipe</span>' : ''}
-          <div class="small">${x.affs.map(f => aff(f).icone + ' ' + aff(f).nom).join(' · ') || 'sans affinité'}${x.u.traitNom ? ' · trait ' + x.u.traitNom : ''}</div>
-          ${x.a ? `<div class="small">${x.a.eff ? '<b class="up">▲ efficace contre ' + x.a.eff + '</b> ' : ''}${x.a.res ? '<b class="down">▼ résiste ' + x.a.res + '</b> ' : ''}${x.a.combos.map(c => M.REACTIONS[c.r].icone + ' ' + M.REACTIONS[c.r].nom + ' avec ' + c.avec).join(' · ')}</div>` : ''}
-          ${x.roles.length ? `<div class="small">${x.roles.join(' · ')}</div>` : ''}
-          ${x.l.uid === 'griffon' ? `<div class="small">${infoKelos()}</div>` : x.l.uid === P.CHIMERE.id ? `<div class="small">🪶 Forgée avec la force de Kelos à ce jour-là : rang d'orage ${profil.chimere.forgeRang || 0}, cartes au niveau ${profil.chimere.niveauForge || 1}${profil.chimere.eveilForge ? ', éveil ' + profil.chimere.eveilForge : ''}. Kelos, lui, continue de grandir.</div>` : ''}</div></div>
-        <div class="compStats">${STATS.map(([k, ic, nm]) => { const v = val(x, k), best = v === max[k];
-          return `<div class="compL" title="${nm}"><span>${ic}</span><div class="compB"><i style="width:${Math.round(100 * v / max[k])}%" class="${best ? 'best' : ''}"></i></div><b>${v}</b></div>`; }).join('')}</div>
-        ${x.actif ? '' : `<button class="compChoisir" data-uid="${x.l.uid}">Mettre dans l'équipe</button>`}</div>`).join('') +
-      (retour ? '<button class="principal" id="compRetour" style="width:100%;margin-top:8px">Retour</button>' : '');
-    ouvrirModale('⚖️ Comparer les créatures', html);
-    $('lexiqueCorps').querySelectorAll('.compChoisir').forEach(b => b.onclick = () => { P.choisirLien(profil, b.dataset.uid); sauver(); SON.jouer('clic'); ouvrirComparateur(retour); if (modePreparation && $('collection').classList.contains('actif')) ouvrirCollection(true); $('modale').classList.add('visible'); });
-    if ($('compRetour')) $('compRetour').onclick = () => { $('modale').classList.remove('visible'); retour(); };
-  }
+  // ---------- Conseils d'équipe (module ui-equipe.js) ----------
+  const Equipe = UiEquipe({ get profil() { return profil; }, get partie() { return partie; }, get modePreparation() { return modePreparation; }, get vitesse() { return vitesse; },
+    $, P, M, D, SON, aff, analyseCreatures: l => analyseCreatures(l), echapper: t => echapper(t), faiblesses: a => faiblesses(a), modeleCrea: x => modeleCrea(x), ouvrirCollection: p => ouvrirCollection(p),
+    ouvrirModale: (...a) => ouvrirModale(...a), portraitChimere: (...a) => portraitChimere(...a), sauver: () => sauver(), toast: t => toast(t) });
+  const { candidatsCreature, uniteCandidat, kelosDevant, infoKelos, ouvrirComparateur, ennemisDuJour, cartesSuggerees, equipeSuggeree, ouvrirEquipeSuggeree, forceTotale, SOIGNEURS } = Equipe;
   // ---------- L'Antre d'Échidna : forger la Chimère à partir de cinq créatures liées ----------
   function ouvrirAntre(choix, retour, partieOuverte) {
     const ok = P.peutForger(profil, choix), C_ = P.CHIMERE, liens = profil.liens || [];
@@ -1683,7 +1625,7 @@
     };
     return true;
   }
-  $('versionJeu').innerHTML = 'Version 1.60.0 · illustrations Fluent Emoji (MIT)<br>Décors : peintures du domaine public (Chichkine, Friedrich, Böcklin, von Klenze), Wikimedia Commons';
+  $('versionJeu').innerHTML = 'Version 1.60.1 · illustrations Fluent Emoji (MIT)<br>Décors : peintures du domaine public (Chichkine, Friedrich, Böcklin, von Klenze), Wikimedia Commons';
   $('reglagesOk').onclick = () => { if (partie && ecranAvantReglages) ecran(ecranAvantReglages); else accueil(); };
   $('reglageClotho').onchange = e => { profil.clotho = e.target.value; sauver(); };
 
@@ -2323,52 +2265,9 @@
     }
     $('choixRetour').onclick = retour;
   }
-  // ---------- Le Bazar : vendre le butin qui ne sert pas, acheter de quoi s'équiper ----------
-  let ongletBazar = 'vendre';
-  function gainPour(o) { // à qui cet objet servirait, et de combien (en points de puissance)
-    let best = null;
-    porteursEquipe().forEach(x => { if (!BU().peutPorter(o, x)) return; const a = BU().objetPorte(profil, x, o.type), g = BU().puissance(o) - (a ? BU().puissance(a) : 0);
-      if (g > 0 && (!best || g > best.g)) best = { x, g, vide: !a }; });
-    return best;
-  }
-  function ouvrirBazar(retour) {
-    const b = BU().etat(profil), portes = new Set(Object.values(b.portes).flatMap(x => Object.values(x)));
-    const inut = BU().inutiles(profil, porteursEquipe()), totalInut = inut.reduce((s, o) => s + BU().RARETES[o.rarete].prix, 0);
-    const libres = b.sac.filter(o => !portes.has(o.uid)).sort((p, q) => BU().puissance(q) - BU().puissance(p));
-    const ligneV = o => { const g = gainPour(o), inutile = inut.includes(o);
-      return `<div class="bazarL" style="--r:${rareteDe(o).couleur}"><span class="e">${o.emoji}</span><span class="t"><b>${o.nom}</b><br><span class="small">${rareteDe(o).nom} · ${BU().texteStats(o)}</span><br>
-        <span class="small ${g ? 'up' : ''}">${g ? (g.vide ? '▲ emplacement vide chez ' : '▲ mieux pour ') + porteurEmoji(g.x) + ' ' + porteurNom(g.x) : inutile ? 'personne n\'en a besoin' : ''}</span></span>
-        <span class="act">${g ? `<button class="secondaire" data-porter="${o.uid}" data-qui="${g.x}">Équiper</button>` : ''}<button data-vb="${o.uid}">+${BU().RARETES[o.rarete].prix} 🪙</button></span></div>`; };
-    const vendreH = `<div class="bazarTete"><span>${inut.length ? `<b>${inut.length}</b> objet${inut.length > 1 ? 's' : ''} dont personne n'a besoin` : 'Rien d\'inutile dans ton sac.'}</span>
-        ${inut.length ? `<button class="principal" id="bzTout">Tout vendre (+${totalInut} 🪙)</button>` : ''}</div>
-      <p class="small">Les objets portés et les légendaires ne sont jamais vendus d'office. Sac : ${b.sac.length}/${BU().SAC_MAX}.</p>
-      ${libres.length ? libres.map(ligneV).join('') : '<p class="small">Aucun objet libre : tout ce que tu as est porté.</p>'}`;
-    const etal = BU().etalBazar(profil, aujourdhui(), ((profil.histoire && profil.histoire.sceaux) || []).includes('maia') ? 2 : 1);
-    const ligneA = o => { const g = gainPour(o), pris = etal.achetes.includes(o.uid);
-      return `<div class="bazarL${pris ? ' pris' : ''}" style="--r:${rareteDe(o).couleur}"><span class="e">${o.emoji}</span><span class="t"><b>${o.nom}</b><br><span class="small">${rareteDe(o).nom} · ${BU().TYPES[o.type].nom} · ${BU().texteStats(o)}${BU().texteEffet(o) ? ' · ✨ ' + BU().texteEffet(o) : ''}</span><br>
-        <span class="small ${g ? 'up' : ''}">${pris ? '✓ acheté' : g ? '▲ ' + (g.vide ? 'remplirait un emplacement vide chez ' : 'mieux pour ') + porteurEmoji(g.x) + ' ' + porteurNom(g.x) : 'ne surpasse rien de ce que porte ton équipe'}</span></span>
-        <span class="act">${pris ? '' : `<button class="${g ? 'secondaire' : ''}" data-achat="${o.uid}" ${profil.drachmes >= o.prix ? '' : 'disabled'}>${o.prix} 🪙</button>`}</span></div>`; };
-    const acheterH = `<p class="small">L'étal change chaque matin. Tu as ${profil.drachmes} 🪙.</p>` + etal.objets.map(ligneA).join('');
-    ouvrirModale('🏺 Le Bazar', `<div class="ongletsCol bazarOnglets"><button data-bz="vendre" class="${ongletBazar === 'vendre' ? 'on' : ''}">Vendre${inut.length ? ' · ' + inut.length : ''}</button><button data-bz="acheter" class="${ongletBazar === 'acheter' ? 'on' : ''}">Acheter</button></div>` +
-      (ongletBazar === 'vendre' ? vendreH : acheterH) + (retour ? '<button id="bzRetour" style="width:100%;margin-top:10px">Retour</button>' : ''));
-    const R = $('lexiqueCorps'), re = () => ouvrirBazar(retour);
-    R.querySelectorAll('[data-bz]').forEach(x => x.onclick = () => { ongletBazar = x.dataset.bz; SON.jouer('clic'); re(); });
-    if ($('bzTout')) $('bzTout').onclick = () => { const ep = inut.filter(o => o.rarete >= 3).length; if (ep && !confirm('Dont ' + ep + ' objet' + (ep > 1 ? 's' : '') + ' épique' + (ep > 1 ? 's' : '') + '. Tout vendre quand même ?')) return; const r = BU().vendreInutiles(profil, porteursEquipe()); if (r.n) { SON.jouer('amphore'); sauver(); toast('🪙 ' + r.n + ' objet' + (r.n > 1 ? 's' : '') + ' vendu' + (r.n > 1 ? 's' : '') + ' : +' + r.total + ' drachmes.'); majBandeau(); } re(); };
-    R.querySelectorAll('[data-vb]').forEach(x => x.onclick = () => { const o = b.sac.find(y => y.uid === x.dataset.vb); if (!o) return;
-      if (o.rarete >= 3 && !confirm(o.nom + ' est ' + rareteDe(o).nom.toLowerCase() + '. Le vendre pour ' + BU().RARETES[o.rarete].prix + ' drachmes ?')) return;
-      const p = BU().vendre(profil, o.uid); SON.jouer('amphore'); sauver(); toast('🪙 ' + o.nom + ' vendu : +' + p + ' drachmes.'); majBandeau(); re(); });
-    R.querySelectorAll('[data-porter]').forEach(x => x.onclick = () => { if (BU().porter(profil, x.dataset.qui, x.dataset.porter)) { SON.jouer('evolue'); sauver(); toast('🎒 ' + porteurNom(x.dataset.qui) + ' le porte.'); } re(); });
-    R.querySelectorAll('[data-achat]').forEach(x => x.onclick = () => { const o = BU().acheter(profil, x.dataset.achat); if (!o) return;
-      SON.jouer('amphore'); sauver(); majBandeau(); const g = gainPour(o);
-      if (g) { BU().porter(profil, g.x, o.uid); sauver(); toast('🏺 ' + o.nom + ' acheté, et porté par ' + porteurNom(g.x) + '.'); } else toast('🏺 ' + o.nom + ' acheté : il est dans ton sac.');
-      re(); });
-    if ($('bzRetour')) $('bzRetour').onclick = () => { $('modale').classList.remove('visible'); retour(); };
-  }
-  function bazarBoutonHtml() {
-    if (!(window.Butin && profil.activites && A.debloquee(profil, 'forge'))) return '';
-    const n = BU().inutiles(profil, porteursEquipe()).length;
-    return `<button class="bazarBtn" id="btnBazar"><span class="e">🏺</span><span><b>Le Bazar</b><br><span class="small">acheter et vendre l'équipement${n ? ' · ' + n + ' objet' + (n > 1 ? 's' : '') + ' inutile' + (n > 1 ? 's' : '') + ' à vendre' : ''}</span></span>${n ? `<span class="pastilleN">${n}</span>` : ''}</button>`;
-  }
+  // ---------- Le Bazar (module ui-bazar.js) ----------
+  const Bazar = UiBazar({ profil: () => profil, $, P, A, SON, BU, aujourdhui, majBandeau: () => majBandeau(), ouvrirModale: (...a) => ouvrirModale(...a), porteurEmoji: x => porteurEmoji(x), porteurNom: x => porteurNom(x), porteursEquipe: () => porteursEquipe(), rareteDe: o => rareteDe(o), sauver: () => sauver(), toast: t => toast(t) });
+  const ouvrirBazar = (retour, onglet) => Bazar.ouvrir(retour, onglet), bazarBoutonHtml = () => Bazar.boutonHtml();
   // Le sac : tous les objets, du plus précieux au plus modeste ; vente groupée
   function sacHtml() {
     const b = BU().etat(profil), sac = b.sac.slice().sort((p, q) => q.rarete - p.rarete || BU().puissance(q) - BU().puissance(p));
@@ -2416,85 +2315,6 @@
       if (l.uid === P.CHIMERE.id) res[l.uid].nom = profil.chimere.nom;
     });
     return res;
-  }
-  // ---------- Équipe suggérée pour l'épreuve : cartes des héros, créature, renfort et cartes de la Chimère ----------
-  const SOIGNEURS = ['dryade', 'nereide', 'biche'];
-  function ennemisDuJour() { return [...new Set(partie.ep.rencontres.flatMap(r => r.ennemis))].map(id => D.ENNEMIS[id]).filter(Boolean); }
-  // Les meilleures cartes d'un héros contre les ennemis du jour, dans ses emplacements
-  function cartesSuggerees(h, ennemis, dejaPrises) {
-    const k = P.slots(profil, h), mod = D.HEROS.concat(D.CREATURES).find(x => x.id === h); if (!mod) return null;
-    const dispo = mod.competences.filter(c => profil.cartes[c.id] && !c.prouesse && c.type !== 'garde' && c.type !== 'lier');
-    if (dispo.length <= k) return dispo.map(c => c.id);
-    const affHeros = dejaPrises.map(id => (P.carteInfo(id) || {}).carte).filter(c => c && c.affinite);
-    const note = c => {
-      let v = P.valeurCarteChimere(profil, c, null).v;
-      if (c.type === 'attaque' && c.affinite && ennemis.length) v *= ennemis.reduce((s, e) => s + M.multiplicateur(c.affinite, e.affinite), 0) / ennemis.length;
-      if (c.affinite && affHeros.some(x => M.reactionEntre(x.affinite, c.affinite))) v *= 1.12; // combo avec un autre héros
-      return v;
-    };
-    const tri = dispo.map(c => ({ c, v: note(c) })).sort((a, b) => b.v - a.v);
-    const pris = [], affs = {};
-    const prendre = x => { pris.push(x.c); affs[x.c.affinite] = (affs[x.c.affinite] || 0) + 1; };
-    // Indispensables : un soin si le héros en a, et une attaque à 0 Énergie pour ne jamais rester sans rien
-    const soin = tri.find(x => x.c.type === 'soin' || x.c.soin); if (soin && h === 'phaena') prendre(soin);
-    const zero = tri.find(x => x.c.type === 'attaque' && !x.c.cout && !pris.includes(x.c)); if (zero) prendre(zero);
-    while (pris.length < k) {
-      const reste = tri.filter(x => !pris.includes(x.c)); if (!reste.length) break;
-      const nonAtt = pris.filter(c => c.type !== 'attaque').length;
-      const best = reste.map(x => ({ x, v: x.v * Math.pow(0.85, affs[x.c.affinite] || 0) * (x.c.type !== 'attaque' && nonAtt >= Math.floor(k / 2) ? 0.3 : 1) })).sort((a, b) => b.v - a.v)[0].x;
-      prendre(best);
-    }
-    return pris.map(c => c.id);
-  }
-  function equipeSuggeree() {
-    const ennemis = ennemisDuJour(), CH = P.CHIMERE.id, liste = candidatsCreature();
-    const plan = { equipement: {} };
-    ['errant', 'phaena'].forEach(h => { const ids = cartesSuggerees(h, ennemis, Object.values(plan.equipement).flat()); if (ids) plan.equipement[h] = ids; });
-    // Les cartes de chaque créature possible, puis la créature : efficacité et combos du jour, et force réelle
-    liste.forEach(l => { if (l.uid !== CH) { const h = l.uid === 'griffon' ? 'griffon' : l.espece; const ids = cartesSuggerees(h, ennemis, plan.equipement.errant.concat(plan.equipement.phaena)); if (ids) plan.equipement[h] = ids; } });
-    const sauve = profil.equipement; profil.equipement = Object.assign({}, sauve, plan.equipement);
-    const faibles = [...new Set(ennemis.flatMap(e => faiblesses(e.affinite)))];
-    const chimBest = profil.chimere ? P.meilleuresCartesChimere(profil, faibles) : null;
-    const sauveCh = profil.chimere && profil.chimere.cartes; if (chimBest) profil.chimere.cartes = chimBest.cartes;
-    const an = analyseCreatures(liste);
-    const lignes = liste.map(l => ({ l, u: uniteCandidat(l), a: an[l.uid] })).filter(x => x.u);
-    const maxF = Math.max(1, ...lignes.map(x => forceTotale(x.u)));
-    const jourGardien = ennemis.some(e => e.gardien);
-    lignes.forEach(x => { x.score = (x.a ? x.a.score * 0.6 : 0) + 4 * forceTotale(x.u) / maxF + (jourGardien && x.u.fleauGardiens ? 1.5 : 0); });
-    lignes.sort((a, b) => b.score - a.score);
-    profil.equipement = sauve; if (profil.chimere) profil.chimere.cartes = sauveCh;
-    plan.creature = lignes[0] ? lignes[0].l : liste[0];
-    if (plan.creature.uid === CH && chimBest) plan.chimereCartes = chimBest.cartes;
-    // Le renfort : une autre créature liée, de préférence un soigneur si personne ne soigne, sinon la plus efficace et la plus liée
-    const soigne = plan.creature.uid !== CH && SOIGNEURS.includes(plan.creature.espece);
-    const rens = (profil.liens || []).filter(l => l.uid !== plan.creature.uid).map(l => ({ l, v: 2 * P.niveauLien(l) + (an[l.uid] ? an[l.uid].score : 0) + (!soigne && SOIGNEURS.includes(l.espece) ? 6 : 0) })).sort((a, b) => b.v - a.v);
-    plan.renfort = rens[0] ? rens[0].l : null;
-    plan.nomCrea = x => x.uid === 'griffon' ? 'Kelos' : x.uid === CH ? profil.chimere.nom : x.surnom || x.espece;
-    return plan;
-  }
-  function ouvrirEquipeSuggeree() {
-    const plan = equipeSuggeree(), CH = P.CHIMERE.id;
-    const hCrea = plan.creature.uid === 'griffon' ? 'griffon' : plan.creature.uid === CH ? null : plan.creature.espece;
-    const blocs = ['errant', 'phaena'].concat(hCrea ? [hCrea] : []).map(h => {
-      const nouv = plan.equipement[h] || [], avant = profil.equipement[h] || [];
-      const mod = D.HEROS.concat(D.CREATURES).find(x => x.id === h);
-      return `<div class="suggH"><b>${mod.emoji} ${h === 'griffon' ? 'Kelos' : mod.nom}</b><div>${nouv.map(id => { const c = P.carteInfo(id).carte, neuf = !avant.includes(id);
-        return `<span class="suggC${neuf ? ' neuf' : ''}" title="${c.nom}">${c.art || '•'} ${c.nom}</span>`; }).join('')}</div></div>`;
-    }).join('');
-    const chimTxt = plan.chimereCartes ? '<div class="small">Cartes de la Chimère : ' + P.SLOTS_CHIMERE.map(sl => { const c = P.carteInfo(plan.chimereCartes[sl.id]); return c ? c.carte.nom : ''; }).join(' · ') + '</div>' : '';
-    const ennemis = ennemisDuJour();
-    ouvrirModale('🪄 Équipe suggérée', `<p class="small">Contre ${ennemis.map(e => e.emoji + ' ' + e.nom).join(', ')}. Les cartes en <b class="neufT">surbrillance</b> changent.</p>
-      <div class="suggH"><b>🐾 Créature</b> ${echapper(plan.nomCrea(plan.creature))}${chimTxt}</div>
-      <div class="suggH"><b>🐾 Renfort</b> ${plan.renfort ? echapper(plan.nomCrea(plan.renfort)) : 'aucun'}</div>${blocs}
-      <button class="principal" id="suggOk" style="width:100%;margin-top:8px">Prendre cette équipe</button><button id="suggNon" style="width:100%;margin-top:6px">Garder la mienne</button>`);
-    $('suggOk').onclick = () => {
-      P.choisirLien(profil, plan.creature.uid);
-      Object.keys(plan.equipement).forEach(h => { profil.equipement[h] = plan.equipement[h].slice(); });
-      if (plan.chimereCartes) profil.chimere.cartes = Object.assign({}, plan.chimereCartes);
-      profil.renfort = plan.renfort ? plan.renfort.uid : null;
-      sauver(); SON.jouer('niveau'); $('modale').classList.remove('visible'); ouvrirCollection(true); toast('🪄 Équipe prête pour l\'épreuve');
-    };
-    $('suggNon').onclick = () => $('modale').classList.remove('visible');
   }
   function conseilHtml(an, liste) {
     const best = liste.map(l => ({ l, a: an[l.uid] })).filter(x => x.a).sort((x, y) => y.a.score - x.a.score)[0];
@@ -3681,5 +3501,5 @@
   majPastilleCorbeau(); setTimeout(relever, 2500); setTimeout(verifierScript, 4000);
   // Accessibilité : les boutons-icônes annoncent leur rôle à la lecture d'écran (leur info-bulle sert de libellé)
   const libeller = racine => racine.querySelectorAll('button[title]:not([aria-label])').forEach(b => b.setAttribute('aria-label', b.title));
-  libeller(document); new MutationObserver(() => libeller(document)).observe(document.body, { childList: true, subtree: true });
+  let tLib = null; libeller(document); new MutationObserver(() => { clearTimeout(tLib); tLib = setTimeout(() => libeller(document), 600); }).observe(document.body, { childList: true, subtree: true }); // regroupé : pas de coût pendant les animations
 })();
