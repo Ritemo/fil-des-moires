@@ -653,7 +653,7 @@
     if (r.erreur || !r.liste) return cacheAutres ? cacheAutres.liste : [];
     const moi = (S.conf() && S.conf().joueur) || '';
     const liste = r.liste.filter(j => j.joueur !== undefined ? j.joueur !== moi : j.nom !== profil.pseudo)
-      .map(j => ({ nom: j.nom, joueur: j.joueur, niveau: j.niveau, jour: j.jour, titan: j.act && j.act.titan, titanPrec: j.act && j.act.titanPrec, trophees: j.act && j.act.trophees, labyrinthe: j.act && j.act.labyrinthe, fiche: j.fiche ? Object.assign({}, j.fiche, { niveau: j.niveau, activites: j.act }) : null }));
+      .map(j => ({ nom: j.nom, joueur: j.joueur, niveau: j.niveau, jour: j.jour, derniere: j.derniereDate, titan: j.act && j.act.titan, titanPrec: j.act && j.act.titanPrec, trophees: j.act && j.act.trophees, labyrinthe: j.act && j.act.labyrinthe, fiche: j.fiche ? Object.assign({}, j.fiche, { niveau: j.niveau, activites: j.act }) : null }));
     cacheAutres = { date: aujourdhui(), t: Date.now(), liste };
     return liste;
   }
@@ -685,7 +685,7 @@
   // Les réserves qui débordent : un conseil de l'Agora (il n'encombre plus l'accueil)
   function surplusAgoraHtml() {
     const m = (profil.activites && profil.activites.materiaux) || {}, tot = Object.values(m).reduce((x, y) => x + y, 0);
-    return tot >= 300 || profil.drachmes >= 600 ? `<div class="surplusA"><span>📦 Tes réserves débordent (${profil.drachmes} 🪙, ${tot} matériaux) : éveille tes cartes, ou envoie un colis.</span><button data-act="forge">Atelier</button></div>` : '';
+    return tot >= 300 || profil.drachmes >= 600 ? `<div class="surplusA"><span>📦 Tes réserves débordent (${profil.drachmes} 🪙, ${tot} matériaux) : éveille tes cartes, troque-les au Bazar, ou envoie un colis.</span><button data-act="forge">Atelier</button></div>` : '';
   }
   function brancherAgora(racine) {
     if (racine.querySelector('#btnBazar')) racine.querySelector('#btnBazar').onclick = () => { SON.jouer('page'); ouvrirBazar(); };
@@ -1091,6 +1091,22 @@
       texte: "L'automate a 🛡️ la provocation : tant qu'il tient, tes coups simples le visent. Abats-le d'abord. Touche longtemps une carte ennemie pour lire sa fiche.",
       ok: () => partie.etat.fini === 'victoire' }
   ];
+  // Leçon du jour : proposée en préparation seulement quand elle servirait pour cette épreuve, et pas encore réussie
+  function leconDuJourHtml() {
+    if (!partie || partie.mode || partie.echo || profil.joursJoues < 4) return '';
+    const faites = profil.lecons || {}, ens = ennemisDuJour();
+    const besoin = ens.some(e => (e.competences || []).some(c => c.chaque)) ? 'interrompre' : ens.some(e => e.role === 'protecteur') ? 'provocation' : ens.some(e => e.gardien) ? 'garde' : 'reaction';
+    const l = LECONS.find(x => x.id === besoin); if (!l || faites[l.id]) return '';
+    return `<div class="conseilJour">${l.emoji} Utile aujourd'hui : la leçon « ${l.nom} » (une minute, ${RECOMPENSE_LECON} 🪙 la première fois). <button class="calme" id="leconJour" data-l="${l.id}" style="min-height:32px;padding:4px 10px;margin-left:6px">Essayer</button></div>`;
+  }
+  // Périls : des difficultés à choisir avant de partir, contre plus de récompenses
+  function perilsHtml() {
+    if (!partie || partie.mode || partie.echo || partie.express || profil.joursJoues < 6) return '';
+    const l = partie.perils || [], possibles = P.perilsPossibles(partie.ep), b = P.bonusPerils(l);
+    return `<details class="autres perils" ${l.length ? 'open' : ''}><summary>⚠️ Périls ${l.length ? '· ' + l.length + ' choisi' + (l.length > 1 ? 's' : '') + ' · +' + Math.round(100 * b) + ' % de récompenses' : '(facultatif) · plus dur, mieux payé'}</summary>
+      <div class="pastilles">${possibles.map(p => `<button class="peril ${l.includes(p.id) ? 'on' : ''}" data-peril="${p.id}" title="${p.desc}">${p.icone} ${p.nom} <span class="f">+${Math.round(100 * p.bonus)} %</span></button>`).join('')}</div>
+      <p class="small">${l.length ? l.map(id => { const p = P.PERILS.find(x => x.id === id); return p.icone + ' ' + p.desc; }).join(' · ') : 'Touche un Péril pour l\'ajouter. En cas de victoire : plus de drachmes et d\'expérience, et un nœud rouge sur la tapisserie.'}</p></details>`;
+  }
   const RECOMPENSE_LECON = 40;
   function ouvrirEntrainement() {
     const faites = profil.lecons || {};
@@ -1176,10 +1192,11 @@
 
   // ----- Annonce des nouveautés (une fois, à partir du 19 novembre 2026) -----
   // « Quoi de neuf » : une carte courte, une seule fois, à la première ouverture après une mise à jour importante
-  const QUOI_DE_NEUF = { cle: '1.59', titre: 'Quoi de neuf', points: [
-    ['🏺', 'Le Bazar', 'dans l\'Agora (ou l\'onglet Équipement) : vends d\'un geste le butin qui ne sert à personne, et achète à l\'étal du jour.'],
-    ['🐉', 'Chimère et Kelos', 'choisis les cartes de ta Chimère, nourris-la, libère-la quand Kelos la dépasse. Kelos grandit à chaque épreuve (🪶 rangs d\'orage) et frappe fort les Gardiens.'],
-    ['🪄', 'Préparation plus simple', 'Équipe suggérée en un geste, comparateur de créatures, 4 cartes par personnage, et des copies de secours de ta partie sur le téléphone (Réglages).']
+  const QUOI_DE_NEUF = { cle: '1.61', titre: 'Quoi de neuf', points: [
+    ['⚠️', 'Les Périls', 'en préparation, choisis des difficultés en plus (ennemis robustes, Disette, Rage du Gardien…) : plus de drachmes et d\'expérience, et un nœud rouge sur ta tapisserie.'],
+    ['🏺', 'Le Bazar', 'dans l\'Agora : vends d\'un geste le butin inutile, achète à l\'étal du jour, troque tes matériaux ou offre-les contre une bénédiction d\'un jour.'],
+    ['🐉', 'Chimère et Kelos', 'choisis les cartes de ta Chimère, nourris-la, libère-la quand Kelos la dépasse. Kelos grandit à chaque épreuve et frappe fort les Gardiens.'],
+    ['🧵', 'Le fil partagé', 'les jours où vous jouez tous les deux, +15 % de drachmes. Et en préparation : Équipe suggérée, leçon utile du jour, étoiles expliquées.']
   ] };
   function annoncerQuoiDeNeuf() {
     if (!profil.joursJoues || profil.vus.quoiNeuf === QUOI_DE_NEUF.cle) return false;
@@ -1625,7 +1642,7 @@
     };
     return true;
   }
-  $('versionJeu').innerHTML = 'Version 1.60.1 · illustrations Fluent Emoji (MIT)<br>Décors : peintures du domaine public (Chichkine, Friedrich, Böcklin, von Klenze), Wikimedia Commons';
+  $('versionJeu').innerHTML = 'Version 1.61.0 · illustrations Fluent Emoji (MIT)<br>Décors : peintures du domaine public (Chichkine, Friedrich, Böcklin, von Klenze), Wikimedia Commons';
   $('reglagesOk').onclick = () => { if (partie && ecranAvantReglages) ecran(ecranAvantReglages); else accueil(); };
   $('reglageClotho').onchange = e => { profil.clotho = e.target.value; sauver(); };
 
@@ -1827,6 +1844,9 @@
       ennemis: partie.mode ? copie(partie.ennemis) : P.ennemisPourJoueur(r, profil, partie.jour), reprise: partie.reprise, gloire: partie.gloire,
       gloireActive: partie.mode ? false : partie.ep.gloire, secondSouffle: partie.mode ? false : P.secondSouffle(profil), lienBonus: partie.mode ? {} : lienDuJour(),
       renfort: partie.mode === 'lecon' ? null : P.renfortDuJoueur(profil) });
+    // Périls choisis en préparation, et bénédiction du jour (offrande de matériaux au Bazar)
+    if (!partie.mode && !partie.echo && (partie.perils || []).length) P.appliquerPerils(partie.etat, partie.perils, partie.rencontre === 0);
+    if (!partie.mode && P.appliquerBenediction(partie.etat, profil, aujourdhui()) && partie.rencontre === 0) setTimeout(() => toast('✨ ' + P.BENEDICTIONS[profil.benediction.mat].nom + ' : ' + P.BENEDICTIONS[profil.benediction.mat].desc), 900);
     // Soutien de Clotho : après une défaite contre ce Gardien, l'équipe revient un peu plus forte
     const rev = !partie.mode && !partie.echo && profil.revanche ? Math.max(0, ...partie.etat.unites.filter(u => u.camp === 'ennemi' && u.gardien).map(u => profil.revanche[u.id] || 0)) : 0;
     if (rev > 0) {
@@ -1945,6 +1965,11 @@
       profil.rangs = rangs; profil.joursJoues = partie.jour; profil.derniereDate = auj;
       g = P.gains(victoire, etoiles);
       g = P.bonusDuJour(g, partie.ep);
+      // Périls bravés : plus de récompenses (seulement en cas de victoire)
+      const bp = victoire ? P.bonusPerils(partie.perils) : 0;
+      if (bp) { g.drachmes = Math.round(g.drachmes * (1 + bp)); g.xp = Math.round(g.xp * (1 + bp)); rang.perils = partie.perils.length; setTimeout(() => toast('⚠️ Périls bravés : +' + Math.round(100 * bp) + ' % de drachmes et d\'expérience'), 1800); }
+      // Fil partagé : l'autre tisserand a joué aujourd'hui aussi
+      if (profil.filPartage === auj) { g.drachmes = Math.round(g.drachmes * (1 + P.FIL_PARTAGE)); rang.partage = true; }
       if (victoire) {
         const msgLien = pl => '🔗 ' + (pl.lien.surnom || pl.lien.espece) + ' : lien de niveau ' + pl.niveau + ' (+' + 5 * (pl.niveau - 1) + ' % de PV et d\'attaque)' + (pl.carte ? '. Nouvelle carte : ' + pl.carte.art + ' ' + pl.carte.nom + ' !' : '');
         const pl = P.progresserLien(profil); if (pl) setTimeout(() => toast(msgLien(pl)), 2500);
@@ -2333,7 +2358,7 @@
     $('btnColOk').style.display = preparation ? 'block' : 'none';
     if (preparation) {
       const ens = [...new Set(partie.ep.rencontres.flatMap(r => r.ennemis))].map(id => D.ENNEMIS[id]).filter(Boolean);
-      $('colMenace').innerHTML = '<div class="pastilles">' + ens.map(e => `<span class="pastille" title="${e.nom}, faible contre ${listeAff(faiblesses(e.affinite))}">${e.emoji} ${e.nom} ${aff(e.affinite).icone}<span class="f">faible : ${faiblesses(e.affinite).map(f => aff(f).icone).join('')}</span></span>`).join('') + '</div><span class="aide">Touche une carte pour voir ce qu\'elle fait, puis l\'équiper ou la retirer.</span>';
+      $('colMenace').innerHTML = '<div class="small" style="color:var(--or);margin-bottom:4px">★★★ si personne de l\'équipe ne tombe · ★★ si un seul tombe</div><div class="pastilles">' + ens.map(e => `<span class="pastille" title="${e.nom}, faible contre ${listeAff(faiblesses(e.affinite))}">${e.emoji} ${e.nom} ${aff(e.affinite).icone}<span class="f">faible : ${faiblesses(e.affinite).map(f => aff(f).icone).join('')}</span></span>`).join('') + '</div><span class="aide">Touche une carte pour voir ce qu\'elle fait, puis l\'équiper ou la retirer.</span>';
     } else $('colMenace').innerHTML = '<span class="aide">Touche une carte pour voir son détail, l\'améliorer ou l\'équiper. ✓ = équipée.</span>';
     const heros = P.herosDisponibles(profil);
     const CH = P.CHIMERE.id;
@@ -2375,7 +2400,7 @@
       : ongletCol === 'chimere' ? chimereCollectionHtml()
       : ongletCol === 'creatures' ? boutonEnclos + crea.map(groupe).join('')
       : (ongletCol === 'griffon' ? kelosOrageHtml() : '') + groupe(herosL.find(h => h.id === ongletCol));
-    $('colListe').innerHTML = boutonSugg + blocCreature + `<div class="ongletsCol">${tabs.map(t => `<button data-oc="${t.id}" class="${t.id === ongletCol ? 'on' : ''}">${t.txt}</button>`).join('')}</div>` + corps;
+    $('colListe').innerHTML = boutonSugg + (preparation ? leconDuJourHtml() + perilsHtml() : '') + blocCreature + `<div class="ongletsCol">${tabs.map(t => `<button data-oc="${t.id}" class="${t.id === ongletCol ? 'on' : ''}">${t.txt}</button>`).join('')}</div>` + corps;
     const rouvrir = () => { $('modale').classList.remove('visible'); ouvrirCollection(preparation); };
     $('colListe').querySelectorAll('details.autres').forEach(d => d.ontoggle = () => { autresOuverts[d.dataset.h] = d.open; });
     $('colListe').querySelectorAll('[data-oc]').forEach(b => b.onclick = () => { ongletCol = b.dataset.oc; SON.jouer('clic'); ouvrirCollection(preparation); $('colListe').scrollIntoView(); });
@@ -2388,6 +2413,12 @@
     if ($('voirComparer')) $('voirComparer').onclick = () => ouvrirComparateur();
     if ($('colComparer')) $('colComparer').onclick = () => ouvrirComparateur();
     if ($('equipeSugg')) $('equipeSugg').onclick = () => ouvrirEquipeSuggeree();
+    $('colListe').querySelectorAll('[data-peril]').forEach(b => b.onclick = () => {
+      const id = b.dataset.peril, l = partie.perils = partie.perils || [];
+      if (l.includes(id)) l.splice(l.indexOf(id), 1); else l.push(id);
+      SON.jouer('clic'); ouvrirCollection(true);
+    });
+    if ($('leconJour')) $('leconJour').onclick = () => { const l = LECONS.find(x => x.id === $('leconJour').dataset.l); if (l) { toast('🎯 L\'épreuve du jour t\'attendra.'); lancerLecon(l); } };
     if ($('colConseilChim')) $('colConseilChim').onclick = () => ouvrirConseilChimere();
     if ($('colNourrir')) $('colNourrir').onclick = () => { if (P.nourrirChimere(profil)) { SON.jouer('evolue'); sauver(); majBandeau(); toast('🍖 ' + profil.chimere.nom + ' se renforce (' + profil.chimere.nourrie + '/' + P.NOURRIR.max + ')'); ouvrirCollection(modePreparation); } };
     if ($('colLiberer')) $('colLiberer').onclick = () => {
@@ -2893,6 +2924,9 @@
   function afficher(acteur) {
     const etat = partie.etat;
     acteur = acteur || M.acteurSuivant(etat);
+    // Étoiles en jeu : 3 tant que personne ne tombe (sur toute l'épreuve)
+    if ($('etoilesLive')) { const n = partie.mode ? 0 : Math.max(1, 3 - Math.min(2, etat.unites.filter(u => u.camp === 'allie' && u.ko).length));
+      $('etoilesLive').innerHTML = partie.mode ? '' : '★'.repeat(n) + '<span class="p">' + '★'.repeat(3 - n) + '</span>'; }
     $('ennemis').innerHTML = etat.unites.filter(u => u.camp === 'ennemi').map(u => carte(u, acteur)).join('');
     $('allies').innerHTML = etat.unites.filter(u => u.camp === 'allie').map(u => carte(u, acteur)).join('') + renfortHtml(etat);
     // PV fantômes : la barre réelle descend vite, la trace claire suit plus lentement
@@ -3498,6 +3532,16 @@
   $('etatSync').textContent = LIBELLES_SYNC[S.conf() ? 'envoi' : 'local'];
   if (recalee) { recalee = false; sauver(); }
   if (!rejoindre()) { synchroniser(); setTimeout(annoncerNouveautes, 1200); }
+  // Fil partagé : si l'autre tisserand a joué aujourd'hui, les épreuves du jour rapportent +15 % de drachmes
+  async function verifierFilPartage() {
+    try {
+      const auj = aujourdhui(); if (profil.filPartage === auj) return;
+      const a = (await autresJoueurs(true)).find(j => j.derniere === auj); if (!a) return;
+      profil.filPartage = auj; sauver();
+      toast('🧵 Fil partagé : ' + a.nom + ' a joué aujourd\'hui. Tes épreuves du jour rapportent +' + Math.round(100 * P.FIL_PARTAGE) + ' % de drachmes.');
+    } catch (e) { /* hors ligne : tant pis */ }
+  }
+  setTimeout(verifierFilPartage, 6000);
   majPastilleCorbeau(); setTimeout(relever, 2500); setTimeout(verifierScript, 4000);
   // Accessibilité : les boutons-icônes annoncent leur rôle à la lecture d'écran (leur info-bulle sert de libellé)
   const libeller = racine => racine.querySelectorAll('button[title]:not([aria-label])').forEach(b => b.setAttribute('aria-label', b.title));

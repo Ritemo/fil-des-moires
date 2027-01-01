@@ -232,6 +232,60 @@
     return ex[0];
   }
   // Passifs de Voie (Errant) et de Serments (toute l'équipe)
+  // ---------- Périls : des difficultés qu'on choisit avant l'épreuve, contre plus de récompenses ----------
+  const PERILS = [
+    { id: 'robustes', icone: '🛡️', nom: 'Ennemis robustes', desc: '+25 % de PV pour les ennemis', bonus: 0.2 },
+    { id: 'feroces', icone: '⚔️', nom: 'Ennemis féroces', desc: '+15 % d\'attaque pour les ennemis', bonus: 0.2 },
+    { id: 'disette', icone: '🔹', nom: 'Disette', desc: 'tes héros commencent chaque combat avec 1 Énergie de moins', bonus: 0.15 },
+    { id: 'sansGloire', icone: '🏆', nom: 'Sans Gloire', desc: 'pas de prouesse de Gloire', bonus: 0.15, siGloire: true },
+    { id: 'rage', icone: '👑', nom: 'Rage du Gardien', desc: 'le Gardien est enragé dès le début (+25 % de dégâts)', bonus: 0.25, siGardien: true }
+  ];
+  function perilsPossibles(ep) {
+    const gardien = (ep.rencontres || []).some(r => r.ennemis.some(id => (D.ENNEMIS[id] || {}).gardien));
+    return PERILS.filter(p => (!p.siGardien || gardien) && (!p.siGloire || ep.gloire));
+  }
+  const bonusPerils = ids => (ids || []).reduce((s, id) => s + ((PERILS.find(p => p.id === id) || {}).bonus || 0), 0);
+  // Applique les Périls à un combat tout juste créé
+  function appliquerPerils(etat, ids, premiereRencontre) {
+    const a = new Set(ids || []);
+    etat.unites.forEach(u => {
+      if (u.camp === 'ennemi') {
+        if (a.has('robustes')) { u.pvMax = Math.round(u.pvMax * 1.25); u.pv = Math.round(u.pv * 1.25); }
+        if (a.has('feroces')) u.attaque = Math.round(u.attaque * 1.15);
+        if (a.has('rage') && u.gardien) u.enrage = true;
+      } else if (u.camp === 'allie' && a.has('disette')) u.energie = Math.max(0, (u.energie || 0) - 1);
+    });
+    if (a.has('sansGloire')) etat.gloireActive = false;
+    return etat;
+  }
+
+  // ---------- Troc et offrandes : les matériaux qui s'entassent deviennent utiles ----------
+  const TROC = { lot: 10, drachmes: 5 };               // 10 matériaux d'un type contre 5 drachmes
+  const BENEDICTIONS = {
+    airain: { nom: "Peau d'airain", desc: '+3 de défense pour toute l\'équipe', cout: 30, appliquer: u => { u.defense += 3; } },
+    olivier: { nom: 'Rameau d\'Athéna', desc: '+10 % de PV pour toute l\'équipe', cout: 30, appliquer: u => { u.pvMax = Math.round(u.pvMax * 1.1); u.pv = Math.round(u.pv * 1.1); } },
+    laine: { nom: 'Fil de Clotho', desc: '+1 Énergie au début de chaque combat', cout: 30, appliquer: u => { u.energie = (u.energie || 0) + 1; } },
+    eclat: { nom: 'Regard de l\'oracle', desc: '+8 % de coups critiques', cout: 30, appliquer: u => { u.critBonus = (u.critBonus || 0) + 0.08; } },
+    perle: { nom: 'Faveur de Thétis', desc: '+10 % d\'attaque pour toute l\'équipe', cout: 30, appliquer: u => { u.attaque = Math.round(u.attaque * 1.1); } }
+  };
+  function troquer(profil, mat, lots) {
+    const m = (profil.activites && profil.activites.materiaux) || {}, n = Math.min(lots, Math.floor((m[mat] || 0) / TROC.lot));
+    if (n <= 0) return 0;
+    m[mat] -= n * TROC.lot; profil.drachmes = (profil.drachmes || 0) + n * TROC.drachmes; return n * TROC.drachmes;
+  }
+  function offrir(profil, mat, date) {
+    const m = (profil.activites && profil.activites.materiaux) || {}, b = BENEDICTIONS[mat];
+    if (!b || (m[mat] || 0) < b.cout || (profil.benediction && profil.benediction.date === date)) return false;
+    m[mat] -= b.cout; profil.benediction = { date, mat }; return true;
+  }
+  function appliquerBenediction(etat, profil, date) {
+    const b = profil.benediction && profil.benediction.date === date && BENEDICTIONS[profil.benediction.mat];
+    if (b) etat.unites.filter(u => u.camp === 'allie').forEach(b.appliquer);
+    return !!b;
+  }
+  // Le fil partagé : les jours où les deux tisserands jouent, chacun gagne +15 % de drachmes
+  const FIL_PARTAGE = 0.15;
+
   // ---------- Garde-fou des sauvegardes : une partie abîmée n'est jamais enregistrée ni envoyée ----------
   function validerProfil(p) {
     const pb = [], nombre = (v, nom, min) => { if (typeof v !== 'number' || !isFinite(v) || (min != null && v < min)) pb.push(nom); };
@@ -827,6 +881,7 @@
     choixEnAttente, choisirVoie, choisirSerment, gloireDepart, secondSouffle, appliquerPassifs,
     QUALITES, ROUTE, offrandeDisponible, ouvrirOffrande, remplirAmphore, qualiteSerie, prochainPalier, reclamerRoute, ecartJours,
     NOURRIR, LIBERER, HERITAGE, FLEAU_GARDIENS, peutNourrir, nourrirChimere, libererChimere, heritageChimere, forgeKelos, valeurCarteChimere, meilleuresCartesChimere, SLOTS_CHIMERE, optionsCarteChimere, choisirCarteChimere, KELOS, PALIERS_KELOS, rangKelos, bonusKelos, gagnerPlumes,
+    PERILS, perilsPossibles, bonusPerils, appliquerPerils, TROC, BENEDICTIONS, troquer, offrir, appliquerBenediction, FIL_PARTAGE,
     validerProfil, NIVEAU_MAX_CARTE, NIVEAU_MAX_EQUIPE, SLOTS, slots, ramenerA4, NIVEAU_CARTE_LIEN, apprendreCarteLien, renfortLien, renfortDuJoueur, CHIMERE, PARTIES, ATTRIBUTS, BUTS_CHIMERE, apportPartie, suggestionChimere, nomChimere, modeleChimere, peutForger, forgerChimere, chimereDuJoueur, bonusSacrifice, EVEIL_MAX, EVEIL_BONUS, PRIX_EXEMPLAIRE, coutEveil, drachmesEveil, peutEveiller, eveiller, SEUILS_LIEN, niveauLien, progresserLien, LIENS_MAX, TRAITS, trait, lienActif, choisirLien, libererLien, NOMS_RARETE, COULEURS_RARETE,
     initialiser, rarete, carteInfo, coutAmelioration, peutAmeliorer, ameliorer, basculerEquipement,
     equipeDuJoueur, ennemisPourJoueur, bonusButin, COMPENSATION_BUTIN, butin, xpPourNiveau, gains, ajouterXp, herosDisponibles, genererDon, appliquerDon,

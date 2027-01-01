@@ -31,8 +31,18 @@
           <span class="small ${g ? 'up' : ''}">${pris ? '✓ acheté' : g ? '▲ ' + (g.vide ? 'remplirait un emplacement vide chez ' : 'mieux pour ') + porteurEmoji(g.x) + ' ' + porteurNom(g.x) : 'ne surpasse rien de ce que porte ton équipe'}</span></span>
           <span class="act">${pris ? '' : `<button class="${g ? 'secondaire' : ''}" data-achat="${o.uid}" ${profil.drachmes >= o.prix ? '' : 'disabled'}>${o.prix} 🪙</button>`}</span></div>`; };
       const acheterH = `<p class="small">L'étal change chaque matin. Tu as ${profil.drachmes} 🪙.</p>` + etal.objets.map(ligneA).join('');
-      ouvrirModale('🏺 Le Bazar', `<div class="ongletsCol bazarOnglets"><button data-bz="vendre" class="${ongletBazar === 'vendre' ? 'on' : ''}">Vendre${inut.length ? ' · ' + inut.length : ''}</button><button data-bz="acheter" class="${ongletBazar === 'acheter' ? 'on' : ''}">Acheter</button></div>` +
-        (ongletBazar === 'vendre' ? vendreH : acheterH) + (retour ? '<button id="bzRetour" style="width:100%;margin-top:10px">Retour</button>' : ''));
+      // Troc et offrandes : les matériaux qui s'entassent deviennent des drachmes ou une bénédiction du jour
+      const mats = (profil.activites && profil.activites.materiaux) || {}, auj = aujourdhui(), ben = profil.benediction && profil.benediction.date === auj ? profil.benediction.mat : null;
+      const trocH = `<p class="small">Troc : ${P.TROC.lot} matériaux contre ${P.TROC.drachmes} 🪙. Tu as ${profil.drachmes} 🪙.</p>` +
+        Object.entries(A.MATERIAUX).map(([id, m]) => { const n = mats[id] || 0, lots = Math.floor(n / P.TROC.lot), garde = Math.max(0, lots - 5);
+          return `<div class="bazarL" style="--r:#8a7050"><span class="e">${m.emoji}</span><span class="t"><b>${m.nom}</b><br><span class="small">${n} en réserve</span></span>
+            <span class="act"><button data-troc="${id}" data-n="1" ${lots ? '' : 'disabled'}>×${P.TROC.lot} → ${P.TROC.drachmes} 🪙</button>${garde ? `<button data-troc="${id}" data-n="${garde}" title="garde ${5 * P.TROC.lot} en réserve">Tout sauf ${5 * P.TROC.lot} → ${garde * P.TROC.drachmes} 🪙</button>` : ''}</span></div>`; }).join('') +
+        `<h3 class="sectionT">Offrandes <span class="small">une bénédiction par jour, pour toutes tes épreuves du jour</span></h3>` +
+        Object.entries(P.BENEDICTIONS).map(([id, b]) => { const m = A.MATERIAUX[id], ok = (mats[id] || 0) >= b.cout && !ben;
+          return `<div class="bazarL${ben === id ? ' pris' : ''}" style="--r:#c9a24a"><span class="e">${m.emoji}</span><span class="t"><b>${b.nom}</b><br><span class="small">${b.desc}</span></span>
+            <span class="act">${ben === id ? '<span class="small up">✓ active aujourd\'hui</span>' : `<button class="secondaire" data-offrir="${id}" ${ok ? '' : 'disabled'}>${b.cout} ${m.emoji}</button>`}</span></div>`; }).join('');
+      ouvrirModale('🏺 Le Bazar', `<div class="ongletsCol bazarOnglets"><button data-bz="vendre" class="${ongletBazar === 'vendre' ? 'on' : ''}">Vendre${inut.length ? ' · ' + inut.length : ''}</button><button data-bz="acheter" class="${ongletBazar === 'acheter' ? 'on' : ''}">Acheter</button><button data-bz="troc" class="${ongletBazar === 'troc' ? 'on' : ''}">Troc et offrandes</button></div>` +
+        (ongletBazar === 'vendre' ? vendreH : ongletBazar === 'troc' ? trocH : acheterH) + (retour ? '<button id="bzRetour" style="width:100%;margin-top:10px">Retour</button>' : ''));
       const R = $('lexiqueCorps'), re = () => ouvrirBazar(retour);
       R.querySelectorAll('[data-bz]').forEach(x => x.onclick = () => { ongletBazar = x.dataset.bz; SON.jouer('clic'); re(); });
       if ($('bzTout')) $('bzTout').onclick = () => { const ep = inut.filter(o => o.rarete >= 3).length; if (ep && !confirm('Dont ' + ep + ' objet' + (ep > 1 ? 's' : '') + ' épique' + (ep > 1 ? 's' : '') + '. Tout vendre quand même ?')) return; const r = BU().vendreInutiles(profil, porteursEquipe()); if (r.n) { SON.jouer('amphore'); sauver(); toast('🪙 ' + r.n + ' objet' + (r.n > 1 ? 's' : '') + ' vendu' + (r.n > 1 ? 's' : '') + ' : +' + r.total + ' drachmes.'); majBandeau(); } re(); };
@@ -40,6 +50,8 @@
         if (o.rarete >= 3 && !confirm(o.nom + ' est ' + rareteDe(o).nom.toLowerCase() + '. Le vendre pour ' + BU().RARETES[o.rarete].prix + ' drachmes ?')) return;
         const p = BU().vendre(profil, o.uid); SON.jouer('amphore'); sauver(); toast('🪙 ' + o.nom + ' vendu : +' + p + ' drachmes.'); majBandeau(); re(); });
       R.querySelectorAll('[data-porter]').forEach(x => x.onclick = () => { if (BU().porter(profil, x.dataset.qui, x.dataset.porter)) { SON.jouer('evolue'); sauver(); toast('🎒 ' + porteurNom(x.dataset.qui) + ' le porte.'); } re(); });
+      R.querySelectorAll('[data-troc]').forEach(x => x.onclick = () => { const g = P.troquer(profil, x.dataset.troc, +x.dataset.n); if (!g) return; SON.jouer('amphore'); sauver(); majBandeau(); toast('🪙 Troc : +' + g + ' drachmes.'); re(); });
+      R.querySelectorAll('[data-offrir]').forEach(x => x.onclick = () => { if (!P.offrir(profil, x.dataset.offrir, aujourdhui())) return; const b = P.BENEDICTIONS[x.dataset.offrir]; SON.jouer('evolue'); sauver(); toast('✨ ' + b.nom + ' : ' + b.desc + ', pour toutes tes épreuves d\'aujourd\'hui.'); re(); });
       R.querySelectorAll('[data-achat]').forEach(x => x.onclick = () => { const o = BU().acheter(profil, x.dataset.achat); if (!o) return;
         SON.jouer('amphore'); sauver(); majBandeau(); const g = gainPour(o);
         if (g) { BU().porter(profil, g.x, o.uid); sauver(); toast('🏺 ' + o.nom + ' acheté, et porté par ' + porteurNom(g.x) + '.'); } else toast('🏺 ' + o.nom + ' acheté : il est dans ton sac.');

@@ -170,6 +170,11 @@
         x.fillStyle = 'rgba(0,0,0,.28)'; x.fillRect(xx, y + h - 1.2, w, 1.2);
         if (q === 'parfait' && z > 0.93) { x.fillStyle = 'rgba(255,236,170,.95)'; x.fillRect(xx + w / 2 - 1, y + h / 2 - 1, 2.4, 2.4); }
       }
+      // Périls bravés : un nœud rouge à chaque lisière du rang ; fil partagé : un point d'argent
+      if (r && r.victoire && r.perils && limite >= COLS) {
+        x.fillStyle = '#d0302a'; [CADRE + w * 0.5, W - CADRE - w * 0.5].forEach(cx => { x.beginPath(); x.arc(cx, y + h / 2, Math.min(w, h) * 0.42, 0, 7); x.fill(); });
+      }
+      if (r && r.partage && limite >= COLS) { x.fillStyle = 'rgba(220,230,240,.9)'; x.fillRect(W / 2 - 1.5, y + h / 2 - 1.5, 3, 3); }
       // fils qui pendent sous un rang raté
       if (q === 'echec') {
         x.strokeStyle = 'rgba(150,130,110,.8)'; x.lineWidth = 1;

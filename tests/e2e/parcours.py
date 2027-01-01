@@ -73,6 +73,10 @@ def main():
                 pg.on('dialog', lambda d: d.accept())
                 clic('#bzTout'); pg.wait_for_timeout(300)
                 n1 = pg.evaluate("JSON.parse(localStorage.getItem('fdm_profil')).activites.butin.sac.length")
+                clic('[data-bz=troc]'); pg.wait_for_timeout(300); verifier(pg, 'bazar troc', erreurs)
+                m0 = pg.evaluate("JSON.parse(localStorage.getItem('fdm_profil')).drachmes"); clic('[data-troc]:not([disabled])'); pg.wait_for_timeout(300)
+                if pg.evaluate("JSON.parse(localStorage.getItem('fdm_profil')).drachmes") <= m0: echecs.append('troc sans effet')
+                clic('[data-offrir]:not([disabled])'); pg.wait_for_timeout(300); verifier(pg, 'bazar offrande', erreurs)
                 clic('[data-bz=acheter]'); pg.wait_for_timeout(300); verifier(pg, 'bazar acheter', erreurs)
                 d0 = pg.evaluate("JSON.parse(localStorage.getItem('fdm_profil')).drachmes")
                 clic('[data-achat]:not([disabled])'); pg.wait_for_timeout(300)
@@ -93,12 +97,14 @@ def main():
                 pg.wait_for_timeout(500)
             verifier(pg, 'préparation', erreurs)
             clic('#voirComparer'); pg.wait_for_timeout(400); verifier(pg, 'comparateur', erreurs); fermer()
+            clic('.perils summary'); clic('[data-peril=robustes]'); pg.wait_for_timeout(300); verifier(pg, 'périls', erreurs)
+            if not pg.evaluate("!!document.querySelector('[data-peril=robustes].on')"): echecs.append('Péril non sélectionné')
             clic('#equipeSugg'); pg.wait_for_timeout(400); verifier(pg, 'équipe suggérée', erreurs)
             clic('#suggOk'); pg.wait_for_timeout(400); verifier(pg, 'équipe suggérée appliquée', erreurs); fermer()
             clic('#btnColOk'); pg.wait_for_timeout(1500)
             fini = False; dernier = ''
             for _ in range(2400):
-                st = pg.evaluate("""(()=>{
+                st = pg.evaluate(r"""(()=>{
                   const ci=document.querySelector('.cine'); if(ci){ if(!window.__ct) window.__ct=Date.now(); if(Date.now()-window.__ct>700){ ci.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true})); window.__ct=0 } return 'cine'; }
                   if(document.querySelector('.cineFin')) return 'cinefin';
                   const ec=document.querySelector('.ecran.actif'); const id=ec?ec.id:'';

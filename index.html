@@ -1004,6 +1004,10 @@
   .bazarL .e { font-size: 26px; } .bazarL .t { flex: 1; min-width: 0; font-size: 14px; } .bazarL .act { display: flex; flex-direction: column; gap: 4px; }
   .bazarL .act button { font-size: 13px; padding: 6px 10px; white-space: nowrap; } .bazarL .up { color: #7fd99a; } .bazarL.pris { opacity: .55; }
   #colNourrir, #colLiberer { flex-direction: column; gap: 2px; flex: 1 1 0; } #colNourrir br, #colLiberer br { display: none; } #colNourrir .small, #colLiberer .small { font-size: 12px; opacity: .85; }
+  .etoilesLive { color: var(--or); font-size: 14px; letter-spacing: 1px; } .etoilesLive .p { opacity: .3; }
+  button.peril { border-radius: 999px; padding: 6px 10px; font-size: 13px; background: var(--carte); border: 1px solid var(--bord); color: var(--texte); min-height: 38px; }
+  button.peril.on { border-color: #d0483a; background: rgba(208,72,58,.18); color: #ffd2c8; } button.peril .f { color: var(--doux); font-size: 11px; margin-left: 4px; }
+  details.perils > summary { border-color: rgba(208,72,58,.45); }
   @media (prefers-reduced-motion: reduce) { .rangee { scroll-behavior: auto; } }
 </style>
 </head>
@@ -1134,7 +1138,7 @@
   <!-- Combat -->
   <section class="ecran" id="combat">
     <div class="barreHaut"><span class="info" id="nomRencontre"></span>
-      <span><button class="lien" id="btnVitesse">Vitesse x1</button> <button class="rond" id="btnRoue" title="Affinités et réactions">☯️</button> <button class="rond" id="btnIndice" title="Indice" style="display:none">💡</button></span></div>
+      <span><span class="etoilesLive" id="etoilesLive" title="3 étoiles si personne ne tombe"></span> <button class="lien" id="btnVitesse">Vitesse x1</button> <button class="rond" id="btnRoue" title="Affinités et réactions">☯️</button> <button class="rond" id="btnIndice" title="Indice" style="display:none">💡</button></span></div>
     <div class="fil" title="Progression de l'épreuve"><i id="filProgres"></i></div>
     <div class="file" id="file"></div>
     <div class="zone" id="ennemis"></div>
